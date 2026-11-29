@@ -60,15 +60,17 @@ extern "C" void __imp__ExTerminateThread(PPCContext& ctx, uint8_t* base) {
 #include <atomic>
 namespace bbt_touch {
 std::atomic<uint32_t> g_buttons{0};
-std::atomic<int32_t> g_lx{0}, g_ly{0};
+std::atomic<int32_t> g_lx{0}, g_ly{0}, g_rx{0}, g_ry{0};
 }  // namespace bbt_touch
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeSetTouchState(JNIEnv*, jclass, jint buttons,
-                                                          jfloat lx, jfloat ly) {
+                                                          jfloat lx, jfloat ly, jfloat rx, jfloat ry) {
   bbt_touch::g_buttons.store(static_cast<uint32_t>(buttons), std::memory_order_relaxed);
   bbt_touch::g_lx.store(static_cast<int32_t>(lx * 32767.0f), std::memory_order_relaxed);
   bbt_touch::g_ly.store(static_cast<int32_t>(ly * 32767.0f), std::memory_order_relaxed);
+  bbt_touch::g_rx.store(static_cast<int32_t>(rx * 32767.0f), std::memory_order_relaxed);
+  bbt_touch::g_ry.store(static_cast<int32_t>(ry * 32767.0f), std::memory_order_relaxed);
 }
 #endif
 
@@ -127,6 +129,8 @@ void AddTouch(VirtualPad& pad) {
   if (b & 0x20000) pad.rt = 255;   // RT
   pad.lx += bbt_touch::g_lx.load(std::memory_order_relaxed);
   pad.ly += bbt_touch::g_ly.load(std::memory_order_relaxed);
+  pad.rx += bbt_touch::g_rx.load(std::memory_order_relaxed);   // cámara
+  pad.ry += bbt_touch::g_ry.load(std::memory_order_relaxed);
 #else
   (void)pad;
 #endif

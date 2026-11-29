@@ -4,13 +4,15 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** Controles táctiles con estilo de dibujo animado: joystick izquierdo siempre visible
- *  (flotante al tocar), cámara por arrastre a la derecha y botones de Xbox.
+/** Controles táctiles minimalistas: joystick izquierdo siempre visible (flotante al tocar),
+ *  cámara por arrastre a la derecha, botones grises semitransparentes.
+ *  Con mando conectado alterna entre modo táctil y modo mando.
  *  Envía el estado a C++ (AddTouch en bbt_hooks.cpp). */
 public class TouchControlsView extends View {
     static final int DPAD_UP = 0x0001, DPAD_DOWN = 0x0002, DPAD_LEFT = 0x0004, DPAD_RIGHT = 0x0008;
@@ -20,16 +22,25 @@ public class TouchControlsView extends View {
 
     static native void nativeSetTouchState(int buttons, float lx, float ly, float rx, float ry);
 
-    private static final int INK = 0xFF1B0B12;  // contorno oscuro, como el trazo de la ilustración
+    // ---- Estilo: gris oscuro semitransparente con contorno gris más oscuro ----
+    private static final int FILL = 0xFF4A4A4A, FILL_DOWN = 0xFF6A6A6A, EDGE = 0xFF2A2A2A;
+    private static final int FILL_ALPHA = 140, FILL_ALPHA_DOWN = 190, EDGE_ALPHA = 200;
+    private static final int ICON_ALPHA = 150, ICON_ALPHA_DOWN = 235;
+
+    // ---- Estilo cartón (true) o gris plano (false) ----
+    private static final boolean CARDBOARD = false;
+    private static final int CB_FILL = 0xFF8C6E5E, CB_FILL_DOWN = 0xFFA4846F, CB_EDGE = 0xFF2B1F1B;
+    private static final int CB_GRAIN = 0xFF5E453A, CB_RIM = 0xFFB89A86, CB_TEXT = 0xFFE6E0DA;
+    private static final int CB_ALPHA = 200, CB_ALPHA_DOWN = 235;
 
     /** Posición: x = ancho*ax + alto*ox ; y = alto*fy ; radio = alto*fr. */
     static final class Btn {
-        final String label; final int bit, color, icon; final float ax, ox, fy, fr;
+        final String label; final int bit, icon; final float ax, ox, fy, fr;
         float cx, cy, r;
         Drawable drawable;
-        Btn(String label, int bit, float ax, float ox, float fy, float fr, int color, int icon) {
+        Btn(String label, int bit, float ax, float ox, float fy, float fr, int icon) {
             this.label = label; this.bit = bit; this.ax = ax; this.ox = ox;
-            this.fy = fy; this.fr = fr; this.color = color; this.icon = icon;
+            this.fy = fy; this.fr = fr; this.icon = icon;
         }
     }
 
@@ -41,39 +52,50 @@ public class TouchControlsView extends View {
     }
 
     private final Btn[] btns = {
-        new Btn("A", A, 1f, -0.32f, 0.84f, 0.095f, 0xFF5BBF4A, 0),
-        new Btn("X", X, 1f, -0.49f, 0.67f, 0.085f, 0xFF4A7FD6, 0),
-        new Btn("B", B, 1f, -0.15f, 0.67f, 0.085f, 0xFFD94A4A, 0),
-        new Btn("Y", Y, 1f, -0.32f, 0.50f, 0.085f, 0xFFE8C23A, 0),
-        new Btn("RT", RT, 1f, -0.14f, 0.24f, 0.075f, 0xFF9A7458, R.drawable.ic_btn_hand),
-        new Btn("LT", LT, 0f, 0.14f, 0.24f, 0.075f, 0xFF9A7458, R.drawable.ic_btn_help),
-        new Btn("Stats", LB, 0f, 0.32f, 0.22f, 0.065f, 0xFF9A7458, R.drawable.ic_btn_stats),
-        new Btn("Start", START, 0.5f, 0.10f, 0.09f, 0.055f, 0xFF6A5048, R.drawable.ic_btn_start),
-        new Btn("Back", BACK, 0.5f, -0.10f, 0.09f, 0.055f, 0xFF6A5048, R.drawable.ic_btn_back),
+        new Btn("A", A, 1f, -0.32f, 0.84f, 0.078f, 0),
+        new Btn("X", X, 1f, -0.49f, 0.67f, 0.078f, 0),
+        new Btn("B", B, 1f, -0.15f, 0.67f, 0.078f, 0),
+        new Btn("Y", Y, 1f, -0.32f, 0.50f, 0.078f, 0),
+        new Btn("RT", RT, 1f, -0.14f, 0.24f, 0.075f, R.drawable.ic_btn_hand),
+        new Btn("LT", LT, 0f, 0.14f, 0.24f, 0.075f, R.drawable.ic_btn_help),
+        new Btn("Stats", LB, 0f, 0.32f, 0.22f, 0.065f, R.drawable.ic_btn_stats),
+        new Btn("Pausa", START, 0.5f, 0f, 0.09f, 0.055f, R.drawable.ic_btn_start),
     };
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shine = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint textFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint textInk = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint textEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint grain = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path clip = new Path();
     private final Stick left = new Stick(), right = new Stick();
     private int pressed = 0;
     private float stickR;
 
-    // Desvanecimiento automático: tras IDLE_MS sin tocar, los controles quedan casi invisibles.
+    // ---- Desvanecimiento y modos (mando / táctil) ----
     private static final long IDLE_MS = 4000;
     private static final float IDLE_ALPHA = 0.15f;
-    private final Runnable fade = () -> animate().alpha(idleAlpha()).setDuration(600);
+    private static final long FADE_MS = 600, WAKE_MS = 120;
+    private boolean padMode = false;      // hay un mando conectado
+    private boolean hidden = false;       // con mando: invisibles e inactivos
+    private boolean swallow = false;      // el toque que los muestra no cuenta como entrada
+    private boolean touchActive = false;  // con mando: modo táctil elegido al tocar
+    private final Runnable fade = this::onFade;
+
+    private float idleAlpha() { return (padMode && !touchActive) ? 0f : IDLE_ALPHA; }
+
+    private void onFade() {
+        if (padMode && !touchActive) { hidden = true; releaseAll(); }
+        animate().alpha(idleAlpha()).setDuration(FADE_MS);
+    }
 
     private void wake() {
         removeCallbacks(fade);
-        if (getAlpha() < 1f) animate().alpha(1f).setDuration(120);
+        if (getAlpha() < 1f) animate().alpha(1f).setDuration(WAKE_MS);
         postDelayed(fade, IDLE_MS);
     }
 
-    /** Suelta todo (al ocultar la capa, p. ej. al conectar un mando). */
+    /** Suelta todo (al ocultar la capa, p. ej. al usar el mando). */
     public void releaseAll() {
         pressed = 0;
         left.pointer = right.pointer = -1;
@@ -82,21 +104,48 @@ public class TouchControlsView extends View {
         invalidate();
     }
 
+    public void setPadMode(boolean on) {
+        padMode = on;
+        removeCallbacks(fade);
+        animate().cancel();
+        if (on) {
+            releaseAll();
+            setAlpha(0f);
+            hidden = true;
+            touchActive = false;
+        } else {
+            hidden = false;
+            swallow = false;
+            wake();
+        }
+    }
+
+    /** Al usar el mando: modo mando, controles ocultos e inactivos. */
+    public void hideNow() {
+        if (!padMode) return;
+        touchActive = false;
+        if (getAlpha() == 0f) { hidden = true; return; }
+        removeCallbacks(fade);
+        releaseAll();
+        hidden = true;
+        animate().alpha(0f).setDuration(200);
+    }
+
     public TouchControlsView(Context c) {
         super(c);
         outline.setStyle(Paint.Style.STROKE);
-        outline.setColor(INK);
-        shadow.setColor(Color.BLACK);
-        shine.setColor(Color.WHITE);
-        Typeface bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
-        textFill.setColor(Color.WHITE);
-        textFill.setTextAlign(Paint.Align.CENTER);
-        textFill.setTypeface(bold);
-        textInk.setColor(INK);
-        textInk.setTextAlign(Paint.Align.CENTER);
-        textInk.setTypeface(bold);
-        textInk.setStyle(Paint.Style.STROKE);
-        textInk.setStrokeJoin(Paint.Join.ROUND);
+        outline.setColor(EDGE);
+        text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
+        textEdge.setColor(CB_EDGE);
+        textEdge.setTextAlign(Paint.Align.CENTER);
+        textEdge.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        textEdge.setStyle(Paint.Style.STROKE);
+        textEdge.setStrokeJoin(Paint.Join.ROUND);
+        grain.setColor(CB_GRAIN);
+        grain.setStyle(Paint.Style.STROKE);
+        grain.setStrokeCap(Paint.Cap.ROUND);
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         postDelayed(fade, IDLE_MS);
     }
 
@@ -107,35 +156,10 @@ public class TouchControlsView extends View {
             if (b.icon != 0 && b.drawable == null) b.drawable = getContext().getDrawable(b.icon).mutate();
         }
         stickR = h * 0.17f;
-        outline.setStrokeWidth(h * 0.009f);
+        outline.setStrokeWidth(h * (CARDBOARD ? 0.009f : 0.006f));
         left.homeX = h * 0.30f;
         left.homeY = h * 0.70f;
         left.rest();
-    }
-
-    // Con mando conectado: capa invisible, pero los toques la hacen reaparecer.
-    private boolean padMode = false;
-
-    private float idleAlpha() { return padMode ? 0f : IDLE_ALPHA; }
-
-    public void setPadMode(boolean on) {
-        padMode = on;
-        removeCallbacks(fade);
-        animate().cancel();
-        if (on) {
-            releaseAll();
-            setAlpha(0f);
-        } else {
-            wake();
-        }
-    }
-
-    /** Ocultar de inmediato al usar el mando. */
-    public void hideNow() {
-        if (!padMode || getAlpha() == 0f) return;
-        removeCallbacks(fade);
-        releaseAll();
-        animate().alpha(0f).setDuration(200);
     }
 
     private Btn hit(float x, float y) {
@@ -162,6 +186,16 @@ public class TouchControlsView extends View {
     public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked(), idx = e.getActionIndex();
         int w = getWidth(), h = getHeight();
+        if (padMode && (hidden || swallow)) {
+            if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && hidden) {
+                hidden = false;
+                swallow = true;
+                touchActive = true;
+                wake();
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) swallow = false;
+            return true;
+        }
         wake();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             float x = e.getX(idx), y = e.getY(idx);
@@ -197,67 +231,76 @@ public class TouchControlsView extends View {
         return true;
     }
 
-    /** Círculo "de dibujo animado": sombra desplazada, relleno, brillo y contorno grueso. */
-    private void cartoonCircle(Canvas c, float cx, float cy, float r, int color, boolean down, int alpha) {
-        float sink = down ? r * 0.07f : 0f;
-        shadow.setAlpha((int) (alpha * 0.45f));
-        c.drawCircle(cx + r * 0.07f, cy + r * 0.11f, r, shadow);
-        cx += sink; cy += sink;
-        fill.setColor(color);
-        fill.setAlpha(alpha);
+    /** Círculo del botón: cartón (marrón con vetas, borde claro, contorno grueso) o gris plano. */
+    private void flatCircle(Canvas c, float cx, float cy, float r, boolean down, float fillScale) {
+        if (!CARDBOARD) {
+            fill.setColor(down ? FILL_DOWN : FILL);
+            fill.setAlpha((int) ((down ? FILL_ALPHA_DOWN : FILL_ALPHA) * fillScale));
+            c.drawCircle(cx, cy, r, fill);
+            outline.setColor(EDGE);
+            outline.setAlpha(EDGE_ALPHA);
+            c.drawCircle(cx, cy, r, outline);
+            return;
+        }
+        fill.setColor(down ? CB_FILL_DOWN : CB_FILL);
+        fill.setAlpha((int) ((down ? CB_ALPHA_DOWN : CB_ALPHA) * fillScale));
         c.drawCircle(cx, cy, r, fill);
-        shine.setAlpha((int) (alpha * (down ? 0.15f : 0.35f)));
-        c.drawOval(cx - r * 0.62f, cy - r * 0.78f, cx + r * 0.30f, cy - r * 0.18f, shine);
-        outline.setAlpha(alpha);
+        // Vetas verticales del cartón, recortadas al círculo.
+        c.save();
+        clip.reset();
+        clip.addCircle(cx, cy, r, Path.Direction.CW);
+        c.clipPath(clip);
+        grain.setAlpha((int) (90 * fillScale));
+        grain.setStrokeWidth(Math.max(1f, r * 0.045f));
+        for (float gx = cx - r * 0.78f; gx < cx + r; gx += r * 0.36f) {
+            c.drawLine(gx, cy - r, gx + r * 0.05f, cy + r, grain);
+        }
+        c.restore();
+        // Borde interior claro y contorno grueso oscuro, como un recorte de cartón.
+        float w = outline.getStrokeWidth();
+        outline.setColor(CB_RIM);
+        outline.setAlpha((int) (120 * fillScale));
+        outline.setStrokeWidth(w * 0.5f);
+        c.drawCircle(cx, cy, r - w * 1.1f, outline);
+        outline.setStrokeWidth(w);
+        outline.setColor(CB_EDGE);
+        outline.setAlpha(230);
         c.drawCircle(cx, cy, r, outline);
-    }
-
-    private void drawLabel(Canvas c, String label, float cx, float cy, float size, int alpha) {
-        textFill.setTextSize(size);
-        textInk.setTextSize(size);
-        textInk.setStrokeWidth(size * 0.16f);
-        textFill.setAlpha(alpha);
-        textInk.setAlpha(alpha);
-        float y = cy + size * 0.35f;
-        c.drawText(label, cx, y, textInk);
-        c.drawText(label, cx, y, textFill);
     }
 
     private void drawLeftStick(Canvas c) {
         boolean active = left.pointer != -1;
-        int alpha = active ? 220 : 150;
-        // Base: un "foso" oscuro con anillo interior.
-        shadow.setAlpha((int) (alpha * 0.35f));
-        c.drawCircle(left.baseX + stickR * 0.05f, left.baseY + stickR * 0.08f, stickR, shadow);
-        fill.setColor(0xFF3A2620);
-        fill.setAlpha((int) (alpha * 0.55f));
-        c.drawCircle(left.baseX, left.baseY, stickR, fill);
-        outline.setAlpha(alpha);
-        c.drawCircle(left.baseX, left.baseY, stickR, outline);
-        float ring = outline.getStrokeWidth();
-        outline.setStrokeWidth(ring * 0.5f);
-        outline.setAlpha((int) (alpha * 0.5f));
+        flatCircle(c, left.baseX, left.baseY, stickR, false, 0.7f);
+        float width = outline.getStrokeWidth();
+        outline.setStrokeWidth(width * 0.5f);
+        outline.setAlpha(EDGE_ALPHA / 2);
         c.drawCircle(left.baseX, left.baseY, stickR * 0.62f, outline);
-        outline.setStrokeWidth(ring);
-        // Palanca dorada.
-        cartoonCircle(c, left.knobX, left.knobY, stickR * 0.46f, 0xFFE8C23A, false, alpha);
+        outline.setStrokeWidth(width);
+        flatCircle(c, left.knobX, left.knobY, stickR * 0.45f, active, 1f);
     }
 
     @Override
     protected void onDraw(Canvas c) {
         for (Btn b : btns) {
             boolean on = (pressed & b.bit) != 0;
-            int alpha = on ? 235 : 165;
-            cartoonCircle(c, b.cx, b.cy, b.r, b.color, on, alpha);
-            float sink = on ? b.r * 0.07f : 0f;
+            flatCircle(c, b.cx, b.cy, b.r, on, 1f);
+            int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
             if (b.drawable != null) {
                 int half = (int) (b.r * 0.58f);
-                int x = (int) (b.cx + sink), y = (int) (b.cy + sink);
-                b.drawable.setBounds(x - half, y - half, x + half, y + half);
-                b.drawable.setAlpha(on ? 210 : 135);   // iconos blancos, discretos
+                b.drawable.setBounds((int) b.cx - half, (int) b.cy - half, (int) b.cx + half, (int) b.cy + half);
+                b.drawable.setAlpha(alpha);
                 b.drawable.draw(c);
             } else {
-                drawLabel(c, b.label, b.cx + sink, b.cy + sink, b.r * 0.95f, alpha + 20);
+                text.setTextSize(b.r * 0.85f);
+                text.setAlpha(alpha);
+                float ty = b.cy + text.getTextSize() * 0.35f;
+                if (CARDBOARD) {
+                    textEdge.setTextSize(b.r * 0.85f);
+                    textEdge.setStrokeWidth(b.r * 0.14f);
+                    textEdge.setAlpha(alpha);
+                    c.drawText(b.label, b.cx, ty, textEdge);
+                }
+                c.drawText(b.label, b.cx, ty, text);
             }
         }
         drawLeftStick(c);

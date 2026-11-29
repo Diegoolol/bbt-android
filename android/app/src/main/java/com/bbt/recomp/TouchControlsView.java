@@ -85,13 +85,23 @@ public class TouchControlsView extends View {
     private float idleAlpha() { return (padMode && !touchActive) ? 0f : IDLE_ALPHA; }
 
     private void onFade() {
+        if (left.pointer != -1 || right.pointer != -1 || pressed != 0) {
+            postDelayed(fade, IDLE_MS);
+            return;
+        }
+        waking = false;
         if (padMode && !touchActive) { hidden = true; releaseAll(); }
         animate().alpha(idleAlpha()).setDuration(FADE_MS);
     }
 
+    private boolean waking = false;  // animación de reaparición en curso
+
     private void wake() {
         removeCallbacks(fade);
-        if (getAlpha() < 1f) animate().alpha(1f).setDuration(WAKE_MS);
+        if (getAlpha() < 1f && !waking) {
+            waking = true;
+            animate().alpha(1f).setDuration(WAKE_MS).withEndAction(() -> waking = false);
+        }
         postDelayed(fade, IDLE_MS);
     }
 
@@ -108,6 +118,7 @@ public class TouchControlsView extends View {
         padMode = on;
         removeCallbacks(fade);
         animate().cancel();
+        waking = false;
         if (on) {
             releaseAll();
             setAlpha(0f);
@@ -124,6 +135,7 @@ public class TouchControlsView extends View {
     public void hideNow() {
         if (!padMode) return;
         touchActive = false;
+        waking = false;
         if (getAlpha() == 0f) { hidden = true; return; }
         removeCallbacks(fade);
         releaseAll();

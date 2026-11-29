@@ -35,6 +35,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             Os.setenv("TMPDIR", getCacheDir().getAbsolutePath(), true);
             // Solo horizontal: SDL lee esta pista desde el entorno.
             Os.setenv("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight", true);
+            // El acelerómetro como joystick envía lecturas sin parar; el juego no lo usa.
+            Os.setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", true);
         } catch (ErrnoException e) {
             android.util.Log.e("BBT", "No se pudieron fijar las variables de entorno", e);
         }
@@ -259,6 +261,10 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         args.add("--vulkan_require_vertex_pipeline_stores_and_atomics=false");
         args.add("--vulkan_require_geometry_shader=false");
         args.add("--vulkan_require_fill_mode_non_solid=false");
+        args.add("--log_async=true");   // el registro no frena al juego
+        args.add("--vulkan_async_skip_incomplete_frames=false");   // parpadeo breve en vez de tirón
+        args.add("--vulkan_allow_present_mode_mailbox=false");   // FIFO: presentar al ritmo de la pantalla
+        args.add("--vulkan_allow_present_mode_immediate=false");
         // Pruebas: cada línea que empiece con "--" en Android/data/com.bbt.recomp/files/args.txt
         File base = getExternalFilesDir(null);
         if (base != null) {

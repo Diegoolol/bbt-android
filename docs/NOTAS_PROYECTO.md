@@ -1,0 +1,120 @@
+# BattleBlock Theater → Android: notas del proyecto
+
+Port personal de BattleBlock Theater (Xbox 360, Title ID 58410A30) a Android ARM64 mediante
+recompilación estática con ReXGlue. Uso personal con copias compradas. No distribuir el juego,
+el código generado ni el APK (libmain.so contiene el código del juego traducido).
+
+## Estado (v0.9)
+- Funciona en Google Pixel 8 Pro (Android 17, GPU Mali-G715, Vulkan 1.4): fluido, imagen correcta.
+- Versión completa (license_mask), guardado de progreso, solo horizontal.
+- Controles táctiles con estilo cartoon, joystick izquierdo siempre visible y flotante,
+  cámara por arrastre en el lado derecho, iconos blancos, desvanecimiento por inactividad.
+- Mando USB/Bluetooth (SDL3). Con mando: alternancia modo táctil / modo mando;
+  los controles ocultos no reciben toques (el primer toque solo los muestra).
+- Icono de la app: imagen propia (res/drawable-nodpi/icon_bbt.png), fondo blanco, margen 20%.
+
+## Qué es técnicamente
+Recompilación estática: CPU nativa (PowerPC → C++ → ARM64), sistema de la 360
+reimplementado por el runtime, GPU (renderizador Xenos → Vulkan) y audio (XMA) emulados.
+
+## Rutas (WSL Ubuntu, usuario diego)
+- ~/ref/bbt-android: proyecto Android (este repositorio).
+- ~/ref/nfsmw-android: base y SDK (github codepdbh/nfsmw-android, revisión a7e6e4c,
+  SDK adaptado de ReXGlue 0.10). Cambio local: tools/fetch_thirdparty.py omite los archivos
+  faltantes de MoltenVK (ver docs/nfsmw-android.patch).
+- ~/ref/nfsmw-android/sdk/out/linux-amd64/rexglue: herramienta de codegen (compilada con
+  cmake -S sdk -B out/host -DCMAKE_C_FLAGS=-msse4.1).
+- ~/ref/bbt_game → ~/bbtrex/assets (default.xex + GameData). game_root = "../bbt_game".
+- ~/bbtrex: versión PC (Linux) con ReXGlue SDK 0.12 en ~/rexglue-sdk.
+- ~/ref/carbon: referencia (NFS Carbon 360 Android), de donde salió la estructura Android.
+- Teléfono: juego en /sdcard/BBT; datos de la app en /sdcard/Android/data/com.bbt.recomp/files
+  (logs en data/bbt/logs/, perfil y guardado en data/bbt/58410A30/profile/User/).
+
+## Herramientas
+JDK 17, Android SDK en ~/android-sdk (platforms 35, build-tools 35.0.0),
+NDK 28.2.13676358, CMake 3.30.5 (sdkmanager "cmake;3.30.5"), Clang 22 en WSL.
+
+## Compilar e instalar
+    cd ~/ref/bbt-android && $REXGLUE codegen bbt_manifest.toml   # solo si cambia el análisis
+    cd android && ./gradlew assembleRelease
+    adb install -r app/build/outputs/apk/release/app-release.apk
+Subir versionCode/versionName en app/build.gradle en cada versión (el lanzador cachea el icono).
+
+## Configuración de la recompilación
+- bbt_manifest.toml: sdk_version "0.10.0", includes = ["bbt_analysis.toml"].
+- bbt_analysis.toml: funciones declaradas a mano que el analizador no detecta
+  (p. ej. 0x821BB990; y las faltantes comparadas con la lista de la v0.12, como 0x8244D7A8).
+  Síntoma de una que falte: "[FATAL] Call to invalid or unregistered function at guest address".
+
+## Hooks (src/bbt_hooks.cpp)
+- REX_STUB_RETURN(sub_82446648, 1): desactiva el hilo "SenStats Background Thread" (estadísticas
+  en línea). Bandera en 0x8254584D, texto en 0x82151074.
+- Solo PC Linux x86_64: reemplazo de ExTerminateThread con longjmp a sub_822D92F8 (el SDK 0.12
+  fallaba al terminar hilos con excepción). Desactivado en Android.
+- __imp__XamInputGetState reemplazado por un mando virtual que suma tres fuentes:
+  AddKeyboard (PC), AddTouch (JNI desde TouchControlsView) y AddGamepad (SDL3).
+  XINPUT_STATE big-endian con contador de paquetes.
+
+## Botones (mando Xbox)
+A saltar, X deslizar, B golpear, Y explotar/arma, RT lanzar y recoger, LT pedir ayuda,
+LB stats (icono gema), RB sin uso confirmado, Start pausa, Back.
+Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
+
+## App Android (android/)
+- MainActivity: comprueba permiso de archivos y /storage/emulated/0/BBT/default.xex.
+- GameActivity (SDLActivity, librerías SDL3 y main): fija HOME, XDG_*, TMPDIR y
+  SDL_ORIENTATIONS antes de super.onCreate; orientación SENSOR_LANDSCAPE; añade la capa táctil;
+  escucha conexión de mandos (InputManager) y uso del mando (dispatchKeyEvent /
+  dispatchGenericMotionEvent, sticks con umbral 0.3 para ignorar drift).
+- Argumentos fijos: --game_data_root, --kernel.license_mask=1, --license_mask=1 (nombre real en
+  este SDK), --vulkan_require_vertex_pipeline_stores_and_atomics=false,
+  --vulkan_require_geometry_shader=false, --vulkan_require_fill_mode_non_solid=false.
+- Pruebas sin recompilar: líneas "--opcion=valor" en files/args.txt
+  (adb shell "echo --opcion=valor > /sdcard/Android/data/com.bbt.recomp/files/args.txt").
+  Ojo: una opción con nombre incorrecto se ignora sin avisar; comprobar con grep en sdk/src.
+- TouchControlsView: botones (posición = ancho*ax + alto*ox, alto*fy, radio alto*fr),
+  IDLE_MS (4000) e IDLE_ALPHA (0.15) para el desvanecimiento; estados padMode, hidden,
+  swallow, touchActive.
+- useLegacyPackaging true; versionCode actual 9.
+
+## Parches al SDK (sin modificarlo: copias generadas desde android/app/src/main/cpp/CMakeLists.txt)
+1. Cargador de Vulkan: bbt_gpu_driver_sistema.cpp reemplaza a libadrenotools
+   (SIGILL en Android 17 en linkernsbypass). Solo Vulkan del sistema.
+2. vulkan_device.cpp: no rechazar la GPU sin vertexPipelineStoresAndAtomics si la opción está en
+   false. command_processor.cpp: bloqueo desactivado ("if (false && ...") en la línea ~940.
+3. Descompresión DXT por CPU (bbt_patch_sdk_source_multi sobre vulkan/texture_cache.cpp):
+   bbt_cpu_dxt_helpers.inc (decodificador DXT1/3/5, opción --bbt_cpu_dxt, liberación de buffers)
+   y bbt_cpu_dxt_load.inc (lee memoria del juego, untiling con GetTiledOffset2D, GpuSwap,
+   decodifica, copia con las mismas regiones del runtime). Solo texturas 2D sin escalado ni arrays;
+   lo demás sigue por la GPU. SharedMemory::memory() es protegida: se accede con instanciación
+   explícita de plantilla (bbt_shared_memory_fn).
+   Motivo: el shader de descompresión DXT de Xenos genera una rejilla de puntos en Mali.
+   Diagnóstico: RenderDoc mostró la textura de entrada ya rota; forzar el mismo shader en PC
+   daba imagen correcta → fallo del controlador Mali con ese shader.
+
+## Problemas resueltos (resumen)
+- Linux eliminado de Steam (App ID 238460): se usa la versión de 360.
+- Extracción del paquete de 360 con Velocity corrupta: reextraído (1177.92 MB, 0 vacíos).
+- XenonRecomp: tablas de switch no detectadas (patrón lbzx+add+mtctr+bctr); exportadas con Ghidra.
+- Crash "filesystem_error /data/.local": faltaba HOME en Android.
+- Demo en vez de juego completo: opción license_mask sin prefijo en este SDK.
+- Progreso aparentemente no guardado: el juego se cerró a la fuerza antes de escribir.
+- Manifiesto roto por atributo android:icon duplicado; icono no actualizado: subir versionCode.
+- Windows (clang-cl, mainCRTStartup) abandonado a favor de Android.
+
+## Depuración útil
+- Logs del runtime: adb pull de files/data/bbt/logs/ y buscar [error], [FATAL], BBT:.
+- logcat: adb logcat -d | grep BBT
+- Capturas: adb exec-out screencap -p > archivo.png
+- RenderDoc (Windows): APK con debuggable true; adb nuevo de platform-tools
+  (raíz del SDK en RenderDoc = carpeta que contiene platform-tools).
+- Depuración inalámbrica: adb pair IP:PUERTO (código) y adb connect IP:PUERTO.
+- Los scripts de Python que insertan código no son idempotentes salvo que comprueben un marcador:
+  verificar con grep antes de repetirlos.
+
+## Pendiente / ideas
+- Jugar niveles completos y anotar fallos (audio, efectos, cierres, rendimiento al cargar).
+- Detección real de cinemáticas (buscar con Ghidra la variable o función del juego).
+- Menú de ajustes en la app (desvanecimiento, tamaño de botones, opciones gráficas).
+- Si aparecen texturas DXN/DXT5A rotas: ampliar el decodificador por CPU.
+- Opcional: renderizador nativo (como NFS Carbon) para depender menos de la emulación de la GPU.

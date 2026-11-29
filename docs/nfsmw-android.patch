@@ -1,0 +1,16 @@
+diff --git a/tools/fetch_thirdparty.py b/tools/fetch_thirdparty.py
+index be934a2..1b3d419 100644
+--- a/tools/fetch_thirdparty.py
++++ b/tools/fetch_thirdparty.py
+@@ -102,7 +102,10 @@ def main():
+                     else:
+                         copied += 1
+                 else:
+-                    shutil.copy2(src, dst)
++                    try:
++                        shutil.copy2(src, dst)
++                    except (FileNotFoundError, IsADirectoryError) as e:
++                        print(f"  OMITIDO: {src} ({e.__class__.__name__})")
+                     copied += 1
+         print(f'{copied} files copied into sdk/thirdparty, {kept} files of this port kept')
+     finally:

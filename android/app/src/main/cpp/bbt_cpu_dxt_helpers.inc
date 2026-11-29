@@ -2,6 +2,7 @@
 // El shader de descompresión DXT de Xenos produce texturas con una rejilla de puntos en GPU Mali
 // (el mismo shader funciona bien en PC). Aquí se descomprimen DXT1/DXT3/DXT5 en la CPU.
 #include <mutex>
+#include <thread>
 #include <tuple>
 #include <vector>
 

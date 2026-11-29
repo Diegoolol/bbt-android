@@ -56,8 +56,8 @@ public class TouchControlsView extends View {
         new Btn("X", X, 1f, -0.49f, 0.67f, 0.078f, 0),
         new Btn("B", B, 1f, -0.15f, 0.67f, 0.078f, 0),
         new Btn("Y", Y, 1f, -0.32f, 0.50f, 0.078f, 0),
-        new Btn("RT", RT, 1f, -0.14f, 0.24f, 0.075f, R.drawable.ic_btn_hand),
-        new Btn("LT", LT, 0f, 0.14f, 0.24f, 0.075f, R.drawable.ic_btn_help),
+        new Btn("RT", RT, 1f, -0.14f, 0.24f, 0.09f, 0),
+        new Btn("LT", LT, 0f, 0.14f, 0.24f, 0.09f, 0),
         new Btn("Stats", LB, 0f, 0.32f, 0.22f, 0.065f, R.drawable.ic_btn_stats),
         new Btn("Pausa", START, 0.5f, 0f, 0.09f, 0.055f, R.drawable.ic_btn_start),
     };
@@ -280,6 +280,94 @@ public class TouchControlsView extends View {
         c.drawCircle(cx, cy, r, outline);
     }
 
+    // ---- Estilo inspirado en los botones de los menús del juego (false = gris plano) ----
+    private static final boolean GAME_STYLE = true;
+    private static final int INK = 0xFF1C1A1A;
+    private final android.graphics.RectF rect = new android.graphics.RectF();
+
+    private static int darken(int c) {
+        return 0xFF000000 | (((c >> 16 & 0xFF) * 6 / 10) << 16) | (((c >> 8 & 0xFF) * 6 / 10) << 8) | ((c & 0xFF) * 6 / 10);
+    }
+
+    private static int lighten(int c) {
+        int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF;
+        return 0xFF000000 | ((r + (255 - r) / 4) << 16) | ((g + (255 - g) / 4) << 8) | (b + (255 - b) / 4);
+    }
+
+    /** Dibuja A/B/X/Y y LT/RT al estilo del juego. Devuelve false si el botón no es de esos. */
+    private boolean drawGameButton(Canvas c, Btn b, boolean on) {
+        int face, letter;
+        switch (b.label) {
+            case "A": face = 0xFF4E9A3A; letter = 0xFFF4F1E6; break;
+            case "B": face = 0xFF9A2E24; letter = 0xFFF4F1E6; break;
+            case "X": face = 0xFF4A4054; letter = 0xFFE8E4EE; break;
+            case "Y": face = 0xFFC9AE4E; letter = 0xFF2A2418; break;
+            case "LT": case "RT": drawTriggerTag(c, b, on); return true;
+            default: return false;
+        }
+        final int a = on ? 235 : 175;
+        final float cx = b.cx, cy = b.cy, r = b.r, sw = outline.getStrokeWidth();
+        fill.setColor(on ? lighten(face) : face);
+        fill.setAlpha(a);
+        c.drawCircle(cx, cy, r, fill);
+        outline.setColor(darken(face));                     // aro interior
+        outline.setAlpha(a);
+        outline.setStrokeWidth(r * 0.14f);
+        c.drawCircle(cx, cy, r * 0.84f, outline);
+        fill.setColor(Color.WHITE);                         // brillo superior
+        fill.setAlpha((int) (a * 0.22f));
+        c.drawOval(cx - r * 0.55f, cy - r * 0.78f, cx + r * 0.35f, cy - r * 0.2f, fill);
+        outline.setColor(INK);                              // contorno exterior
+        outline.setAlpha(a);
+        outline.setStrokeWidth(r * 0.09f);
+        c.drawCircle(cx, cy, r, outline);
+        outline.setStrokeWidth(sw);
+        float size = r * 1.05f, ty = cy + size * 0.36f;     // letra con contorno
+        textEdge.setTextSize(size);
+        textEdge.setStrokeWidth(size * 0.18f);
+        textEdge.setColor(INK);
+        textEdge.setAlpha(a);
+        text.setTextSize(size);
+        text.setColor(letter);
+        text.setAlpha(a);
+        c.drawText(b.label, cx, ty, textEdge);
+        c.drawText(b.label, cx, ty, text);
+        text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
+        textEdge.setColor(CB_EDGE);
+        return true;
+    }
+
+    /** LT/RT: etiqueta gris rectangular con relieve, como en las pistas del juego. */
+    private void drawTriggerTag(Canvas c, Btn b, boolean on) {
+        final int a = on ? 235 : 175;
+        final float w = b.r * 1.35f, h = b.r * 1.6f, rad = b.r * 0.28f, sw = outline.getStrokeWidth();
+        rect.set(b.cx - w / 2, b.cy - h / 2, b.cx + w / 2, b.cy + h / 2);
+        fill.setColor(on ? 0xFF8C8C8C : 0xFF6E6E6E);
+        fill.setAlpha(a);
+        c.drawRoundRect(rect, rad, rad, fill);
+        fill.setColor(0xFFA8A8A8);                          // franja clara superior
+        fill.setAlpha((int) (a * 0.6f));
+        c.drawRoundRect(rect.left + w * 0.1f, rect.top + h * 0.08f, rect.right - w * 0.1f,
+                rect.top + h * 0.28f, rad * 0.6f, rad * 0.6f, fill);
+        outline.setColor(INK);
+        outline.setAlpha(a);
+        outline.setStrokeWidth(b.r * 0.08f);
+        c.drawRoundRect(rect, rad, rad, outline);
+        outline.setStrokeWidth(sw);
+        float size = b.r * 0.78f, ty = b.cy + size * 0.35f;
+        textEdge.setTextSize(size);
+        textEdge.setStrokeWidth(size * 0.16f);
+        textEdge.setColor(0xFFD8D8D8);
+        textEdge.setAlpha(a);
+        text.setTextSize(size);
+        text.setColor(0xFF3A3A3A);
+        text.setAlpha(a);
+        c.drawText(b.label, b.cx, ty, textEdge);
+        c.drawText(b.label, b.cx, ty, text);
+        text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
+        textEdge.setColor(CB_EDGE);
+    }
+
     private void drawLeftStick(Canvas c) {
         boolean active = left.pointer != -1;
         flatCircle(c, left.baseX, left.baseY, stickR, false, 0.7f);
@@ -295,6 +383,7 @@ public class TouchControlsView extends View {
     protected void onDraw(Canvas c) {
         for (Btn b : btns) {
             boolean on = (pressed & b.bit) != 0;
+            if (GAME_STYLE && drawGameButton(c, b, on)) continue;
             flatCircle(c, b.cx, b.cy, b.r, on, 1f);
             int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
             if (b.drawable != null) {

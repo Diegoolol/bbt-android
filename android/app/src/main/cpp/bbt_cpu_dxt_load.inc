@@ -52,7 +52,9 @@
         uint32_t host_row_bytes = 4 * hl.x_pitch_blocks;  // RGBA8: un "bloque" = un píxel
         uint8_t* dst_level = bbt_host + hl.offset_bytes;
 
-        for (uint32_t by = 0; by < bh; ++by) {
+        // Filas de bloques [by_begin, by_end): se reparten entre varios hilos.
+        auto bbt_rows = [&](uint32_t by_begin, uint32_t by_end) {
+        for (uint32_t by = by_begin; by < by_end; ++by) {
           for (uint32_t bx = 0; bx < bw; ++bx) {
             uint32_t off = texture_key.tiled
                                ? uint32_t(texture_util::GetTiledOffset2D(
@@ -89,6 +91,21 @@
               }
             }
           }
+        }
+        };
+        const uint32_t bbt_threads =
+            (bw * bh >= 4096) ? std::min(std::max(1u, std::thread::hardware_concurrency()), 6u) : 1u;
+        if (bbt_threads <= 1) {
+          bbt_rows(0, bh);
+        } else {
+          std::vector<std::thread> bbt_pool;
+          const uint32_t chunk = (bh + bbt_threads - 1) / bbt_threads;
+          for (uint32_t t = 1; t < bbt_threads; ++t) {
+            uint32_t b0 = t * chunk, b1 = std::min(bh, b0 + chunk);
+            if (b0 < b1) bbt_pool.emplace_back(bbt_rows, b0, b1);
+          }
+          bbt_rows(0, std::min(bh, chunk));
+          for (std::thread& th : bbt_pool) th.join();
         }
       }
       vmaFlushAllocation(vma_allocator_, bbt_alloc, 0, VK_WHOLE_SIZE);

@@ -44,6 +44,10 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         if (mLayout != null) {
             touch = new TouchControlsView(this);
             mLayout.addView(touch);
+            notices = new android.widget.FrameLayout(this);
+            mLayout.addView(notices, new android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         }
         inputManager = (InputManager) getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(this, null);
@@ -108,6 +112,96 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
         if (touch != null && fromGamepad(event.getSource()) && isSignificant(event)) touch.hideNow();
         return super.dispatchGenericMotionEvent(event);
+    }
+
+    // ---- Avisos de logros: tarjeta propia dibujada por Android (no afecta al rendimiento) ----
+    private android.widget.FrameLayout notices;
+    private final java.util.ArrayDeque<String[]> pendingAchievements = new java.util.ArrayDeque<>();
+    private boolean achievementShowing = false;
+
+    /** Llamado desde C++ (rex_app.cpp) al desbloquear un logro. */
+    public void showAchievement(final String label, final int gamerscore) {
+        runOnUiThread(() -> {
+            pendingAchievements.add(new String[] { label, String.valueOf(gamerscore) });
+            if (!achievementShowing) nextAchievement();
+        });
+    }
+
+    private void nextAchievement() {
+        final String[] a = pendingAchievements.poll();
+        if (a == null || notices == null) { achievementShowing = false; return; }
+        achievementShowing = true;
+        final View card = buildAchievementCard(a[0], a[1]);
+        notices.addView(card);
+        final float dy = -24 * getResources().getDisplayMetrics().density;
+        card.setAlpha(0f);
+        card.setTranslationY(dy);
+        card.animate().alpha(1f).translationY(0f).setDuration(300).withEndAction(() ->
+                card.animate().alpha(0f).translationY(dy).setStartDelay(4000).setDuration(400)
+                        .withEndAction(() -> { notices.removeView(card); nextAchievement(); }));
+    }
+
+    private View buildAchievementCard(String label, String gamerscore) {
+        final float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+        card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setPadding((int) (12 * d), (int) (10 * d), (int) (16 * d), (int) (10 * d));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xE61C1C22);
+        bg.setCornerRadius(14 * d);
+        bg.setStroke((int) Math.max(1, d), 0x40FFFFFF);
+        card.setBackground(bg);
+        card.setElevation(6 * d);
+
+        android.widget.ImageView icon = new android.widget.ImageView(this);
+        icon.setImageResource(R.drawable.ic_trophy);
+        android.graphics.drawable.GradientDrawable iconBg = new android.graphics.drawable.GradientDrawable();
+        iconBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        iconBg.setColor(0x33FFC94A);
+        icon.setBackground(iconBg);
+        int pad = (int) (8 * d);
+        icon.setPadding(pad, pad, pad, pad);
+        card.addView(icon, new android.widget.LinearLayout.LayoutParams((int) (44 * d), (int) (44 * d)));
+
+        android.widget.LinearLayout texts = new android.widget.LinearLayout(this);
+        texts.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.TextView title = new android.widget.TextView(this);
+        title.setText("LOGRO DESBLOQUEADO");
+        title.setTextColor(0xFFFFC94A);
+        title.setTextSize(11);
+        title.setLetterSpacing(0.08f);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.widget.TextView name = new android.widget.TextView(this);
+        name.setText(label);
+        name.setTextColor(0xFFFFFFFF);
+        name.setTextSize(15);
+        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        name.setMaxLines(2);
+        name.setMaxWidth((int) (260 * d));
+        texts.addView(title);
+        texts.addView(name);
+        android.widget.LinearLayout.LayoutParams textsLp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        textsLp.leftMargin = (int) (12 * d);
+        card.addView(texts, textsLp);
+
+        android.widget.TextView score = new android.widget.TextView(this);
+        score.setText(gamerscore + "G");
+        score.setTextColor(0xFFFFC94A);
+        score.setTextSize(16);
+        score.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.widget.LinearLayout.LayoutParams scoreLp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        scoreLp.leftMargin = (int) (16 * d);
+        card.addView(score, scoreLp);
+
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+        lp.topMargin = (int) (80 * d);   // debajo del botón de pausa
+        card.setLayoutParams(lp);
+        return card;
     }
 
     @Override

@@ -144,3 +144,15 @@ bbt_patch_sdk_source_multi(rexgpu-xenos "src/graphics/vulkan/texture_cache.cpp"
     "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_cpu_dxt_helpers.inc\"\nREXCVAR_DEFINE_BOOL(non_seamless_cube_map"
     "  VulkanCommandProcessor::ScratchBufferAcquisition scratch_buffer_acquisition("
     "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_cpu_dxt_load.inc\"\n  VulkanCommandProcessor::ScratchBufferAcquisition scratch_buffer_acquisition(")
+
+# ---- BBT: destruir el diálogo de avisos de logros al terminar (evita el bajón de rendimiento) ----
+bbt_patch_sdk_source_multi(bbt "src/ui/rex_app.cpp"
+    "(^|/)rex_app\\.cpp$"
+    "namespace rex {\n\n// --- ReXApp ---"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_achievement_toast.inc\"\nnamespace rex {\n\n// --- ReXApp ---"
+    "if (!achievement_notification_) {"
+    "if (!achievement_notification_ && REXCVAR_GET(bbt_achievement_toast)) {"
+    "CallInUIThreadDeferred([this, copia]() {"
+    "CallInUIThreadDeferred([this, copia]() {\n#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_achievement_android.inc\"\n"
+    "achievement_notification_->Push(copia)"
+    "achievement_notification_->Push(copia), [&] {\n#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_achievement_toast_push.inc\"\n}()")

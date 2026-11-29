@@ -247,6 +247,30 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         return card;
     }
 
+    /** Idioma del teléfono traducido a los códigos de idioma de la Xbox 360 (XGetLanguage).
+     *  Si el juego no tiene ese idioma, usa inglés por su cuenta. */
+    private static int xboxLanguage() {
+        java.util.Locale loc = java.util.Locale.getDefault();
+        switch (loc.getLanguage()) {
+            case "ja": return 2;
+            case "de": return 3;
+            case "fr": return 4;
+            case "es": return 5;
+            case "it": return 6;
+            case "ko": return 7;
+            case "zh": {
+                String country = loc.getCountry(), script = loc.getScript();
+                boolean traditional = "Hant".equals(script) || "TW".equals(country)
+                        || "HK".equals(country) || "MO".equals(country);
+                return traditional ? 8 : 10;
+            }
+            case "pt": return 9;
+            case "pl": return 11;
+            case "ru": return 12;
+            default: return 1;   // inglés
+        }
+    }
+
     @Override
     protected String[] getLibraries() {
         return new String[] { "SDL3", "main" };
@@ -258,6 +282,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         args.add("--game_data_root=" + MainActivity.gameDir().getAbsolutePath());
         args.add("--kernel.license_mask=1");
         args.add("--license_mask=1");   // nombre en el SDK de nfsmw-android
+        args.add("--user_language=" + xboxLanguage());   // idioma del teléfono
         args.add("--vulkan_require_vertex_pipeline_stores_and_atomics=false");
         args.add("--vulkan_require_geometry_shader=false");
         args.add("--vulkan_require_fill_mode_non_solid=false");

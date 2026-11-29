@@ -294,42 +294,10 @@ public class TouchControlsView extends View {
         return 0xFF000000 | ((r + (255 - r) / 4) << 16) | ((g + (255 - g) / 4) << 8) | (b + (255 - b) / 4);
     }
 
-    /** Dibuja A/B/X/Y y LT/RT al estilo del juego. Devuelve false si el botón no es de esos. */
+    /** LT/RT se dibujan como etiquetas; el resto de botones, como círculos grises. */
     private boolean drawGameButton(Canvas c, Btn b, boolean on) {
-        int face, letter;
-        switch (b.label) {
-            case "LT": case "RT": drawTriggerTag(c, b, on); return true;
-            default: return false;
-        }
-        final int a = on ? 235 : 175;
-        final float cx = b.cx, cy = b.cy, r = b.r, sw = outline.getStrokeWidth();
-        fill.setColor(on ? lighten(face) : face);
-        fill.setAlpha(a);
-        c.drawCircle(cx, cy, r, fill);
-        outline.setColor(darken(face));                     // aro interior
-        outline.setAlpha(a);
-        outline.setStrokeWidth(r * 0.14f);
-        c.drawCircle(cx, cy, r * 0.84f, outline);
-        fill.setColor(Color.WHITE);                         // brillo superior
-        fill.setAlpha((int) (a * 0.22f));
-        c.drawOval(cx - r * 0.55f, cy - r * 0.78f, cx + r * 0.35f, cy - r * 0.2f, fill);
-        outline.setColor(INK);                              // contorno exterior
-        outline.setAlpha(a);
-        outline.setStrokeWidth(r * 0.09f);
-        c.drawCircle(cx, cy, r, outline);
-        outline.setStrokeWidth(sw);
-        float size = r * 1.05f, ty = cy + size * 0.36f;     // letra con contorno
-        textEdge.setTextSize(size);
-        textEdge.setStrokeWidth(size * 0.18f);
-        textEdge.setColor(INK);
-        textEdge.setAlpha(a);
-        text.setTextSize(size);
-        text.setColor(letter);
-        text.setAlpha(a);
-        c.drawText(b.label, cx, ty, textEdge);
-        c.drawText(b.label, cx, ty, text);
-        text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
-        textEdge.setColor(CB_EDGE);
+        if (!b.label.equals("LT") && !b.label.equals("RT")) return false;
+        drawTriggerTag(c, b, on);
         return true;
     }
 

@@ -136,10 +136,54 @@ void AddTouch(VirtualPad& pad) {
 #endif
 }
 
+// ---- Fuente 3: mando real (USB o Bluetooth), vía SDL3 ----
+SDL_Gamepad* g_gamepad = nullptr;
+uint32_t g_gamepad_retry = 0;
+
+void AddGamepad(VirtualPad& pad) {
+  static const bool sdl_ready = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+  if (!sdl_ready) return;
+  if (g_gamepad && !SDL_GamepadConnected(g_gamepad)) {
+    SDL_CloseGamepad(g_gamepad);
+    g_gamepad = nullptr;
+  }
+  if (!g_gamepad) {
+    if (g_gamepad_retry++ % 60 != 0) return;  // buscar un mando ~1 vez por segundo
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetGamepads(&count);
+    if (ids) {
+      if (count > 0) g_gamepad = SDL_OpenGamepad(ids[0]);
+      SDL_free(ids);
+    }
+    if (!g_gamepad) return;
+  }
+  struct Map { SDL_GamepadButton sdl; uint16_t xinput; };
+  static constexpr Map kMap[] = {
+    {SDL_GAMEPAD_BUTTON_SOUTH, kA}, {SDL_GAMEPAD_BUTTON_EAST, kB},
+    {SDL_GAMEPAD_BUTTON_WEST, kX},  {SDL_GAMEPAD_BUTTON_NORTH, kY},
+    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, kLB}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, kRB},
+    {SDL_GAMEPAD_BUTTON_BACK, kBack}, {SDL_GAMEPAD_BUTTON_START, kStart},
+    {SDL_GAMEPAD_BUTTON_LEFT_STICK, kLThumb}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, kRThumb},
+    {SDL_GAMEPAD_BUTTON_DPAD_UP, kDpadUp}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, kDpadDown},
+    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, kDpadLeft}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, kDpadRight},
+  };
+  for (const Map& m : kMap)
+    if (SDL_GetGamepadButton(g_gamepad, m.sdl)) pad.buttons |= m.xinput;
+  // En SDL el eje Y crece hacia abajo; en XInput, hacia arriba.
+  pad.lx += SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+  pad.ly -= SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+  pad.rx += SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
+  pad.ry -= SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+  auto trigger = [](int v) { return uint8_t(std::clamp(v, 0, 32767) * 255 / 32767); };
+  pad.lt = std::max(pad.lt, trigger(SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)));
+  pad.rt = std::max(pad.rt, trigger(SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)));
+}
+
 VirtualPad Read() {
   VirtualPad pad;
   AddKeyboard(pad);
   AddTouch(pad);
+  AddGamepad(pad);
   return pad;
 }
 

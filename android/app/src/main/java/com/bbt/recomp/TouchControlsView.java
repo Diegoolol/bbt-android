@@ -62,6 +62,26 @@ public class TouchControlsView extends View {
     private int pressed = 0;
     private float stickR;
 
+    // Desvanecimiento automático: tras IDLE_MS sin tocar, los controles quedan casi invisibles.
+    private static final long IDLE_MS = 4000;
+    private static final float IDLE_ALPHA = 0.15f;
+    private final Runnable fade = () -> animate().alpha(idleAlpha()).setDuration(600);
+
+    private void wake() {
+        removeCallbacks(fade);
+        if (getAlpha() < 1f) animate().alpha(1f).setDuration(120);
+        postDelayed(fade, IDLE_MS);
+    }
+
+    /** Suelta todo (al ocultar la capa, p. ej. al conectar un mando). */
+    public void releaseAll() {
+        pressed = 0;
+        left.pointer = right.pointer = -1;
+        left.rest();
+        try { nativeSetTouchState(0, 0, 0, 0, 0); } catch (UnsatisfiedLinkError ignored) {}
+        invalidate();
+    }
+
     public TouchControlsView(Context c) {
         super(c);
         outline.setStyle(Paint.Style.STROKE);
@@ -77,6 +97,7 @@ public class TouchControlsView extends View {
         textInk.setTypeface(bold);
         textInk.setStyle(Paint.Style.STROKE);
         textInk.setStrokeJoin(Paint.Join.ROUND);
+        postDelayed(fade, IDLE_MS);
     }
 
     @Override
@@ -90,6 +111,31 @@ public class TouchControlsView extends View {
         left.homeX = h * 0.30f;
         left.homeY = h * 0.70f;
         left.rest();
+    }
+
+    // Con mando conectado: capa invisible, pero los toques la hacen reaparecer.
+    private boolean padMode = false;
+
+    private float idleAlpha() { return padMode ? 0f : IDLE_ALPHA; }
+
+    public void setPadMode(boolean on) {
+        padMode = on;
+        removeCallbacks(fade);
+        animate().cancel();
+        if (on) {
+            releaseAll();
+            setAlpha(0f);
+        } else {
+            wake();
+        }
+    }
+
+    /** Ocultar de inmediato al usar el mando. */
+    public void hideNow() {
+        if (!padMode || getAlpha() == 0f) return;
+        removeCallbacks(fade);
+        releaseAll();
+        animate().alpha(0f).setDuration(200);
     }
 
     private Btn hit(float x, float y) {
@@ -116,6 +162,7 @@ public class TouchControlsView extends View {
     public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked(), idx = e.getActionIndex();
         int w = getWidth(), h = getHeight();
+        wake();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             float x = e.getX(idx), y = e.getY(idx);
             int id = e.getPointerId(idx);

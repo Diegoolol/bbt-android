@@ -118,3 +118,20 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
 - Menú de ajustes en la app (desvanecimiento, tamaño de botones, opciones gráficas).
 - Si aparecen texturas DXN/DXT5A rotas: ampliar el decodificador por CPU.
 - Opcional: renderizador nativo (como NFS Carbon) para depender menos de la emulación de la GPU.
+
+## Rendimiento y calor (v0.30)
+- SDLThread estaba al 100%: en Android, SDL_WaitEvent sondea sin descanso cuando el subsistema de
+  mandos está activo (SDL_UpdateJoysticks/HIDAPI en bucle). Parche: bbt_sdl_wait.inc sustituye la
+  espera por SDL_PollEvent + SDL_Delay(4) en windowed_app_context_sdl.cpp (target buscado con
+  bbt_patch_sdk_source_auto). Resultado: ~100 % menos de CPU.
+- Pantalla a 60 Hz (preferredDisplayModeId) y presentación FIFO (sin MAILBOX ni IMMEDIATE).
+- Avisos de logros nativos de Android (tarjeta propia en GameActivity, sin el diálogo ImGui que
+  obligaba al Presenter a descartar fotogramas). Prueba: archivo files/test_logro.
+- Descompresión DXT por CPU en paralelo (hasta 6 hilos) para texturas grandes.
+- Descartado: superficie a 720 p (el runtime dibuja para el tamaño de la ventana, queda en una
+  esquina) y SDL_MAIN_CALLBACK_RATE (sin efecto).
+- Perfilador interno: --bbt_profile_seconds=N (muestreo por señales con pila por x29; el teléfono
+  bloquea simpleperf). Traducir direcciones con llvm-addr2line sobre
+  app/build/intermediates/merged_native_libs/release/.../arm64-v8a.
+- Pendiente: Main XThread ~100 % en sub_822F0C18 y sub_822EB330 (recursiva), llamadas desde el
+  bucle principal del juego; revisar en Ghidra si es trabajo real o espera activa.

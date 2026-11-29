@@ -26,7 +26,6 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            debuggable true   // necesario para RenderDoc
             signingConfig signingConfigs.debug
             externalNativeBuild { cmake { arguments '-DCMAKE_BUILD_TYPE=Release' } }
         }

@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Haz de luz del foco -->
+    <path android:fillColor="#40FFE9A8" android:pathData="M47,24h14l12,56h-38z"/>
+    <!-- Suelo del escenario -->
+    <path android:fillColor="#6B3A1E" android:pathData="M22,78h64v6h-64z"/>
+    <path android:fillColor="#8A4E2A" android:pathData="M22,78h64v1.5h-64z"/>
+    <!-- Telones laterales -->
+    <path android:fillColor="#B3202E" android:pathData="M22,28h13q-2,26 5,50h-18z"/>
+    <path android:fillColor="#B3202E" android:pathData="M86,28h-13q2,26 -5,50h18z"/>
+    <!-- Bambalina festoneada -->
+    <path android:fillColor="#D23A45"
+        android:pathData="M22,24h64v8q-8,6 -16,0q-8,6 -16,0q-8,6 -16,0q-8,6 -16,0z"/>
+    <!-- Gema -->
+    <path android:fillColor="#3FB7D6" android:pathData="M44,52h20l8,9l-18,19l-18,-19z"/>
+    <path android:fillColor="#8FE3F5" android:pathData="M44,52h20l-4,9h-12z"/>
+    <path android:fillColor="#1E8FB0" android:pathData="M54,80l-6,-19h12z"/>
+    <path android:strokeColor="#1B0B12" android:strokeWidth="1.6" android:fillColor="#00000000"
+        android:strokeLineJoin="round"
+        android:pathData="M44,52h20l8,9l-18,19l-18,-19z M36,61h36 M48,61l6,19l6,-19 M48,61l-4,-9 M60,61l4,-9"/>
+    <!-- Destellos -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M48.5,55.5l2,-2l1,1l-2,2z"/>
+    <path android:fillColor="#FFF6C7" android:pathData="M71,47l1,3l3,1l-3,1l-1,3l-1,-3l-3,-1l3,-1z"/>
+</vector>

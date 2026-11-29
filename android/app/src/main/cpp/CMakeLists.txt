@@ -1,0 +1,90 @@
+cmake_minimum_required(VERSION 3.25)
+project(bbt_android LANGUAGES C CXX)
+
+get_filename_component(BBT_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../.." ABSOLUTE)
+if(NOT REXSDK_DIR)
+    get_filename_component(REXSDK_DIR "${BBT_ROOT}/../nfsmw-android/sdk" ABSOLUTE)
+endif()
+set(REXSDK_DIR "${REXSDK_DIR}" CACHE PATH "Fuentes del SDK ReXGlue" FORCE)
+set(SDL_SHARED ON CACHE BOOL "SDLActivity carga libSDL3.so" FORCE)
+set(SDL_STATIC OFF CACHE BOOL "SDL compartido" FORCE)
+
+add_subdirectory("${BBT_ROOT}" "bbt-app")
+target_link_libraries(bbt PRIVATE rexgpu-xenos)
+target_link_options(bbt PRIVATE "-Wl,-z,max-page-size=16384")
+
+if(TARGET SDL3-shared)
+    set_target_properties(SDL3-shared PROPERTIES OUTPUT_NAME SDL3 DEBUG_POSTFIX ""
+        RELEASE_POSTFIX "" RELWITHDEBINFO_POSTFIX "" MINSIZEREL_POSTFIX "")
+endif()
+
+# Limitar trabajos en paralelo: el código recompilado necesita mucha RAM.
+set_property(GLOBAL PROPERTY JOB_POOLS bbt_compile=4 bbt_link=1)
+foreach(t bbt bbt_recomp rexruntime rexgpu-xenos)
+    if(TARGET ${t})
+        set_property(TARGET ${t} PROPERTY JOB_POOL_COMPILE bbt_compile)
+        set_property(TARGET ${t} PROPERTY JOB_POOL_LINK bbt_link)
+    endif()
+endforeach()
+
+# Android 17: libadrenotools (linkernsbypass) aborta al cargarse (SIGILL en resolve_linker_symbols).
+# Se mantiene la librería rex_android_gpu_driver, pero con nuestro cargador (solo Vulkan del sistema)
+# y sin libadrenotools entre sus dependencias.
+if(TARGET rex_android_gpu_driver)
+    set_property(TARGET rex_android_gpu_driver PROPERTY SOURCES
+        "${CMAKE_CURRENT_LIST_DIR}/bbt_gpu_driver_sistema.cpp")
+    set_property(TARGET rex_android_gpu_driver PROPERTY LINK_LIBRARIES android log dl)
+endif()
+
+# ---- Parches del SDK para GPU Mali (sin vertexPipelineStoresAndAtomics) ----
+# Genera una copia modificada de un archivo del SDK y la usa en lugar del original en el target.
+function(bbt_patch_sdk_source target file_rel match_regex original replacement)
+    set(src "${REXSDK_DIR}/${file_rel}")
+    file(READ "${src}" content)
+    string(FIND "${content}" "${original}" pos)
+    if(pos EQUAL -1)
+        message(FATAL_ERROR "BBT: el texto a parchear ya no existe en ${file_rel}; revisa el parche")
+    endif()
+    string(REPLACE "${original}" "${replacement}" content "${content}")
+    get_filename_component(name "${file_rel}" NAME)
+    get_filename_component(dir "${src}" DIRECTORY)
+    set(out "${CMAKE_CURRENT_BINARY_DIR}/bbt_patched_${name}")
+    if(EXISTS "${out}")
+        file(READ "${out}" previous)
+    endif()
+    if(NOT "${previous}" STREQUAL "${content}")
+        file(WRITE "${out}" "${content}")
+    endif()
+    get_target_property(srcs ${target} SOURCES)
+    get_target_property(srcdir ${target} SOURCE_DIR)
+    set(new "")
+    set(found FALSE)
+    foreach(s IN LISTS srcs)
+        if(s MATCHES "${match_regex}")
+            set(found TRUE)
+            continue()
+        endif()
+        if(IS_ABSOLUTE "${s}" OR s MATCHES "^\\$<")
+            list(APPEND new "${s}")
+        else()
+            list(APPEND new "${srcdir}/${s}")
+        endif()
+    endforeach()
+    if(NOT found)
+        message(FATAL_ERROR "BBT: ${file_rel} no está en el target ${target}")
+    endif()
+    list(APPEND new "${out}")
+    set_property(TARGET ${target} PROPERTY SOURCES "${new}")
+    target_include_directories(${target} PRIVATE "${dir}")
+endfunction()
+
+# 1) Elegir el dispositivo: que la opción vulkan_require_vertex_pipeline_stores_and_atomics vuelva a contar.
+bbt_patch_sdk_source(rexui "src/ui/vulkan/vulkan_device.cpp" "(^|/)vulkan/vulkan_device\\.cpp$"
+    "    if (!supported_features.vertexPipelineStoresAndAtomics) {"
+    "    if (!supported_features.vertexPipelineStoresAndAtomics &&\n        REXCVAR_GET(vulkan_require_vertex_pipeline_stores_and_atomics)) {")
+
+# 2) Procesador de comandos: quitar el bloqueo de arranque (la ruta por compute shaders ya existe).
+bbt_patch_sdk_source(rexgpu-xenos "src/graphics/vulkan/command_processor.cpp"
+    "(^|/)vulkan/command_processor\\.cpp$"
+    "  if (!device_properties.vertexPipelineStoresAndAtomics) {\n    REXGPU_ERROR("
+    "  if (false && !device_properties.vertexPipelineStoresAndAtomics) {\n    REXGPU_ERROR(")

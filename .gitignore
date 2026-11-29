@@ -1,0 +1,6 @@
+generated/
+android/app/build/
+android/.gradle/
+android/app/.cxx/
+logs_tel/
+*.log

@@ -1,0 +1,9 @@
+[project]
+name = "bbt"
+sdk_version = "0.5.4"
+game_root = "../bbt_game"
+
+[entrypoint]
+file_path = "../bbt_game/default.xex"
+out_directory_path = "generated/default"
+includes = ["bbt_analysis.toml"]

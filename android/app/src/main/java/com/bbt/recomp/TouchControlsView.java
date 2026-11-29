@@ -298,10 +298,6 @@ public class TouchControlsView extends View {
     private boolean drawGameButton(Canvas c, Btn b, boolean on) {
         int face, letter;
         switch (b.label) {
-            case "A": face = 0xFF4E9A3A; letter = 0xFFF4F1E6; break;
-            case "B": face = 0xFF9A2E24; letter = 0xFFF4F1E6; break;
-            case "X": face = 0xFF4A4054; letter = 0xFFE8E4EE; break;
-            case "Y": face = 0xFFC9AE4E; letter = 0xFF2A2418; break;
             case "LT": case "RT": drawTriggerTag(c, b, on); return true;
             default: return false;
         }
@@ -337,35 +333,21 @@ public class TouchControlsView extends View {
         return true;
     }
 
-    /** LT/RT: etiqueta gris rectangular con relieve, como en las pistas del juego. */
+    /** LT/RT: etiqueta rectangular con los mismos grises planos que el resto de botones. */
     private void drawTriggerTag(Canvas c, Btn b, boolean on) {
-        final int a = on ? 235 : 175;
-        final float w = b.r * 1.35f, h = b.r * 1.6f, rad = b.r * 0.28f, sw = outline.getStrokeWidth();
+        final float w = b.r * 1.35f, h = b.r * 1.6f, rad = b.r * 0.28f;
         rect.set(b.cx - w / 2, b.cy - h / 2, b.cx + w / 2, b.cy + h / 2);
-        fill.setColor(on ? 0xFF8C8C8C : 0xFF6E6E6E);
-        fill.setAlpha(a);
+        fill.setColor(on ? FILL_DOWN : FILL);
+        fill.setAlpha(on ? FILL_ALPHA_DOWN : FILL_ALPHA);
         c.drawRoundRect(rect, rad, rad, fill);
-        fill.setColor(0xFFA8A8A8);                          // franja clara superior
-        fill.setAlpha((int) (a * 0.6f));
-        c.drawRoundRect(rect.left + w * 0.1f, rect.top + h * 0.08f, rect.right - w * 0.1f,
-                rect.top + h * 0.28f, rad * 0.6f, rad * 0.6f, fill);
-        outline.setColor(INK);
-        outline.setAlpha(a);
-        outline.setStrokeWidth(b.r * 0.08f);
+        outline.setColor(EDGE);
+        outline.setAlpha(EDGE_ALPHA);
         c.drawRoundRect(rect, rad, rad, outline);
-        outline.setStrokeWidth(sw);
-        float size = b.r * 0.78f, ty = b.cy + size * 0.35f;
-        textEdge.setTextSize(size);
-        textEdge.setStrokeWidth(size * 0.16f);
-        textEdge.setColor(0xFFD8D8D8);
-        textEdge.setAlpha(a);
+        float size = b.r * 0.78f;
         text.setTextSize(size);
-        text.setColor(0xFF3A3A3A);
-        text.setAlpha(a);
-        c.drawText(b.label, b.cx, ty, textEdge);
-        c.drawText(b.label, b.cx, ty, text);
-        text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
-        textEdge.setColor(CB_EDGE);
+        text.setColor(Color.WHITE);
+        text.setAlpha(on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+        c.drawText(b.label, b.cx, b.cy + size * 0.35f, text);
     }
 
     private void drawLeftStick(Canvas c) {

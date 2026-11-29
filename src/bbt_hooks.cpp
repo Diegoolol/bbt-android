@@ -54,6 +54,24 @@ extern "C" void __imp__ExTerminateThread(PPCContext& ctx, uint8_t* base) {
 
 #endif  // !_WIN32
 
+// ===== Controles táctiles (Android): estado que envía TouchControlsView =====
+#if defined(__ANDROID__)
+#include <jni.h>
+#include <atomic>
+namespace bbt_touch {
+std::atomic<uint32_t> g_buttons{0};
+std::atomic<int32_t> g_lx{0}, g_ly{0};
+}  // namespace bbt_touch
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_bbt_recomp_TouchControlsView_nativeSetTouchState(JNIEnv*, jclass, jint buttons,
+                                                          jfloat lx, jfloat ly) {
+  bbt_touch::g_buttons.store(static_cast<uint32_t>(buttons), std::memory_order_relaxed);
+  bbt_touch::g_lx.store(static_cast<int32_t>(lx * 32767.0f), std::memory_order_relaxed);
+  bbt_touch::g_ly.store(static_cast<int32_t>(ly * 32767.0f), std::memory_order_relaxed);
+}
+#endif
+
 // ===== Entrada: mando virtual de Xbox 360 =====
 // Varias fuentes (teclado en PC, botones táctiles en Android, mandos reales)
 // escriben en un mando virtual; XamInputGetState se lo entrega al juego.
@@ -101,7 +119,18 @@ void AddKeyboard(VirtualPad& pad) {
 
 // ---- Fuente 2: controles táctiles (Android) ----
 // Aquí se sumarán los botones en pantalla y el joystick táctil.
-void AddTouch(VirtualPad& /*pad*/) {}
+void AddTouch(VirtualPad& pad) {
+#if defined(__ANDROID__)
+  const uint32_t b = bbt_touch::g_buttons.load(std::memory_order_relaxed);
+  pad.buttons |= static_cast<uint16_t>(b & 0xFFFF);
+  if (b & 0x10000) pad.lt = 255;   // LT (bit propio de TouchControlsView)
+  if (b & 0x20000) pad.rt = 255;   // RT
+  pad.lx += bbt_touch::g_lx.load(std::memory_order_relaxed);
+  pad.ly += bbt_touch::g_ly.load(std::memory_order_relaxed);
+#else
+  (void)pad;
+#endif
+}
 
 VirtualPad Read() {
   VirtualPad pad;

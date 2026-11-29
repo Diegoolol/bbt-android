@@ -156,3 +156,26 @@ bbt_patch_sdk_source_multi(bbt "src/ui/rex_app.cpp"
     "CallInUIThreadDeferred([this, copia]() {\n#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_achievement_android.inc\"\n"
     "achievement_notification_->Push(copia)"
     "achievement_notification_->Push(copia), [&] {\n#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_achievement_toast_push.inc\"\n}()")
+
+# ---- BBT: bucle de eventos sin espera activa en Android (SDLThread al 100%) ----
+# Busca en qué objetivo se compila un archivo del SDK y le aplica los reemplazos.
+function(bbt_patch_sdk_source_auto file_rel match_regex)
+    foreach(t rexui rexruntime rexcore rexkernel rexsystem rexgpu-xenos bbt)
+        if(TARGET ${t})
+            get_target_property(srcs ${t} SOURCES)
+            foreach(s IN LISTS srcs)
+                if(s MATCHES "${match_regex}")
+                    message(STATUS "BBT: ${file_rel} se compila en el target ${t}")
+                    bbt_patch_sdk_source_multi(${t} "${file_rel}" "${match_regex}" ${ARGN})
+                    return()
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    message(FATAL_ERROR "BBT: no se encontró en qué target se compila ${file_rel}")
+endfunction()
+
+bbt_patch_sdk_source_auto("src/ui/windowed_app_context_sdl.cpp"
+    "(^|/)windowed_app_context_sdl\\.cpp$"
+    "    if (!SDL_WaitEvent(&event)) {"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_sdl_wait.inc\"\n    if (false) {")

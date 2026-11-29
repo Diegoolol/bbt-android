@@ -224,3 +224,156 @@ extern "C" void __imp__XamInputGetState(PPCContext& ctx, uint8_t* base) {
 
   ctx.r3.u64 = kErrorSuccess;
 }
+
+// ===== BBT: perfilador por muestreo interno (diagnóstico de uso de CPU) =====
+// Android bloquea simpleperf en este teléfono; esto muestrea los hilos desde dentro del proceso.
+// Se activa con --bbt_profile_seconds=N (0 = desactivado).
+#if defined(__ANDROID__)
+#include <dirent.h>
+#include <dlfcn.h>
+#include <signal.h>
+#include <sys/syscall.h>
+#include <ucontext.h>
+#include <unistd.h>
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <string>
+#include <thread>
+#include <vector>
+#include <rex/cvar.h>
+#include <rex/logging.h>
+
+REXCVAR_DEFINE_INT32(bbt_profile_seconds, 0, "BBT",
+                     "Perfilar SDLThread, Main XThread y GPU Commands durante N segundos (0 = no)");
+
+namespace bbt_prof {
+constexpr size_t kMax = 1 << 16;
+constexpr int kDepth = 8;
+constexpr uint64_t kAddrMask = 0x0000FFFFFFFFFFFFull;  // quitar la firma PAC de las direcciones
+struct Sample { uint64_t pc; uint64_t ret[kDepth]; int32_t tid; };
+Sample g_samples[kMax];
+std::atomic<size_t> g_count{0};
+
+// Recorre la cadena de marcos (x29) para obtener hasta kDepth direcciones de retorno.
+void Handler(int, siginfo_t*, void* uctx) {
+  auto* uc = static_cast<ucontext_t*>(uctx);
+  size_t i = g_count.fetch_add(1, std::memory_order_relaxed);
+  if (i >= kMax) return;
+  Sample& smp = g_samples[i];
+  smp.tid = int32_t(gettid());
+  smp.pc = uc->uc_mcontext.pc;
+  smp.ret[0] = uc->uc_mcontext.regs[30] & kAddrMask;
+  const uint64_t sp = uc->uc_mcontext.sp;
+  uint64_t fp = uc->uc_mcontext.regs[29];
+  for (int d = 1; d < kDepth; ++d) smp.ret[d] = 0;
+  for (int d = 1; d < kDepth; ++d) {
+    if (fp < sp || fp > sp + (256u << 10) || (fp & 7)) break;  // fuera de la pila: parar
+    const uint64_t* frame = reinterpret_cast<const uint64_t*>(fp);
+    smp.ret[d] = frame[1] & kAddrMask;
+    const uint64_t next = frame[0];
+    if (next <= fp) break;
+    fp = next;
+  }
+}
+
+std::string ThreadName(int tid) {
+  std::ifstream f("/proc/self/task/" + std::to_string(tid) + "/comm");
+  std::string s;
+  std::getline(f, s);
+  return s;
+}
+
+std::vector<std::pair<int, std::string>> FindThreads() {
+  std::vector<std::pair<int, std::string>> out;
+  DIR* d = opendir("/proc/self/task");
+  if (!d) return out;
+  while (dirent* e = readdir(d)) {
+    int tid = atoi(e->d_name);
+    if (tid <= 0) continue;
+    std::string n = ThreadName(tid);
+    if (n.rfind("SDLThread", 0) == 0 || n.rfind("Main XThread", 0) == 0 ||
+        n.rfind("GPU Commands", 0) == 0)
+      out.emplace_back(tid, n);
+  }
+  closedir(d);
+  return out;
+}
+
+// "libX.so+0xOFFSET": desplazamiento dentro del archivo, para traducirlo con llvm-addr2line.
+std::string Describe(uint64_t addr) {
+  Dl_info info{};
+  if (dladdr(reinterpret_cast<void*>(addr), &info) && info.dli_fname) {
+    const char* base = strrchr(info.dli_fname, '/');
+    base = base ? base + 1 : info.dli_fname;
+    char buf[300];
+    snprintf(buf, sizeof buf, "%s+0x%llx", base,
+             (unsigned long long)(addr - reinterpret_cast<uint64_t>(info.dli_fbase)));
+    return buf;
+  }
+  char buf[32];
+  snprintf(buf, sizeof buf, "0x%llx", (unsigned long long)addr);
+  return buf;
+}
+
+void ReportStacks(int tid, int total) {
+  std::map<std::vector<uint64_t>, int> stacks;
+  const size_t n = std::min(g_count.load(), kMax);
+  for (size_t i = 0; i < n; ++i) {
+    if (g_samples[i].tid != tid) continue;
+    std::vector<uint64_t> key{g_samples[i].pc & ~uint64_t(0xFF)};
+    for (int d = 0; d < kDepth; ++d) key.push_back(g_samples[i].ret[d]);
+    ++stacks[key];
+  }
+  std::vector<std::pair<int, const std::vector<uint64_t>*>> v;
+  for (auto& [k, c] : stacks) v.emplace_back(c, &k);
+  std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first > b.first; });
+  for (size_t i = 0; i < v.size() && i < 10; ++i) {
+    std::string line;
+    for (uint64_t a : *v[i].second) {
+      if (!a) break;
+      if (!line.empty()) line += " < ";
+      line += Describe(a);
+    }
+    REXLOG_INFO("BBT perf   PILA {:5.1f}%  {}", 100.0 * v[i].first / total, line);
+  }
+}
+
+void Run() {
+  std::this_thread::sleep_for(std::chrono::seconds(10));  // esperar a que el juego arranque
+  const int seconds = REXCVAR_GET(bbt_profile_seconds);
+  if (seconds <= 0) return;
+  auto threads = FindThreads();
+  struct sigaction sa{};
+  sa.sa_sigaction = Handler;
+  sa.sa_flags = SA_SIGINFO | SA_RESTART;
+  sigemptyset(&sa.sa_mask);
+  sigaction(SIGPROF, &sa, nullptr);
+  REXLOG_INFO("BBT perf: muestreando {} hilos durante {} s", threads.size(), seconds);
+  const pid_t pid = getpid();
+  const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+  while (std::chrono::steady_clock::now() < end && g_count.load() < kMax) {
+    for (auto& t : threads) syscall(SYS_tgkill, pid, t.first, SIGPROF);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  signal(SIGPROF, SIG_IGN);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  const size_t n = std::min(g_count.load(), kMax);
+  for (auto& t : threads) {
+    int total = 0;
+    for (size_t i = 0; i < n; ++i) total += (g_samples[i].tid == t.first);
+    if (!total) continue;
+    REXLOG_INFO("BBT perf: hilo '{}' ({} muestras)", t.second, total);
+    ReportStacks(t.first, total);
+  }
+  REXLOG_INFO("BBT perf: fin");
+}
+
+// Arranca al cargar libmain.so; Run() espera y no hace nada si la opción vale 0.
+[[maybe_unused]] const int g_start = (std::thread(Run).detach(), 0);
+}  // namespace bbt_prof
+#endif
+// ===== fin BBT =====

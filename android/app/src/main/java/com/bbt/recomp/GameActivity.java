@@ -40,6 +40,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         }
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        applyPowerSavings();
 
         if (mLayout != null) {
             touch = new TouchControlsView(this);
@@ -52,6 +53,46 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         inputManager = (InputManager) getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(this, null);
         updateTouchVisibility();
+        // Prueba: si existe files/test_logro, mostrar una tarjeta de ejemplo a los 6 s.
+        File testLogro = new File(base, "test_logro");
+        if (testLogro.exists()) {
+            new android.os.Handler(getMainLooper()).postDelayed(
+                    () -> showAchievement("Logro de prueba", 30), 6000);
+        }
+    }
+
+    // ---- Ahorro de energía y calor ----
+    // El juego funciona a 60 fps: la pantalla a 120 Hz solo gasta energía. Y la imagen de 720 p se
+    // amplía mejor con el escalador por hardware de Android que con la GPU en cada fotograma.
+    private static final boolean LIMIT_TO_60HZ = true;
+    private static final int SURFACE_HEIGHT = 0;   // 0 = resolución nativa de la pantalla
+
+    private void applyPowerSavings() {
+        if (LIMIT_TO_60HZ) {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode current = display.getMode();
+            for (android.view.Display.Mode m : display.getSupportedModes()) {
+                if (m.getPhysicalWidth() == current.getPhysicalWidth()
+                        && m.getPhysicalHeight() == current.getPhysicalHeight()
+                        && Math.abs(m.getRefreshRate() - 60f) < 1f) {
+                    android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.preferredDisplayModeId = m.getModeId();
+                    getWindow().setAttributes(lp);
+                    android.util.Log.i("BBT", "Pantalla a 60 Hz (modo " + m.getModeId() + ")");
+                    break;
+                }
+            }
+        }
+        if (SURFACE_HEIGHT > 0 && mSurface != null) {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            int big = Math.max(dm.widthPixels, dm.heightPixels);
+            int small = Math.min(dm.widthPixels, dm.heightPixels);
+            if (small > SURFACE_HEIGHT) {
+                int w = Math.round(SURFACE_HEIGHT * (float) big / small) & ~1;
+                mSurface.getHolder().setFixedSize(w, SURFACE_HEIGHT);
+                android.util.Log.i("BBT", "Superficie a " + w + "x" + SURFACE_HEIGHT);
+            }
+        }
     }
 
     @Override
@@ -148,9 +189,9 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         card.setGravity(android.view.Gravity.CENTER_VERTICAL);
         card.setPadding((int) (12 * d), (int) (10 * d), (int) (16 * d), (int) (10 * d));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xE61C1C22);
+        bg.setColor(0xEB333333);
         bg.setCornerRadius(14 * d);
-        bg.setStroke((int) Math.max(1, d), 0x40FFFFFF);
+        bg.setStroke((int) Math.max(1, d), 0xFF2A2A2A);
         card.setBackground(bg);
         card.setElevation(6 * d);
 
@@ -158,7 +199,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         icon.setImageResource(R.drawable.ic_trophy);
         android.graphics.drawable.GradientDrawable iconBg = new android.graphics.drawable.GradientDrawable();
         iconBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        iconBg.setColor(0x33FFC94A);
+        iconBg.setColor(0x339ED39A);
         icon.setBackground(iconBg);
         int pad = (int) (8 * d);
         icon.setPadding(pad, pad, pad, pad);
@@ -168,7 +209,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         texts.setOrientation(android.widget.LinearLayout.VERTICAL);
         android.widget.TextView title = new android.widget.TextView(this);
         title.setText("LOGRO DESBLOQUEADO");
-        title.setTextColor(0xFFFFC94A);
+        title.setTextColor(0xFF9ED39A);
         title.setTextSize(11);
         title.setLetterSpacing(0.08f);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -188,7 +229,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
         android.widget.TextView score = new android.widget.TextView(this);
         score.setText(gamerscore + "G");
-        score.setTextColor(0xFFFFC94A);
+        score.setTextColor(0xFF9ED39A);
         score.setTextSize(16);
         score.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         android.widget.LinearLayout.LayoutParams scoreLp = new android.widget.LinearLayout.LayoutParams(

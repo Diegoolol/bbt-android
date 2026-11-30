@@ -39,7 +39,9 @@ public class TouchControlsView extends View {
             // Hacia cualquier otra situación: 300 ms (ignorar destellos breves).
             long ahora = android.os.SystemClock.uptimeMillis();
             if (c != candidate) { candidate = c; candidateSince = ahora; }
-            long umbral = (c != CTX_GAME) ? 300 : (gameContext == CTX_PAUSE ? 150 : 500);
+            long umbral = (c == CTX_PAUSE) ? 80                                   // entrar en la pausa
+                        : (c != CTX_GAME) ? 300
+                        : (gameContext == CTX_PAUSE ? 80 : 500);               // salir de la pausa
             if (ahora - candidateSince >= umbral) applyContext(c);
             postDelayed(this, 50);
         }
@@ -52,7 +54,7 @@ public class TouchControlsView extends View {
         boolean stick = true, camera = false;
         switch (c) {
             case CTX_MENU:
-            case CTX_PAUSE:    bits = A | B | START; break;
+            case CTX_PAUSE:    bits = A | B; break;
             case CTX_CUSTOM:   bits = A | B | LT | RT; break;
             case CTX_CUTSCENE: bits = START; stick = false; break;
             case CTX_TITLE:    bits = START; stick = false; break;   // tres rayas, no "Skip"

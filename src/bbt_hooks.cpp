@@ -577,10 +577,13 @@ REX_HOOK_RAW(sub_821AE160) {
     // Objeto del menú de pausa en r17. +24: 1 = abierto, 2 = cerrado. +40: 79 mientras está abierto;
     // al elegir "continuar" baja hasta 0 durante la animación de cierre (1,3 s). Solo cuenta abierto.
     const uint32_t obj = ctx.r17.u32;
-    if (obj && REX_LOAD_U32(obj + 24) == 1 && REX_LOAD_U32(obj + 40) >= 0x4Fu)
+    // +40: 79 en reposo; al mover el cursor baja a 68 y vuelve a 79 (0,2 s); al cerrarse sigue hasta 0.
+    if (obj && REX_LOAD_U32(obj + 24) == 1 && REX_LOAD_U32(obj + 40) >= 68u)
       bbt_ctx::g_pausa.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
-    else
+    else {
       bbt_ctx::g_pausa_cierre.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+      bbt_ctx::g_pausa.store(0, std::memory_order_relaxed);   // cerrándose: dejar de ser pausa ya
+    }
   }
   __imp__sub_821AE160(ctx, base);
 }

@@ -52,13 +52,13 @@ public class TouchControlsView extends View {
     }
 
     private final Btn[] btns = {
-        new Btn("A", A, 1f, -0.32f, 0.84f, 0.078f, 0),
-        new Btn("X", X, 1f, -0.49f, 0.67f, 0.078f, 0),
-        new Btn("B", B, 1f, -0.15f, 0.67f, 0.078f, 0),
-        new Btn("Y", Y, 1f, -0.32f, 0.50f, 0.078f, 0),
-        new Btn("RT", RT, 1f, -0.14f, 0.24f, 0.09f, 0),
-        new Btn("LT", LT, 0f, 0.14f, 0.24f, 0.09f, 0),
-        new Btn("Stats", LB, 0f, 0.32f, 0.22f, 0.065f, R.drawable.ic_btn_stats),
+        new Btn("A", A, 1f, -0.30f, 0.82f, 0.078f, 0),
+        new Btn("X", X, 1f, -0.44f, 0.68f, 0.078f, 0),
+        new Btn("B", B, 1f, -0.16f, 0.68f, 0.078f, 0),
+        new Btn("Y", Y, 1f, -0.30f, 0.54f, 0.078f, 0),
+        new Btn("RT", RT, 1f, -0.40f, 0.24f, 0.09f, 0),
+        new Btn("LT", LT, 0f, 0.40f, 0.24f, 0.09f, 0),
+        new Btn("Stats", LB, 0.5f, -0.13f, 0.09f, 0.055f, R.drawable.ic_btn_stats),
         new Btn("Pausa", START, 0.5f, 0f, 0.09f, 0.055f, R.drawable.ic_btn_start),
     };
 
@@ -169,7 +169,7 @@ public class TouchControlsView extends View {
         }
         stickR = h * 0.17f;
         outline.setStrokeWidth(h * (CARDBOARD ? 0.009f : 0.006f));
-        left.homeX = h * 0.30f;
+        left.homeX = h * 0.42f;
         left.homeY = h * 0.70f;
         left.rest();
     }

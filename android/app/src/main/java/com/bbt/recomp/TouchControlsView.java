@@ -21,6 +21,52 @@ public class TouchControlsView extends View {
     static final int LT = 0x10000, RT = 0x20000;
 
     static native void nativeSetTouchState(int buttons, float lx, float ly, float rx, float ry);
+    static native int nativeGetContext();
+
+    // ---- Situación del juego (la detecta C++): qué controles mostrar ----
+    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6;
+    private int gameContext = CTX_NONE;
+    private int candidate = CTX_NONE;
+    private long candidateSince = 0;
+    private int visibleBits = 0;                  // botones visibles en la situación actual
+    private boolean stickVisible = false, cameraEnabled = false;
+    private final Runnable pollContext = new Runnable() {
+        @Override public void run() {
+            int c;
+            try { c = nativeGetContext(); } catch (UnsatisfiedLinkError e) { c = CTX_GAME; }
+            // Margen de estabilidad: la nueva situación debe durar un tiempo antes de cambiar.
+            // Pausa -> partida: 150 ms (reanudar rápido). Menú -> partida: 500 ms (transiciones).
+            // Hacia cualquier otra situación: 300 ms (ignorar destellos breves).
+            long ahora = android.os.SystemClock.uptimeMillis();
+            if (c != candidate) { candidate = c; candidateSince = ahora; }
+            long umbral = (c != CTX_GAME) ? 300 : (gameContext == CTX_PAUSE ? 150 : 500);
+            if (ahora - candidateSince >= umbral) applyContext(c);
+            postDelayed(this, 50);
+        }
+    };
+
+    private void applyContext(int c) {
+        if (c == gameContext) return;
+        gameContext = c;
+        int bits;
+        boolean stick = true, camera = false;
+        switch (c) {
+            case CTX_MENU:
+            case CTX_PAUSE:    bits = A | B | START; break;
+            case CTX_CUSTOM:   bits = A | B | LT | RT; break;
+            case CTX_CUTSCENE: bits = START; stick = false; break;
+            case CTX_TITLE:    bits = START; stick = false; break;   // tres rayas, no "Skip"
+            case CTX_NONE:     bits = 0; stick = false; break;       // logos: sin botones
+            default:           bits = ~0; camera = true; break;
+        }
+        int hidden = visibleBits & ~bits;
+        visibleBits = bits;
+        stickVisible = stick;
+        cameraEnabled = camera;
+        if ((pressed & hidden) != 0 || (!stick && left.pointer != -1)) releaseAll();
+        android.util.Log.i("BBT", "Situación del juego: " + c);
+        invalidate();
+    }
 
     // ---- Estilo: gris oscuro semitransparente con contorno gris más oscuro ----
     private static final int FILL = 0xFF4A4A4A, FILL_DOWN = 0xFF6A6A6A, EDGE = 0xFF2A2A2A;
@@ -159,6 +205,7 @@ public class TouchControlsView extends View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         postDelayed(fade, IDLE_MS);
+        post(pollContext);
     }
 
     @Override
@@ -177,6 +224,7 @@ public class TouchControlsView extends View {
     private Btn hit(float x, float y) {
         Btn best = null; float bestD = Float.MAX_VALUE;
         for (Btn b : btns) {
+            if ((b.bit & visibleBits) == 0) continue;
             float d = (float) Math.hypot(x - b.cx, y - b.cy);
             if (d < b.r * 1.3f && d < bestD) { best = b; bestD = d; }
         }
@@ -213,8 +261,8 @@ public class TouchControlsView extends View {
             float x = e.getX(idx), y = e.getY(idx);
             int id = e.getPointerId(idx);
             if (hit(x, y) == null) {
-                if (left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) start(left, id, x, y);
-                else if (right.pointer == -1 && x > w * 0.5f) start(right, id, x, y);
+                if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) start(left, id, x, y);
+                else if (cameraEnabled && right.pointer == -1 && x > w * 0.5f) start(right, id, x, y);
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
             left.pointer = right.pointer = -1;
@@ -332,29 +380,32 @@ public class TouchControlsView extends View {
     @Override
     protected void onDraw(Canvas c) {
         for (Btn b : btns) {
+            if ((b.bit & visibleBits) == 0) continue;
             boolean on = (pressed & b.bit) != 0;
             if (GAME_STYLE && drawGameButton(c, b, on)) continue;
             flatCircle(c, b.cx, b.cy, b.r, on, 1f);
             int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
-            if (b.drawable != null) {
+            final boolean skip = gameContext == CTX_CUTSCENE && b.bit == START;
+            if (b.drawable != null && !skip) {
                 int half = (int) (b.r * 0.58f);
                 b.drawable.setBounds((int) b.cx - half, (int) b.cy - half, (int) b.cx + half, (int) b.cy + half);
                 b.drawable.setAlpha(alpha);
                 b.drawable.draw(c);
             } else {
-                text.setTextSize(b.r * 0.85f);
+                final String etiqueta = skip ? "Skip" : b.label;
+                text.setTextSize(b.r * (etiqueta.length() > 2 ? 0.55f : 0.85f));
                 text.setAlpha(alpha);
                 float ty = b.cy + text.getTextSize() * 0.35f;
                 if (CARDBOARD) {
                     textEdge.setTextSize(b.r * 0.85f);
                     textEdge.setStrokeWidth(b.r * 0.14f);
                     textEdge.setAlpha(alpha);
-                    c.drawText(b.label, b.cx, ty, textEdge);
+                    c.drawText(etiqueta, b.cx, ty, textEdge);
                 }
-                c.drawText(b.label, b.cx, ty, text);
+                c.drawText(etiqueta, b.cx, ty, text);
             }
         }
-        drawLeftStick(c);
+        if (stickVisible) drawLeftStick(c);
         // El lado derecho (cámara) funciona arrastrando, sin joystick visible.
     }
 }

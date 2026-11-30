@@ -119,8 +119,8 @@ public class TouchControlsView extends View {
     private float stickR;
 
     // ---- Desvanecimiento y modos (mando / táctil) ----
-    private static final long IDLE_MS = 4000;
-    private static final float IDLE_ALPHA = 0.15f;
+    private static final long IDLE_MS = 12000;
+    private static final float IDLE_ALPHA = 0.40f;
     private static final long FADE_MS = 600, WAKE_MS = 120;
     private boolean padMode = false;      // hay un mando conectado
     private boolean hidden = false;       // con mando: invisibles e inactivos

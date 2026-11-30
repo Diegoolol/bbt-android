@@ -135,3 +135,24 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
   app/build/intermediates/merged_native_libs/release/.../arm64-v8a.
 - Pendiente: Main XThread ~100 % en sub_822F0C18 y sub_822EB330 (recursiva), llamadas desde el
   bucle principal del juego; revisar en Ghidra si es trabajo real o espera activa.
+
+## Situación del juego y controles por contexto (v0.50)
+- Aviso de Xbox Live omitido: ventana emergente tipo 2 (campo +20 del objeto; +16 = opción).
+  Detectado en el hook de sub_821AE6F8 con lr == 0x821F6A10 (texto 77, objeto en r29). Se replica
+  "jugar sin iniciar sesión": método 5 del objeto (sub_821F6388), tipo = 11, sub_8220B958([0x82514E2C]).
+  Opción --bbt_skip_live_warning (true por defecto). Queda un destello de la ventana tipo 11.
+- Las funciones de dibujo de las ventanas se llaman de forma indirecta (vtable) y NO se pueden
+  interceptar con REX_HOOK_RAW; sí las genéricas a las que llaman directamente, mirando ctx.lr.
+- Señales (bbt_hooks.cpp, namespace bbt_ctx):
+  pausa = sub_821AE160 desde sub_82295E98, objeto en r17 abierto (+24 == 1 y +40 >= 79);
+  personalización = sub_821AADA8 desde sub_821F1618 (0x821F1618-0x821F1FE8);
+  menú = sub_821AE160 desde sub_821F63F0, otros paneles de sub_821AADA8, diálogos (textos desde
+  0x821EA2A4/300/344); lista de opciones = textos desde 0x8225475C y 0x82254894 (salvo pausa cerrándose);
+  escenario del teatro = sub_822F01D0 con lr 0x82364608; escena del mundo = lr 0x821C4D2C;
+  "salir al menú" = texto 100 en la línea 0x821EA300 (1,5 s de margen tras confirmar).
+- nativeGetContext: 6 logos (sin botones), 2 pausa, 3 personalización, 1 menú, 5 título (escenario
+  sin menú visto aún), 4 cinemática (escenario sin interfaz), 0 partida (mundo), 1 por defecto.
+- Java: márgenes de estabilidad: pausa->partida 150 ms, otras->partida 500 ms, resto 300 ms.
+  Cinemáticas con botón "Skip" (Start). Desvanecimiento a los 12 s, opacidad en reposo 0.40.
+- Herramientas de diagnóstico: --bbt_ui_diag=true con files/ui_now (etiqueta) y línea de tiempo de
+  señales ("BBT señales"); --bbt_profile_seconds=N con files/perf_now (perfilador por muestreo).

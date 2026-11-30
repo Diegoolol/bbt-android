@@ -179,11 +179,22 @@ void AddGamepad(VirtualPad& pad) {
   pad.rt = std::max(pad.rt, trigger(SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)));
 }
 
+// ---- Aviso de Xbox Live: lo marca el hook de sub_821F63F0 (más abajo) ----
+namespace bbt_live {
+inline int64_t AhoraMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+std::atomic<int64_t> g_ultimo_ms{0};
+std::atomic<int64_t> g_inicio_ms{0};    // cuándo apareció el aviso esta vez   // última vez que se dibujó la primera línea del aviso
+}
+
 VirtualPad Read() {
   VirtualPad pad;
   AddKeyboard(pad);
   AddTouch(pad);
   AddGamepad(pad);
+  // Aviso de Xbox Live en pantalla: aceptarlo pulsando y soltando A (2 lecturas sí, 2 no).
   return pad;
 }
 
@@ -376,4 +387,32 @@ void Run() {
 [[maybe_unused]] const int g_start = (std::thread(Run).detach(), 0);
 }  // namespace bbt_prof
 #endif
+// ===== fin BBT =====
+
+
+
+// ===== BBT: aceptar automáticamente el aviso de Xbox Live =====
+// El aviso ("no estás conectado a Xbox LIVE, tu ranking no se guardará") es la ventana emergente de
+// tipo 2 (campo +20 del objeto). sub_821F63F0 la dibuja en cada fotograma y añade su primera línea
+// (texto 77) llamando a sub_821AE6F8 desde 0x821F6A10, con el objeto en r29.
+// Al aceptar "jugar sin iniciar sesión" (opción 1), el manejador del juego (sub_821F7AD8, caso 2)
+// llama al método 5 del objeto (sub_821F6388), pone el tipo a 11 y llama a sub_8220B958 con el
+// valor de 0x82514E2C. Hacemos lo mismo en cuanto aparece el aviso, sin pulsaciones.
+REXCVAR_DEFINE_BOOL(bbt_skip_live_warning, true, "BBT",
+                    "Elegir 'jugar sin iniciar sesión' automáticamente en el aviso de Xbox Live");
+REX_HOOK_RAW(sub_821AE6F8) {
+  const bool es_aviso = uint32_t(ctx.lr) == 0x821F6A10u;
+  const uint32_t obj = ctx.r29.u32;          // objeto de la ventana emergente
+  __imp__sub_821AE6F8(ctx, base);            // dibujar la línea con normalidad
+  if (es_aviso && obj && REXCVAR_GET(bbt_skip_live_warning) && REX_LOAD_U32(obj + 20) == 2) {
+    const PPCContext guardado = ctx;         // estamos en medio de sub_821F63F0: no tocar sus registros
+    ctx.r3.u64 = obj;
+    __imp__sub_821F6388(ctx, base);          // método 5 del objeto
+    REX_STORE_U32(obj + 20, 11);             // tipo de ventana = 11
+    ctx.r3.u64 = REX_LOAD_U32(0x82514E2Cu);
+    __imp__sub_8220B958(ctx, base);
+    ctx = guardado;
+    REXLOG_INFO("BBT: aviso de Xbox Live omitido ('jugar sin iniciar sesión')");
+  }
+}
 // ===== fin BBT =====

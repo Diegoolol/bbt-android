@@ -29,3 +29,8 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Respaldos de partidas, perfiles y cachés de shaders (datos personales y derivados del juego)
+respaldo*/
+*.xsh
+*.xpso

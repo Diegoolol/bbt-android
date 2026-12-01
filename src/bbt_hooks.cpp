@@ -426,7 +426,10 @@ REX_HOOK_RAW(sub_821AE6F8) {
   BbtDiagNota(3, uint32_t(ctx.lr));
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
-      uint32_t(ctx.lr) == 0x821EA344u) {
+      uint32_t(ctx.lr) == 0x821EA344u ||
+      // aviso de Xbox Live desde la pausa (estadísticas, marcadores)
+      uint32_t(ctx.lr) == 0x821EA48Cu || uint32_t(ctx.lr) == 0x821EA4E8u ||
+      uint32_t(ctx.lr) == 0x821EA52Cu) {
     BbtNotaDialogo();
     // Diálogo "salir al menú": su línea 0x821EA300 dibuja el texto 100.
     if (uint32_t(ctx.lr) == 0x821EA300u && ctx.r4.u32 == 100) BbtNotaSalidaMenu();
@@ -464,7 +467,8 @@ inline int64_t AhoraMs() {
 std::atomic<int64_t> g_menu{0}, g_pausa{0}, g_custom{0}, g_mundo{0}, g_frontend{0};
 std::atomic<int64_t> g_lista{0};          // lista de opciones de los menús (modos, ajustes...)
 std::atomic<int64_t> g_pausa_cierre{0};   // menú de pausa en su animación de cierre
-std::atomic<int64_t> g_salida_menu{0};    // diálogo "salir al menú" (texto 100) en pantalla
+std::atomic<int64_t> g_salida_menu{0};
+std::atomic<int64_t> g_tienda{0};         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
@@ -508,6 +512,7 @@ void TimelineLoop() {
     constexpr int64_t V = 250;
     std::string m;
     if (t - bbt_ctx::g_pausa.load() < V) m += 'P';
+    if (t - bbt_ctx::g_tienda.load() < V) m += 'T';
     if (t - bbt_ctx::g_pausa_cierre.load() < V) m += 'X';
     if (t - bbt_ctx::g_custom.load() < V) m += 'C';
     if (t - bbt_ctx::g_menu.load() < V) m += 'M';
@@ -570,17 +575,46 @@ void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto) {
 REX_HOOK_RAW(sub_821AE160) {
   const uint32_t lr = uint32_t(ctx.lr);
   BbtDiagNota(1, lr);
+  if (lr == 0x822354BCu || lr == 0x82235518u)   // interfaz propia de la tienda
+    bbt_ctx::g_tienda.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
   if (lr == 0x82296048u && REXCVAR_GET(bbt_ui_diag)) BbtPausaDiag(base, ctx.r17.u32);
   if (lr >= 0x821F63F0u && lr < 0x821F75E8u)
     bbt_ctx::g_menu.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
   else if (lr >= 0x82295E98u && lr < 0x822960C0u) {
     // Objeto del menú de pausa en r17. +24: 1 = abierto, 2 = cerrado. +40: 79 mientras está abierto;
     // al elegir "continuar" baja hasta 0 durante la animación de cierre (1,3 s). Solo cuenta abierto.
+    // La tienda reutiliza este componente. El menú de pausa de verdad lo llama sub_82216400
+    // (0x82216400-0x82216508): lo comprobamos con la dirección de retorno de sub_82295E98.
+    bool pausa_real = true;
+    {
+      const uint32_t sp = ctx.r1.u32;              // marco de sub_82295E98
+      const uint32_t prev = REX_LOAD_U32(sp);      // marco de quien la llamó
+      if (prev > sp && prev - sp < 0x100000u) {
+        const uint32_t ret = REX_LOAD_U32(prev - 8);
+        pausa_real = ret >= 0x82216400u && ret < 0x82216508u;
+      }
+    }
+    if (REXCVAR_GET(bbt_ui_diag)) {   // diagnóstico: cadenas de llamadas distintas del componente
+      uint32_t r[3] = {0, 0, 0};
+      uint32_t sp2 = ctx.r1.u32;
+      for (int i = 0; i < 3; ++i) {
+        const uint32_t pv = REX_LOAD_U32(sp2);
+        if (!(pv > sp2 && pv - sp2 < 0x100000u)) break;
+        r[i] = REX_LOAD_U32(pv - 8);
+        if ((pv & 0xFFF) == 0) break;
+        sp2 = pv;
+      }
+      static std::mutex mx;
+      static std::set<uint64_t> vistos;
+      std::lock_guard<std::mutex> lk(mx);
+      if (vistos.insert((uint64_t(r[1]) << 32) ^ r[2] ^ (uint64_t(r[0]) << 16)).second)
+        REXLOG_INFO("BBT pausa llamada: {:08X} < {:08X} < {:08X}", r[0], r[1], r[2]);
+    }
     const uint32_t obj = ctx.r17.u32;
     // +40: 79 en reposo; al mover el cursor baja a 68 y vuelve a 79 (0,2 s); al cerrarse sigue hasta 0.
-    if (obj && REX_LOAD_U32(obj + 24) == 1 && REX_LOAD_U32(obj + 40) >= 68u)
+    if (pausa_real && obj && REX_LOAD_U32(obj + 24) == 1 && REX_LOAD_U32(obj + 40) >= 68u)
       bbt_ctx::g_pausa.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
-    else {
+    else if (pausa_real) {
       bbt_ctx::g_pausa_cierre.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
       bbt_ctx::g_pausa.store(0, std::memory_order_relaxed);   // cerrándose: dejar de ser pausa ya
     }
@@ -616,7 +650,12 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   constexpr int64_t kVentana = 250;
   // Logos y pantalla de The Behemoth: hasta ver el escenario de los menús (el título), siempre menú.
   if (bbt_ctx::g_frontend.load(std::memory_order_relaxed) == 0) return 6;   // logos: sin botones
-  if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana) return 2;
+  // Pausa: el componente de pausa CON su lista de opciones. La tienda usa el mismo componente
+  // (misma cadena de llamadas), pero sin lista: así se distinguen.
+  if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana &&
+      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
+  // Tienda de prisioneros: partida, aunque reutilice el panel del menú de pausa.
+  if (t - bbt_ctx::g_tienda.load(std::memory_order_relaxed) < kVentana) return 0;
   if (t - bbt_ctx::g_custom.load(std::memory_order_relaxed) < kVentana) return 3;
   if (t - bbt_ctx::g_menu.load(std::memory_order_relaxed) < kVentana) return 1;
   if (t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana &&

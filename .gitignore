@@ -4,3 +4,28 @@ android/.gradle/
 android/app/.cxx/
 logs_tel/
 *.log
+
+# Archivos del juego: nunca deben subirse
+*.xex
+*.xexp
+*.xpr
+*.xma
+*.xma2
+*.wmv
+GameData/
+assets/
+
+# Compilados y configuración local
+*.apk
+*.aab
+*.so
+android/build/
+android/local.properties
+local.properties
+.idea/
+*.iml
+
+# Claves de firma
+*.jks
+*.keystore
+keystore.properties

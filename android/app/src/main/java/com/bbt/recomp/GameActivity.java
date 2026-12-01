@@ -37,6 +37,25 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             Os.setenv("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight", true);
             // El acelerómetro como joystick envía lecturas sin parar; el juego no lo usa.
             Os.setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", true);
+            // Audio con OpenSL ES: con AAudio y auriculares Bluetooth, todo el audio y los vídeos
+            // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.
+            Os.setenv("SDL_AUDIO_DRIVER", "opensles", true);
+            // Pruebas: variables de entorno en files/env.txt (líneas VARIABLE=valor), antes de arrancar SDL.
+            File env = new File(base, "env.txt");
+            if (env.exists()) {
+                try (BufferedReader r = new BufferedReader(new FileReader(env))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        int eq = line.indexOf('=');
+                        if (eq > 0) {
+                            Os.setenv(line.substring(0, eq).trim(), line.substring(eq + 1).trim(), true);
+                            android.util.Log.i("BBT", "env: " + line.trim());
+                        }
+                    }
+                } catch (IOException e) {
+                    android.util.Log.e("BBT", "No se pudo leer env.txt", e);
+                }
+            }
         } catch (ErrnoException e) {
             android.util.Log.e("BBT", "No se pudieron fijar las variables de entorno", e);
         }

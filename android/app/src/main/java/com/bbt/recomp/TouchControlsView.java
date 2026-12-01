@@ -53,7 +53,7 @@ public class TouchControlsView extends View {
         int bits;
         boolean stick = true, camera = false;
         switch (c) {
-            case CTX_MENU:
+            case CTX_MENU:     bits = A | B; break;
             case CTX_PAUSE:    bits = A | B; break;
             case CTX_CUSTOM:   bits = A | B | LT | RT; break;
             case CTX_CUTSCENE: bits = START; stick = false; break;

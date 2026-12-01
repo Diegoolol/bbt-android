@@ -195,6 +195,8 @@ VirtualPad Read() {
   AddTouch(pad);
   AddGamepad(pad);
   // Aviso de Xbox Live en pantalla: aceptarlo pulsando y soltando A (2 lecturas sí, 2 no).
+  void BbtTituloPulsado();   // definida más abajo (namespace bbt_input)
+  if (pad.buttons) BbtTituloPulsado();
   return pad;
 }
 
@@ -468,7 +470,8 @@ std::atomic<int64_t> g_menu{0}, g_pausa{0}, g_custom{0}, g_mundo{0}, g_frontend{
 std::atomic<int64_t> g_lista{0};          // lista de opciones de los menús (modos, ajustes...)
 std::atomic<int64_t> g_pausa_cierre{0};   // menú de pausa en su animación de cierre
 std::atomic<int64_t> g_salida_menu{0};
-std::atomic<int64_t> g_tienda{0};         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
+std::atomic<int64_t> g_tienda{0};
+std::atomic<bool> g_titulo_superado{false};   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
@@ -613,7 +616,10 @@ REX_HOOK_RAW(sub_821AE160) {
     const uint32_t obj = ctx.r17.u32;
     // +40: 79 en reposo; al mover el cursor baja a 68 y vuelve a 79 (0,2 s); al cerrarse sigue hasta 0.
     if (pausa_real && obj && REX_LOAD_U32(obj + 24) == 1 && REX_LOAD_U32(obj + 40) >= 68u)
+    {
       bbt_ctx::g_pausa.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+      bbt_ctx::g_salida_menu.store(0, std::memory_order_relaxed);   // se dijo "no" al diálogo
+    }
     else if (pausa_real) {
       bbt_ctx::g_pausa_cierre.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
       bbt_ctx::g_pausa.store(0, std::memory_order_relaxed);   // cerrándose: dejar de ser pausa ya
@@ -676,7 +682,9 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
       t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana) return 1;
   // Escenario del teatro sin ningún menú encima: cinemática (o la pantalla del título).
   if (t - bbt_ctx::g_frontend.load(std::memory_order_relaxed) < kVentana)
-    return bbt_ctx::g_menu.load(std::memory_order_relaxed) == 0 ? 5 : 4;   // 5 título, 4 cinemática
+    return bbt_ctx::g_menu.load(std::memory_order_relaxed) == 0
+               ? (bbt_ctx::g_titulo_superado.load(std::memory_order_relaxed) ? 1 : 5)
+               : 4;   // 5 título, 4 cinemática
   // Tras confirmar "salir al menú" hay ~1 s de transición sin interfaz: seguir en menú.
   if (t - bbt_ctx::g_salida_menu.load(std::memory_order_relaxed) < 1500) return 1;
   if (t - bbt_ctx::g_mundo.load(std::memory_order_relaxed) < kVentana) return 0;
@@ -797,5 +805,21 @@ struct Arranque {
   Arranque() { std::thread(Bucle).detach(); }
 } arranque;
 }  // namespace bbt_nucleos
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: salir del título en cuanto se pulse un botón =====
+// El título solo lleva al menú principal, que tarda ~1 s en empezar a dibujarse: en cuanto se pulse
+// un botón (táctil o mando) con el escenario del teatro en pantalla y sin menús vistos, pasamos ya a
+// los controles de menú.
+#if defined(__ANDROID__)
+namespace bbt_input {
+void BbtTituloPulsado() {
+  if (bbt_ctx::g_titulo_superado.load(std::memory_order_relaxed)) return;
+  if (bbt_ctx::g_frontend.load(std::memory_order_relaxed) != 0 &&
+      bbt_ctx::g_menu.load(std::memory_order_relaxed) == 0)
+    bbt_ctx::g_titulo_superado.store(true, std::memory_order_relaxed);
+}
+}  // namespace bbt_input
 #endif
 // ===== fin BBT =====

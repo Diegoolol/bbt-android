@@ -1,21 +1,78 @@
-# BattleBlock Theater — port Android (recompilación estática)
+# BBT para Android
 
-Port personal de la versión de Xbox 360 a Android ARM64, con ReXGlue (base: nfsmw-android).
-No incluye archivos del juego ni código generado a partir de él.
+Port no oficial de **BattleBlock Theater** (Xbox 360) a Android, mediante **recompilación estática**:
+el código PowerPC del juego se traduce a C++ y se compila para ARM64. El sistema de la consola lo
+reimplementa el runtime de ReXGlue, la GPU Xenos se emula sobre Vulkan y el audio XMA se decodifica
+por software.
 
-## Estructura
-- `bbt_manifest.toml`, `bbt_analysis.toml`: configuración de la recompilación.
-- `src/`: app, hooks (hilo de estadísticas, entrada, mando virtual táctil).
-- `android/`: app Android (lanzador, SDL, controles táctiles), parches del SDK
-  (Vulkan en Mali, cargador sin libadrenotools, descompresión DXT por CPU).
+Port creado por **Curved**.
+
+> **Aviso legal**
+>
+> - Proyecto **no oficial**, sin relación con **The Behemoth** ni con **Microsoft**.
+>   *BattleBlock Theater* y todas sus marcas, archivos, gráficos, sonidos e ilustraciones son propiedad
+>   de sus respectivos dueños.
+> - Este repositorio **no contiene ningún archivo del juego**, ni código recompilado a partir de él.
+>   Para usarlo necesitas **tu propia copia legal** del juego de Xbox 360.
+> - No se distribuyen APK compilados: cada usuario compila el port con su propia copia.
+
+## Características
+
+- Juego completo jugable, a 60 Hz con sincronización vertical.
+- **Controles táctiles según la situación**: el juego detecta si estás en un menú, en la pausa, en la
+  partida, en la personalización o en una cinemática, y muestra solo los botones necesarios (con botón
+  *Skip* en las cinemáticas). Se desvanecen tras unos segundos sin tocar la pantalla.
+- **Mandos** físicos (Bluetooth o USB): al usarlos, los controles táctiles se ocultan solos.
+- **Avisos de logros** propios, con su nombre y puntuación.
+- El aviso de "no conectado a Xbox LIVE" al empezar una partida local se omite automáticamente.
+- **Idioma automático** según el idioma del teléfono.
+- Audio con OpenSL ES, para que funcione a velocidad normal también con auriculares Bluetooth.
+
+## Compatibilidad
+
+| GPU | Estado |
+|---|---|
+| ARM Mali (probado en Google Pixel 8 Pro, Mali-G715) | Funciona |
+| Qualcomm Adreno (Snapdragon) | En pruebas: en algunos modelos la imagen sale en negro |
 
 ## Requisitos
-- `../nfsmw-android` en la revisión `a7e6e4c3ca71064d0eea56d91fcc8aaf63418fc7`,
-  con `tools/fetch_thirdparty.py` modificado para omitir archivos faltantes de MoltenVK.
-- Android SDK, NDK 28.2.13676358, CMake 3.30.5, JDK 17.
-- Copia propia del juego (Xbox 360): `default.xex` y `GameData`.
 
-## Compilar
-1. `rexglue codegen bbt_manifest.toml` (rexglue de nfsmw-android: `sdk/out/linux-amd64/rexglue`).
-2. `cd android && ./gradlew assembleRelease`.
-3. En el teléfono, copiar el juego a `Almacenamiento interno/BBT/`.
+- Una copia legal de BattleBlock Theater para Xbox 360: `default.xex` y la carpeta `GameData`.
+- Linux (o WSL en Windows), JDK 17, Android SDK (plataforma 35), NDK 28.2 y CMake 3.30.
+- [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) para generar el código recompilado.
+- [nfsmw-android](https://github.com/codepdbh/nfsmw-android) (revisión `a7e6e4c`) con el parche
+  `docs/nfsmw-android.patch` aplicado.
+
+## Compilación (resumen)
+
+1. Extrae tu copia del juego y genera el código recompilado con `rexglue codegen` a partir de tu
+   `default.xex`. El resultado se guarda en `generated/default/`, que **no** se sube al repositorio.
+2. Clona nfsmw-android junto a este repositorio y aplica el parche de `docs/`.
+3. Compila el APK desde `android/` con `./gradlew assembleRelease`.
+4. Copia `default.xex` y `GameData` a `/sdcard/BBT/` en el teléfono e instala el APK.
+
+Los detalles, los parches al SDK, las funciones del juego interceptadas y las herramientas de
+diagnóstico están documentados en [`docs/NOTAS_PROYECTO.md`](docs/NOTAS_PROYECTO.md).
+
+## Opciones para pruebas
+
+Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.recomp/files/`):
+
+- `args.txt`: opciones del runtime, una por línea (por ejemplo, `--bbt_skip_live_warning=false`).
+- `env.txt`: variables de entorno, una por línea (por ejemplo, `SDL_AUDIO_DRIVER=aaudio`).
+
+## Créditos
+
+- [**nfsmw-android**](https://github.com/codepdbh/nfsmw-android), de codepdbh: base del port
+  (proyecto Android, runtime y SDK adaptados a Android).
+- [**ReXGlue SDK**](https://github.com/rexglue/rexglue-sdk): recompilador estático de Xbox 360 y runtime.
+- [**NFS Carbon 360 Android Recomp**](https://github.com/codepdbh/NFS-CARBON-360-ANDROID-RECOMP),
+  de codepdbh: referencia durante el desarrollo.
+- **SDL 3**, las cabeceras de **Vulkan** y el resto de bibliotecas incluidas en el SDK, cada una con
+  su propia licencia.
+- Fuente **Montserrat**, bajo la SIL Open Font License (ver `licenses/Montserrat-OFL.txt`).
+
+## Licencia
+
+El código de este repositorio se distribuye bajo la **GNU General Public License v3.0**
+(ver [`LICENSE`](LICENSE)), la misma licencia del SDK en el que se basa.

@@ -205,58 +205,76 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
     private View buildAchievementCard(String label, String gamerscore) {
         final float d = getResources().getDisplayMetrics().density;
+        final android.graphics.Typeface bold = getResources().getFont(R.font.montserrat_bold);
+        final android.graphics.Typeface medium = getResources().getFont(R.font.montserrat_medium);
+        final int oscuro = 0xFF1E2127;
+
+        // Píldora oscura con contorno fino.
         android.widget.LinearLayout card = new android.widget.LinearLayout(this);
         card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        card.setPadding((int) (12 * d), (int) (10 * d), (int) (16 * d), (int) (10 * d));
+        card.setPadding((int) (10 * d), (int) (8 * d), (int) (28 * d), (int) (8 * d));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xEB333333);
-        bg.setCornerRadius(14 * d);
-        bg.setStroke((int) Math.max(1, d), 0xFF2A2A2A);
+        bg.setColor(0xF01E2127);
+        bg.setCornerRadius(999 * d);
+        bg.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
         card.setBackground(bg);
         card.setElevation(6 * d);
 
+        // Insignia hexagonal con el trofeo.
         android.widget.ImageView icon = new android.widget.ImageView(this);
-        icon.setImageResource(R.drawable.ic_trophy);
-        android.graphics.drawable.GradientDrawable iconBg = new android.graphics.drawable.GradientDrawable();
-        iconBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        iconBg.setColor(0x339ED39A);
-        icon.setBackground(iconBg);
-        int pad = (int) (8 * d);
-        icon.setPadding(pad, pad, pad, pad);
-        card.addView(icon, new android.widget.LinearLayout.LayoutParams((int) (44 * d), (int) (44 * d)));
+        icon.setImageResource(R.drawable.ic_achievement_badge);
+        card.addView(icon, new android.widget.LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d)));
 
+        // Textos: título y, debajo, "G" + "puntos - nombre".
         android.widget.LinearLayout texts = new android.widget.LinearLayout(this);
         texts.setOrientation(android.widget.LinearLayout.VERTICAL);
         android.widget.TextView title = new android.widget.TextView(this);
-        title.setText("LOGRO DESBLOQUEADO");
-        title.setTextColor(0xFF9ED39A);
-        title.setTextSize(11);
-        title.setLetterSpacing(0.08f);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setText("¡Logro desbloqueado!");
+        title.setTextColor(0xFFF6F6F6);
+        title.setTextSize(14);
+        title.setTypeface(bold);
+        title.setSingleLine(true);   // si no, se parte en dos líneas
+        // Ancho según su contenido: con el valor por defecto (MATCH_PARENT) el bloque tomaba el ancho
+        // de la fila de abajo y recortaba el título.
+        texts.addView(title, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        android.widget.LinearLayout fila = new android.widget.LinearLayout(this);
+        fila.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        fila.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView g = new android.widget.TextView(this);
+        g.setText("G");
+        g.setTextColor(oscuro);
+        g.setTextSize(8.5f);
+        g.setTypeface(bold);
+        g.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable circulo = new android.graphics.drawable.GradientDrawable();
+        circulo.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        circulo.setColor(0xFFF6F6F6);
+        g.setBackground(circulo);
+        fila.addView(g, new android.widget.LinearLayout.LayoutParams((int) (14 * d), (int) (14 * d)));
         android.widget.TextView name = new android.widget.TextView(this);
-        name.setText(label);
-        name.setTextColor(0xFFFFFFFF);
-        name.setTextSize(15);
-        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        name.setMaxLines(2);
-        name.setMaxWidth((int) (260 * d));
-        texts.addView(title);
-        texts.addView(name);
+        name.setText(gamerscore + " - " + label);
+        name.setTextColor(0xFFE8E8E8);
+        name.setTextSize(12);
+        name.setTypeface(medium);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setMaxWidth((int) (300 * d));
+        android.widget.LinearLayout.LayoutParams nameLp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        nameLp.leftMargin = (int) (6 * d);
+        fila.addView(name, nameLp);
+        android.widget.LinearLayout.LayoutParams filaLp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        filaLp.topMargin = (int) (3 * d);
+        texts.addView(fila, filaLp);
+
         android.widget.LinearLayout.LayoutParams textsLp = new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        textsLp.leftMargin = (int) (12 * d);
+        textsLp.leftMargin = (int) (14 * d);
         card.addView(texts, textsLp);
-
-        android.widget.TextView score = new android.widget.TextView(this);
-        score.setText(gamerscore + "G");
-        score.setTextColor(0xFF9ED39A);
-        score.setTextSize(16);
-        score.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        android.widget.LinearLayout.LayoutParams scoreLp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        scoreLp.leftMargin = (int) (16 * d);
-        card.addView(score, scoreLp);
 
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,

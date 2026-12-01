@@ -670,3 +670,35 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
 }
 #endif
 // ===== fin BBT =====
+
+// ===== BBT: espera eficiente a la GPU =====
+// Idea de ring_wait.cpp, de BattleBlockRecomp-NX (DashX - Andres Arevalo, GPL-3.0), con las
+// direcciones de BattleBlock Theater (las de ese archivo son de otro juego).
+// sub_822EB330 es una vuelta del bucle con el que el Direct3D del juego espera a que la GPU consuma
+// su anillo de órdenes: r3 = estado de la espera, cuya primera palabra es el dispositivo. La función
+// hace una pausa con db16cyc (que recompilada no pausa nada), mira el progreso de la GPU en la
+// palabra apuntada por [dispositivo + 11024] y devuelve 1 para seguir esperando o 0 para parar.
+// Cuando devuelve 1, dormimos hasta que esa palabra cambie o pase 1 ms, en lugar de girar.
+REXCVAR_DEFINE_BOOL(bbt_ring_wait_sleep, true, "BBT",
+                    "Dormir mientras el juego espera a la GPU, en lugar de ocupar un núcleo");
+REX_HOOK_RAW(sub_822EB330) {
+  if (!REXCVAR_GET(bbt_ring_wait_sleep)) {
+    __imp__sub_822EB330(ctx, base);
+    return;
+  }
+  const uint32_t estado = ctx.r3.u32;
+  const uint32_t dispositivo = estado ? REX_LOAD_U32(estado) : 0;
+  const uint32_t palabra = dispositivo ? REX_LOAD_U32(dispositivo + 11024) : 0;
+  const uint32_t antes = palabra ? REX_LOAD_U32(palabra) : 0;
+  __imp__sub_822EB330(ctx, base);
+  if (ctx.r3.u32 == 1 && palabra) {
+    static bool registrado = false;
+    if (!registrado) {
+      registrado = true;
+      REXLOG_INFO("BBT: espera eficiente a la GPU activa (palabra vigilada {:08X})", palabra);
+    }
+    for (int i = 0; i < 20 && REX_LOAD_U32(palabra) == antes; ++i)
+      std::this_thread::sleep_for(std::chrono::microseconds(50));
+  }
+}
+// ===== fin BBT =====

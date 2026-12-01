@@ -156,3 +156,17 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
   Cinemáticas con botón "Skip" (Start). Desvanecimiento a los 12 s, opacidad en reposo 0.40.
 - Herramientas de diagnóstico: --bbt_ui_diag=true con files/ui_now (etiqueta) y línea de tiempo de
   señales ("BBT señales"); --bbt_profile_seconds=N con files/perf_now (perfilador por muestreo).
+
+## Espera eficiente a la GPU (v0.67)
+- sub_822EB330 = una vuelta del bucle con el que el Direct3D del juego espera a que la GPU consuma su
+  anillo de órdenes (r3 = estado; [estado] = dispositivo; progreso de la GPU en [[dispositivo + 11024]];
+  devuelve 1 = seguir esperando). Sus db16cyc no pausan nada al recompilar: el hilo giraba al 100%.
+- Hook: si devuelve 1, dormir hasta que cambie la palabra vigilada (pasos de 50 µs, máx. 1 ms).
+  Opción --bbt_ring_wait_sleep (true por defecto).
+- Medido en un nivel: Main XThread 99,6% -> 32,3%; GPU Commands 63,6% -> 68,3%.
+- Idea de ring_wait.cpp de BattleBlockRecomp-NX (DashX). OJO: varios archivos de ese repositorio
+  (ring_wait.cpp, frame_pacing.cpp) usan direcciones de OTRO juego (ninguna existe en BBT, cuya imagen
+  acaba en 0x825B0000). Verificar siempre las direcciones contra generated/ antes de reutilizar nada.
+- Su renderizador nativo (src/native, ~11 000 líneas, adaptado de nfsmw-nx) sustituye la emulación de
+  Xenos implementando IGraphicsSystem, con la misma forma que la interfaz de nuestro SDK: candidato
+  para una opción experimental en Android (pendiente).

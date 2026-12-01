@@ -68,6 +68,9 @@ Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.reco
 - [**ReXGlue SDK**](https://github.com/rexglue/rexglue-sdk): recompilador estático de Xbox 360 y runtime.
 - [**NFS Carbon 360 Android Recomp**](https://github.com/codepdbh/NFS-CARBON-360-ANDROID-RECOMP),
   de codepdbh: referencia durante el desarrollo.
+- [**BattleBlockRecomp-NX**](https://github.com/andresarevalo1/BattleBlockRecomp-NX), de DashX
+  (Andres Arevalo): port de BattleBlock Theater a Nintendo Switch; de él viene la idea de la
+  espera eficiente a la GPU, adaptada a las direcciones de este juego.
 - **SDL 3**, las cabeceras de **Vulkan** y el resto de bibliotecas incluidas en el SDK, cada una con
   su propia licencia.
 - Fuente **Montserrat**, bajo la SIL Open Font License (ver `licenses/Montserrat-OFL.txt`).

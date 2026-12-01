@@ -170,3 +170,19 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
 - Su renderizador nativo (src/native, ~11 000 líneas, adaptado de nfsmw-nx) sustituye la emulación de
   Xenos implementando IGraphicsSystem, con la misma forma que la interfaz de nuestro SDK: candidato
   para una opción experimental en Android (pendiente).
+
+## Rendimiento: caché de shaders, esperas y puertas de nivel (v0.68-v0.72)
+- Caché de shaders (pipeline_cache.cpp, parches en CMakeLists.txt): en Android, abrir con "a+b" deja la
+  posición al final, así que la cabecera no se leía, la caché se daba por inválida y se vaciaba en cada
+  arranque. Seek a 0 antes de leer (bbt_storage_seek_*.inc) y fflush en cada vuelta del hilo de escritura
+  (bbt_storage_flush.inc). Ahora aparece "Created N graphics pipelines from Vulkan storage" al arrancar.
+- WAIT_REG_MEM (command_processor.cpp): dormía >= 1 ms. Ahora espera mixta (40 comprobaciones rápidas y
+  luego 100 µs; bbt_wait_reg_mem.inc). En este juego solo hay una espera: memoria 1FCA3004 == 0 (zona de
+  señales CPU-GPU, junto a la palabra que vigila sub_822EB330).
+- Eliminado el REXGPU_DEBUG de WriteRegister ("Write to unknown register"): ~2-3% del hilo de la GPU.
+- Medición de fps: hook en la función que llama a VdSwap (con --bbt_ui_diag=true, "BBT fps del juego").
+  El juego va a ~60 fps; en las animaciones de las puertas baja a ~30 durante 2-3 s (40-70% más dibujos;
+  los fotogramas pasan de 16,7 ms). sub_822F01D0 desde 0x821C4D2C se llama por cada dibujo, no por fotograma.
+- --bbt_big_cores (fijar Main XThread y GPU Commands en los núcleos 4-8): sin mejora medible; desactivada.
+- Pendiente: quién escribe 1FCA3004 y cómo llega el aviso de la GPU (posible latencia de interrupciones);
+  renderizador nativo; límite opcional de 30 fps (localizar el planificador de fotogramas de BBT).

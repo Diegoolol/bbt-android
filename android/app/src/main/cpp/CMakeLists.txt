@@ -179,3 +179,23 @@ bbt_patch_sdk_source_auto("src/ui/windowed_app_context_sdl.cpp"
     "(^|/)windowed_app_context_sdl\\.cpp$"
     "    if (!SDL_WaitEvent(&event)) {"
     "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_sdl_wait.inc\"\n    if (false) {")
+
+# Caché de shaders: el hilo de escritura solo volcaba los archivos al disco cuando se le pedía, y en
+# Android el proceso muere sin cerrarlos: los shaders nuevos se perdían y la caché se recortaba en cada
+# sesión (tirones al ver por primera vez un diálogo o una vista previa de nivel, en todas las sesiones).
+# Ahora, cada vuelta del hilo vuelca al disco lo que haya escrito.
+# WAIT_REG_MEM: esperar 100 µs en lugar de milisegundos entre comprobaciones (fps en las vistas previas).
+# Sin punto y coma en los textos (CMake los usa como separador): el ';' original se conserva detrás.
+bbt_patch_sdk_source_auto("src/graphics/command_processor.cpp"
+    "(^|/)graphics/command_processor\\.cpp$"
+    "          rex::thread::Sleep(std::chrono::milliseconds(wait / 0x100))"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_wait_reg_mem.inc\"\n          (void)0")
+
+bbt_patch_sdk_source_multi(rexgpu-xenos "src/graphics/vulkan/pipeline_cache.cpp"
+    "(^|/)vulkan/pipeline_cache\\.cpp$"
+    "    if (flush_shaders) {"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_storage_flush.inc\"\n    if (flush_shaders) {"
+    "  if (fread(&pipeline_storage_file_header,"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_storage_seek_pipelines.inc\"\n  if (fread(&pipeline_storage_file_header,"
+    "  if (fread(&shader_storage_file_header,"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_storage_seek_shaders.inc\"\n  if (fread(&shader_storage_file_header,")

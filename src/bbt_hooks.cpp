@@ -389,7 +389,7 @@ void Run() {
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     const size_t n = std::min(g_count.load(), kMax);
     for (auto& t : threads) {
-      if (t.second.rfind("Main XThread", 0) != 0) continue;   // solo el hilo principal del juego
+      if (t.second.rfind("Main XThread", 0) != 0 && t.second.rfind("GPU Comm", 0) != 0) continue;
       int total = 0;
       for (size_t i = 0; i < n; ++i) total += (g_samples[i].tid == t.first);
       if (!total) continue;
@@ -636,8 +636,22 @@ REX_HOOK_RAW(sub_821AADA8) {
 REX_HOOK_RAW(sub_822F01D0) {
   const uint32_t lr = uint32_t(ctx.lr);
   BbtDiagNota(4, lr);
-  if (lr == 0x821C4D2Cu)
+  if (lr == 0x821C4D2Cu) {
     bbt_ctx::g_mundo.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    // Diagnóstico: fotogramas por segundo que dibuja el juego (una vez por fotograma).
+    if (REXCVAR_GET(bbt_ui_diag)) {
+      static int64_t fps_inicio = 0;
+      static int fps_cuenta = 0;
+      const int64_t ahora = bbt_ctx::AhoraMs();
+      if (fps_inicio == 0) fps_inicio = ahora;
+      ++fps_cuenta;
+      if (ahora - fps_inicio >= 1000) {
+        REXLOG_INFO("BBT dibujos de escena por segundo: {:.0f}", fps_cuenta * 1000.0 / double(ahora - fps_inicio));
+        fps_inicio = ahora;
+        fps_cuenta = 0;
+      }
+    }
+  }
   else if (lr == 0x82364608u)   // escenario de los menús (título, menú principal, ajustes)
     bbt_ctx::g_frontend.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
   __imp__sub_822F01D0(ctx, base);
@@ -701,4 +715,87 @@ REX_HOOK_RAW(sub_822EB330) {
       std::this_thread::sleep_for(std::chrono::microseconds(50));
   }
 }
+// ===== fin BBT =====
+
+// ===== BBT: diagnóstico de fotogramas por segundo =====
+// sub_822EE100 es la única función del juego que llama a VdSwap: se ejecuta una vez por fotograma presentado.
+REX_HOOK_RAW(sub_822EE100) {
+  if (REXCVAR_GET(bbt_ui_diag)) {
+    static int64_t inicio = 0;
+    static int cuenta = 0;
+    const int64_t ahora = bbt_ctx::AhoraMs();
+    if (inicio == 0) inicio = ahora;
+    ++cuenta;
+    if (ahora - inicio >= 1000) {
+      REXLOG_INFO("BBT fps del juego: {:.1f}", cuenta * 1000.0 / double(ahora - inicio));
+      inicio = ahora;
+      cuenta = 0;
+    }
+  }
+  __imp__sub_822EE100(ctx, base);
+}
+// ===== fin BBT =====
+
+// ===== BBT: hilos principales en los núcleos rápidos =====
+// Android movía a menudo el hilo principal del juego a los núcleos pequeños (usa ~30% de un núcleo,
+// pero en ráfagas al principio de cada fotograma), y en escenas con más dibujos (animaciones de las
+// puertas de nivel) los fotogramas pasaban de 16,7 ms: el juego bajaba de 60 a 30 fps.
+// Con --bbt_big_cores=true, los hilos "Main XThread" y "GPU Commands" se fijan en todos los núcleos
+// salvo los del grupo más lento (en el Pixel 8 Pro: 4-8).
+#if defined(__ANDROID__)
+#include <sched.h>
+#include <dirent.h>
+#include <climits>
+#include <fstream>
+#include <vector>
+#include <algorithm>
+REXCVAR_DEFINE_BOOL(bbt_big_cores, false, "BBT",
+                    "Mantener los hilos principales del juego en los núcleos medianos y grandes");
+namespace bbt_nucleos {
+cpu_set_t MascaraRapidos() {
+  cpu_set_t m;
+  CPU_ZERO(&m);
+  std::vector<std::pair<int, long>> frecuencias;
+  long minima = LONG_MAX;
+  for (int c = 0; c < CPU_SETSIZE && c < 64; ++c) {
+    std::ifstream in("/sys/devices/system/cpu/cpu" + std::to_string(c) + "/cpufreq/cpuinfo_max_freq");
+    long f;
+    if (!(in >> f)) continue;
+    frecuencias.push_back({c, f});
+    minima = std::min(minima, f);
+  }
+  for (auto& [c, f] : frecuencias)
+    if (f > minima) CPU_SET(c, &m);
+  return m;
+}
+void Bucle() {
+  std::this_thread::sleep_for(std::chrono::seconds(8));
+  if (!REXCVAR_GET(bbt_big_cores)) return;
+  const cpu_set_t mascara = MascaraRapidos();
+  if (CPU_COUNT(&mascara) == 0) return;
+  std::vector<int> hechos;
+  for (;;) {
+    if (DIR* d = opendir("/proc/self/task")) {
+      while (dirent* e = readdir(d)) {
+        const int tid = atoi(e->d_name);
+        if (tid <= 0 || std::find(hechos.begin(), hechos.end(), tid) != hechos.end()) continue;
+        std::ifstream comm(std::string("/proc/self/task/") + e->d_name + "/comm");
+        std::string nombre;
+        std::getline(comm, nombre);
+        if (nombre.rfind("Main XThread", 0) == 0 || nombre.rfind("GPU Commands", 0) == 0) {
+          if (sched_setaffinity(tid, sizeof(mascara), &mascara) == 0)
+            REXLOG_INFO("BBT: hilo '{}' ({}) fijado en {} núcleos rápidos", nombre, tid, CPU_COUNT(&mascara));
+          hechos.push_back(tid);
+        }
+      }
+      closedir(d);
+    }
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+  }
+}
+struct Arranque {
+  Arranque() { std::thread(Bucle).detach(); }
+} arranque;
+}  // namespace bbt_nucleos
+#endif
 // ===== fin BBT =====

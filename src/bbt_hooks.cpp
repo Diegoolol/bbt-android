@@ -703,6 +703,10 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
 // Cuando devuelve 1, dormimos hasta que esa palabra cambie o pase 1 ms, en lugar de girar.
 REXCVAR_DEFINE_BOOL(bbt_ring_wait_sleep, true, "BBT",
                     "Dormir mientras el juego espera a la GPU, en lugar de ocupar un núcleo");
+REXCVAR_DEFINE_INT32(bbt_ring_wait_spin, 100, "BBT",
+                     "Comprobaciones rápidas antes de dormir en la espera a la GPU");
+REXCVAR_DEFINE_INT32(bbt_ring_wait_step_us, 20, "BBT",
+                     "Microsegundos de cada paso de espera a la GPU");
 REX_HOOK_RAW(sub_822EB330) {
   if (!REXCVAR_GET(bbt_ring_wait_sleep)) {
     __imp__sub_822EB330(ctx, base);
@@ -719,8 +723,12 @@ REX_HOOK_RAW(sub_822EB330) {
       registrado = true;
       REXLOG_INFO("BBT: espera eficiente a la GPU activa (palabra vigilada {:08X})", palabra);
     }
-    for (int i = 0; i < 20 && REX_LOAD_U32(palabra) == antes; ++i)
-      std::this_thread::sleep_for(std::chrono::microseconds(50));
+    const int giros = REXCVAR_GET(bbt_ring_wait_spin);
+    const int paso_us = std::max(1, int(REXCVAR_GET(bbt_ring_wait_step_us)));
+    for (int i = 0; i < giros && REX_LOAD_U32(palabra) == antes; ++i)
+      std::this_thread::yield();
+    for (int t = 0; t < 1000 && REX_LOAD_U32(palabra) == antes; t += paso_us)
+      std::this_thread::sleep_for(std::chrono::microseconds(paso_us));
   }
 }
 // ===== fin BBT =====

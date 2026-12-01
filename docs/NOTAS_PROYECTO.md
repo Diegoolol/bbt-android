@@ -186,3 +186,13 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
 - --bbt_big_cores (fijar Main XThread y GPU Commands en los núcleos 4-8): sin mejora medible; desactivada.
 - Pendiente: quién escribe 1FCA3004 y cómo llega el aviso de la GPU (posible latencia de interrupciones);
   renderizador nativo; límite opcional de 30 fps (localizar el planificador de fotogramas de BBT).
+
+## Turnos CPU-GPU en las puertas de nivel (v0.74)
+- Con --bbt_ui_diag: la GPU emulada pasa ~40% del tiempo en WAIT_REG_MEM (~25 esperas por fotograma) y el
+  juego espera a la GPU: trabajan por turnos. Las interrupciones de la GPU se ejecutan en el mismo hilo
+  (ExecuteInterrupt), sin latencia. Lo que se suma es el tiempo de despertar en cada turno.
+- Espera mixta en ambos lados: GPU (bbt_wait_reg_mem.inc) 200 comprobaciones rápidas + 20 µs
+  (BBT_WAIT_SPIN, BBT_WAIT_SLEEP_US en env.txt); juego (hook de sub_822EB330) 100 comprobaciones +
+  pasos de 20 µs (--bbt_ring_wait_spin, --bbt_ring_wait_step_us).
+- Puertas de nivel: mínimo 31 fps -> 44 fps; CPU del hilo de la GPU 68% -> 75%. Con valores más
+  agresivos (1000/10 µs, 500/10 µs) no mejora y el hilo de la GPU sube al 91%.

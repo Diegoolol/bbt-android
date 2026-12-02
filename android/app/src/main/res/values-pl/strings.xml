@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">Osiągnięcie odblokowane!</string>
+    <string name="logros_titulo">Osiągnięcia</string>
+    <string name="ajustes">Ustawienia</string>
+    <string name="noticias_defecto" formatted="true">Port BBT na Androida autorstwa Curved - v%1$s. Sprawdź oficjalne repozytorium, aby pobrać aktualizacje.</string>
+</resources>

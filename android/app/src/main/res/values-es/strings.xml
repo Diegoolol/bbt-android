@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">¡Logro desbloqueado!</string>
+    <string name="logros_titulo">Logros</string>
+    <string name="ajustes">Ajustes</string>
+    <string name="noticias_defecto" formatted="true">BBT port para Android hecho por Curved - v%1$s. Revisa el repositorio oficial para actualizaciones.</string>
+</resources>

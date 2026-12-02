@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="ajustes" android:enabled="true"
+        android:icon="@drawable/icon_bbt" android:shortcutShortLabel="@string/ajustes">
+        <intent android:action="com.bbt.recomp.AJUSTES"
+            android:targetPackage="com.bbt.recomp" android:targetClass="com.bbt.recomp.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">도전 과제 달성!</string>
+    <string name="logros_titulo">도전 과제</string>
+    <string name="ajustes">설정</string>
+    <string name="noticias_defecto" formatted="true">Curved가 만든 BBT 안드로이드 포팅 - v%1$s. 업데이트는 공식 저장소를 확인하세요.</string>
+</resources>

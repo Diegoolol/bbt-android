@@ -199,3 +199,23 @@ bbt_patch_sdk_source_multi(rexgpu-xenos "src/graphics/vulkan/pipeline_cache.cpp"
     "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_storage_seek_pipelines.inc\"\n  if (fread(&pipeline_storage_file_header,"
     "  if (fread(&shader_storage_file_header,"
     "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_storage_seek_shaders.inc\"\n  if (fread(&shader_storage_file_header,")
+
+# Nombre del jugador: el runtime lo fija a "User"; ahora lo toma de BBT_USER_NAME si existe.
+bbt_patch_sdk_source_auto("src/system/xam/user_profile.cpp"
+    "(^|/)xam/user_profile\\.cpp$"
+    "  name_ = \"User\""
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_user_name.inc\"\n  (void)0")
+
+# Teclado: en Android, XamShowKeyboardUI muestra un diálogo nativo en lugar de la ventana de ImGui.
+bbt_patch_sdk_source_auto("src/kernel/xam/xam_ui.cpp"
+    "(^|/)xam/xam_ui\\.cpp$"
+    "#include <rex/kernel/xam/private.h>"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_teclado_cabecera.inc\"\n#include <rex/kernel/xam/private.h>"
+    "  if (REXCVAR_GET(headless)) {\n    auto run = [default_text, buffer, buffer_length, buffer_size]() -> X_RESULT {"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_teclado.inc\"\n  if (REXCVAR_GET(headless)) {\n    auto run = [default_text, buffer, buffer_length, buffer_size]() -> X_RESULT {")
+
+# Logros por jugador: achievements/<nombre>/58410A30.toml en lugar de un archivo para todos.
+bbt_patch_sdk_source_auto("src/system/kernel_state.cpp"
+    "(^|/)system/kernel_state\\.cpp$"
+    "    achievement_manager_.SetUnlockSavePath(user_root / \"achievements\" /\n                                           fmt::format(\"{:08X}.toml\", title_id()))"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_logros_por_jugador.inc\"\n    (void)0")

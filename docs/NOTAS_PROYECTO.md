@@ -196,3 +196,25 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
   pasos de 20 µs (--bbt_ring_wait_spin, --bbt_ring_wait_step_us).
 - Puertas de nivel: mínimo 31 fps -> 44 fps; CPU del hilo de la GPU 68% -> 75%. Con valores más
   agresivos (1000/10 µs, 500/10 µs) no mejora y el hilo de la GPU sube al 91%.
+
+## Controles automáticos, editor, ajustes y logros (v0.76-v0.96)
+- Botones del juego: sub_821ACE38 y sub_821ACEA8 responden "¿está pulsado el botón N?" (N en r4).
+  1 A, 2 B, 3 abajo, 4 arriba, 5 derecha, 6 izquierda, 7 LB, 71 X, 73 Y. La partida y el hub consultan
+  además 13, 14, 17-19, 21-29 y 31 (acciones): BbtConsultasDePartida.
+- Situaciones nuevas: 7 editor (botones automáticos), 8 menú principal (joystick y A). Zona del editor:
+  desde sus paneles (821F4978, 821F4AC4, 821F55C8, 821CE774, 821CE830, 821CEAB4, 821D4DE0) hasta ver el
+  escenario del teatro; dentro, cualquier menú es "editor" y la escena sola no es partida sin acciones.
+  Tras el menú principal, la escena sola tampoco es partida hasta que se consulten acciones.
+- Botones automáticos (Java, actualizarBotonesMenu): en menús (consultan B) A y B siempre + los extras
+  consultados desde que se entró en la pantalla (firma de paneles, BbtFirmaPantalla); en transiciones
+  (solo A) se conservan 700 ms los que se veían, y al entrar en "editor" los de la pantalla anterior.
+- Fundido de 150 ms al aparecer/desaparecer botones; pausa arriba en el centro en la partida (icono de
+  dos barras), abajo en el centro en el título (tres rayas) y en cinemáticas (Skip); gema a su izquierda.
+- Pantalla de logros (hook de sub_822D76F8, que llama a XamShowAchievementsUI); logros por jugador
+  (achievements/<nombre>/58410A30.toml, parche en kernel_state.cpp); logros del modo en línea (21, 24,
+  29, 30) desbloqueados en silencio al superar el título.
+- Teclado: XamShowKeyboardUI muestra un diálogo nativo (parche en xam_ui.cpp, bbt_teclado*.inc).
+- Ajustes (acceso directo al mantener el icono): nombre del jugador (BBT_USER_NAME, por defecto
+  Curved; parche en user_profile.cpp), idioma, saltar aviso de Xbox Live.
+- Noticias del menú: texto 931 sustituido por BBT_NEWS_TEXT (traducido, con la versión del APK).
+- Audio con OpenSL ES por defecto (AAudio iba lento con auriculares Bluetooth); env.txt para pruebas.

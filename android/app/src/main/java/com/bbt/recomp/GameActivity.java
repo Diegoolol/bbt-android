@@ -36,6 +36,15 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             // Solo horizontal: SDL lee esta pista desde el entorno.
             Os.setenv("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight", true);
             // El acelerómetro como joystick envía lecturas sin parar; el juego no lo usa.
+            idiomaElegido = getSharedPreferences("bbt", MODE_PRIVATE).getInt("idioma", 0);
+            String bbtNombre = getSharedPreferences("bbt", MODE_PRIVATE).getString("nombre", "");
+            Os.setenv("BBT_USER_NAME", bbtNombre.isEmpty() ? "Curved" : bbtNombre, true);
+            String bbtVersion = "";
+            try {
+                bbtVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception ignorada) {
+            }
+            Os.setenv("BBT_NEWS_TEXT", getString(R.string.noticias_defecto, bbtVersion), true);
             Os.setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", true);
             // Audio con OpenSL ES: con AAudio y auriculares Bluetooth, todo el audio y los vídeos
             // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.
@@ -152,6 +161,14 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (achievementList != null) {
+            int tecla = event.getKeyCode();
+            if (tecla == android.view.KeyEvent.KEYCODE_BACK || tecla == android.view.KeyEvent.KEYCODE_BUTTON_B
+                    || tecla == android.view.KeyEvent.KEYCODE_ESCAPE) {
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP) closeAchievementList();
+                return true;
+            }
+        }
         if (touch != null && fromGamepad(event.getSource())) touch.hideNow();
         return super.dispatchKeyEvent(event);
     }
@@ -203,6 +220,347 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                         .withEndAction(() -> { notices.removeView(card); nextAchievement(); }));
     }
 
+    // ---- Pantalla de logros (la abre el juego al elegir "Logros" en su menú) ----
+    private View achievementList;
+
+    public void showAchievementList(final String json) {
+        runOnUiThread(() -> {
+            if (achievementList != null || mLayout == null) return;
+            try {
+                achievementList = buildAchievementList(new org.json.JSONArray(json));
+            } catch (org.json.JSONException e) {
+                android.util.Log.e("BBT", "Lista de logros no válida", e);
+                return;
+            }
+            mLayout.addView(achievementList, new android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            achievementList.setAlpha(0f);
+            achievementList.animate().alpha(1f).setDuration(150).start();
+        });
+    }
+
+    private void closeAchievementList() {
+        final View v = achievementList;
+        if (v == null) return;
+        achievementList = null;
+        v.animate().alpha(0f).setDuration(120).withEndAction(() -> {
+            if (v.getParent() instanceof android.view.ViewGroup)
+                ((android.view.ViewGroup) v.getParent()).removeView(v);
+        }).start();
+    }
+
+    private android.widget.TextView gCircle(float d, android.graphics.Typeface bold, boolean on) {
+        android.widget.TextView g = new android.widget.TextView(this);
+        g.setText("G");
+        g.setTextColor(0xFF1E2127);
+        g.setTextSize(8.5f);
+        g.setTypeface(bold);
+        g.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable c = new android.graphics.drawable.GradientDrawable();
+        c.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        c.setColor(on ? 0xFFF6F6F6 : 0xFF6E727A);
+        g.setBackground(c);
+        g.setLayoutParams(new android.widget.LinearLayout.LayoutParams((int) (14 * d), (int) (14 * d)));
+        return g;
+    }
+
+    private View buildAchievementList(org.json.JSONArray lista) throws org.json.JSONException {
+        final float d = getResources().getDisplayMetrics().density;
+        final android.graphics.Typeface bold = getResources().getFont(R.font.montserrat_bold);
+        final android.graphics.Typeface medium = getResources().getFont(R.font.montserrat_medium);
+        final int WRAP = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        final int MATCH = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+
+        // Fondo oscurecido: tocar fuera del panel cierra la pantalla.
+        android.widget.FrameLayout raiz = new android.widget.FrameLayout(this);
+        raiz.setBackgroundColor(0xB3000000);
+        raiz.setClickable(true);
+        raiz.setOnClickListener(v -> closeAchievementList());
+
+        // Panel con el estilo de la tarjeta de logros.
+        android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        panel.setClickable(true);
+        panel.setPadding((int) (18 * d), (int) (14 * d), (int) (18 * d), (int) (14 * d));
+        android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
+        fondo.setColor(0xF51E2127);
+        fondo.setCornerRadius(22 * d);
+        fondo.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
+        panel.setBackground(fondo);
+        int ancho = (int) Math.min(560 * d, getResources().getDisplayMetrics().widthPixels * 0.9f);
+        android.widget.FrameLayout.LayoutParams plp =
+                new android.widget.FrameLayout.LayoutParams(ancho, MATCH, android.view.Gravity.CENTER);
+        plp.topMargin = plp.bottomMargin = (int) (16 * d);
+
+        // Cabecera: título y botón de cerrar.
+        android.widget.LinearLayout cab = new android.widget.LinearLayout(this);
+        cab.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView titulo = new android.widget.TextView(this);
+        titulo.setText(R.string.logros_titulo);
+        titulo.setTextColor(0xFFF6F6F6);
+        titulo.setTextSize(18);
+        titulo.setTypeface(bold);
+        cab.addView(titulo, new android.widget.LinearLayout.LayoutParams(0, WRAP, 1f));
+        android.widget.TextView cerrar = new android.widget.TextView(this);
+        cerrar.setText("✕");
+        cerrar.setTextColor(0xFFB0B4BA);
+        cerrar.setTextSize(18);
+        cerrar.setPadding((int) (10 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
+        cerrar.setOnClickListener(v -> closeAchievementList());
+        cab.addView(cerrar);
+        panel.addView(cab);
+
+        // Resumen: logros y puntos conseguidos, con barra de progreso.
+        int total = lista.length(), hechos = 0, gTotal = 0, gHechos = 0;
+        for (int i = 0; i < total; i++) {
+            org.json.JSONObject a = lista.getJSONObject(i);
+            gTotal += a.optInt("g");
+            if (a.optInt("u") == 1) { hechos++; gHechos += a.optInt("g"); }
+        }
+        android.widget.LinearLayout resumen = new android.widget.LinearLayout(this);
+        resumen.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView cuenta = new android.widget.TextView(this);
+        cuenta.setText(hechos + " / " + total + "     ");
+        cuenta.setTextColor(0xFFE8E8E8);
+        cuenta.setTextSize(13);
+        cuenta.setTypeface(medium);
+        resumen.addView(cuenta);
+        resumen.addView(gCircle(d, bold, true));
+        android.widget.TextView puntos = new android.widget.TextView(this);
+        puntos.setText("  " + gHechos + " / " + gTotal);
+        puntos.setTextColor(0xFFE8E8E8);
+        puntos.setTextSize(13);
+        puntos.setTypeface(medium);
+        resumen.addView(puntos);
+        android.widget.LinearLayout.LayoutParams rlp = new android.widget.LinearLayout.LayoutParams(WRAP, WRAP);
+        rlp.topMargin = (int) (6 * d);
+        panel.addView(resumen, rlp);
+        android.widget.ProgressBar barra =
+                new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(Math.max(1, total));
+        barra.setProgress(hechos);
+        barra.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF6CC88C));
+        android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(MATCH, (int) (6 * d));
+        blp.topMargin = (int) (8 * d);
+        blp.bottomMargin = (int) (12 * d);
+        panel.addView(barra, blp);
+
+        // Lista: primero los desbloqueados, luego los bloqueados.
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        android.widget.LinearLayout filas = new android.widget.LinearLayout(this);
+        filas.setOrientation(android.widget.LinearLayout.VERTICAL);
+        for (int pasada = 1; pasada >= 0; pasada--) {
+            for (int i = 0; i < total; i++) {
+                org.json.JSONObject a = lista.getJSONObject(i);
+                if (a.optInt("u") == pasada) filas.addView(buildAchievementRow(a, bold, medium, d));
+            }
+        }
+        scroll.addView(filas);
+        panel.addView(scroll, new android.widget.LinearLayout.LayoutParams(MATCH, 0, 1f));
+
+        raiz.addView(panel, plp);
+        return raiz;
+    }
+
+    private View buildAchievementRow(org.json.JSONObject a, android.graphics.Typeface bold,
+                                     android.graphics.Typeface medium, float d) {
+        final boolean hecho = a.optInt("u") == 1;
+        final int WRAP = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        android.widget.LinearLayout fila = new android.widget.LinearLayout(this);
+        fila.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        fila.setPadding((int) (10 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
+        android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
+        fondo.setColor(hecho ? 0xFF272B32 : 0xFF202328);
+        fondo.setCornerRadius(16 * d);
+        fila.setBackground(fondo);
+
+        android.widget.ImageView insignia = new android.widget.ImageView(this);
+        insignia.setImageResource(R.drawable.ic_achievement_badge);
+        if (!hecho) {
+            android.graphics.ColorMatrix gris = new android.graphics.ColorMatrix();
+            gris.setSaturation(0);
+            insignia.setColorFilter(new android.graphics.ColorMatrixColorFilter(gris));
+            insignia.setAlpha(0.45f);
+        }
+        fila.addView(insignia, new android.widget.LinearLayout.LayoutParams((int) (42 * d), (int) (42 * d)));
+
+        android.widget.LinearLayout textos = new android.widget.LinearLayout(this);
+        textos.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.TextView nombre = new android.widget.TextView(this);
+        nombre.setText(a.optString("n"));
+        nombre.setTextColor(hecho ? 0xFFF6F6F6 : 0xFF9A9EA6);
+        nombre.setTextSize(14);
+        nombre.setTypeface(bold);
+        textos.addView(nombre);
+        android.widget.LinearLayout gfila = new android.widget.LinearLayout(this);
+        gfila.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        gfila.addView(gCircle(d, bold, hecho));
+        android.widget.TextView g = new android.widget.TextView(this);
+        g.setText("  " + a.optInt("g"));
+        g.setTextColor(hecho ? 0xFFE8E8E8 : 0xFF7E828A);
+        g.setTextSize(12);
+        g.setTypeface(medium);
+        gfila.addView(g);
+        android.widget.LinearLayout.LayoutParams glp = new android.widget.LinearLayout.LayoutParams(WRAP, WRAP);
+        glp.topMargin = (int) (2 * d);
+        textos.addView(gfila, glp);
+        String desc = a.optString("d");
+        if (!desc.isEmpty()) {
+            android.widget.TextView descripcion = new android.widget.TextView(this);
+            descripcion.setText(desc);
+            descripcion.setTextColor(hecho ? 0xFFC8CCD2 : 0xFF7E828A);
+            descripcion.setTextSize(12);
+            descripcion.setTypeface(medium);
+            android.widget.LinearLayout.LayoutParams dlp = new android.widget.LinearLayout.LayoutParams(WRAP, WRAP);
+            dlp.topMargin = (int) (3 * d);
+            textos.addView(descripcion, dlp);
+        }
+        android.widget.LinearLayout.LayoutParams tlp = new android.widget.LinearLayout.LayoutParams(0, WRAP, 1f);
+        tlp.leftMargin = (int) (12 * d);
+        fila.addView(textos, tlp);
+
+        android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, WRAP);
+        flp.bottomMargin = (int) (8 * d);
+        fila.setLayoutParams(flp);
+        return fila;
+    }
+
+    // ---- Teclado del sistema (XamShowKeyboardUI): diálogo nativo con el teclado del teléfono ----
+    private volatile String tecladoResultado = null;
+
+    public void showKeyboard(final String titulo, final String desc, final String propuesto, final int max) {
+        tecladoResultado = null;
+        runOnUiThread(() -> {
+            final float d = getResources().getDisplayMetrics().density;
+            final android.graphics.Typeface bold = getResources().getFont(R.font.montserrat_bold);
+            final android.graphics.Typeface medium = getResources().getFont(R.font.montserrat_medium);
+            final android.app.Dialog dialogo = new android.app.Dialog(this);
+            dialogo.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+            // Panel con el estilo de la tarjeta de logros.
+            android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+            panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+            panel.setPadding((int) (22 * d), (int) (18 * d), (int) (22 * d), (int) (18 * d));
+            android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
+            fondo.setColor(0xF51E2127);
+            fondo.setCornerRadius(22 * d);
+            fondo.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
+            panel.setBackground(fondo);
+
+            if (!titulo.isEmpty()) {
+                android.widget.TextView t = new android.widget.TextView(this);
+                t.setText(titulo);
+                t.setTypeface(bold);
+                t.setTextSize(18);
+                t.setTextColor(0xFFF6F6F6);
+                panel.addView(t);
+            }
+            if (!desc.isEmpty()) {
+                android.widget.TextView t = new android.widget.TextView(this);
+                t.setText(desc);
+                t.setTypeface(medium);
+                t.setTextSize(13);
+                t.setTextColor(0xFFB0B4BA);
+                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = (int) (6 * d);
+                panel.addView(t, lp);
+            }
+
+            final android.widget.EditText campo = new android.widget.EditText(this);
+            campo.setText(propuesto);
+            campo.setSingleLine(true);
+            campo.setSelectAllOnFocus(true);
+            campo.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            if (max > 0)
+                campo.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(max)});
+            campo.setTypeface(medium);
+            campo.setTextColor(0xFFF6F6F6);
+            campo.setHintTextColor(0xFF6E727A);
+            android.graphics.drawable.GradientDrawable fondoCampo = new android.graphics.drawable.GradientDrawable();
+            fondoCampo.setColor(0xFF14161A);
+            fondoCampo.setCornerRadius(14 * d);
+            fondoCampo.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
+            campo.setBackground(fondoCampo);
+            campo.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (10 * d));
+            android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.topMargin = (int) (14 * d);
+            panel.addView(campo, clp);
+
+            final Runnable aceptar = () -> {
+                tecladoResultado = "1" + campo.getText();
+                dialogo.dismiss();
+            };
+            campo.setOnEditorActionListener((v, accion, evento) -> {
+                aceptar.run();
+                return true;
+            });
+
+            android.widget.LinearLayout botones = new android.widget.LinearLayout(this);
+            botones.setGravity(android.view.Gravity.END);
+            botones.addView(botonPildora(getString(android.R.string.cancel), false, d, bold, v -> {
+                tecladoResultado = "0";
+                dialogo.dismiss();
+            }));
+            botones.addView(botonPildora(getString(android.R.string.ok), true, d, bold, v -> aceptar.run()));
+            android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.topMargin = (int) (16 * d);
+            panel.addView(botones, blp);
+
+            dialogo.setContentView(panel);
+            dialogo.setOnCancelListener(di -> {
+                if (tecladoResultado == null) tecladoResultado = "0";
+            });
+            android.view.Window w = dialogo.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+                w.setLayout((int) Math.min(460 * d, getResources().getDisplayMetrics().widthPixels * 0.9f),
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            }
+            dialogo.setOnShowListener(di -> campo.requestFocus());
+            dialogo.show();
+        });
+    }
+
+    private android.widget.TextView botonPildora(String texto, boolean principal, float d,
+                                                 android.graphics.Typeface bold, View.OnClickListener accion) {
+        android.widget.TextView b = new android.widget.TextView(this);
+        b.setText(texto);
+        b.setTypeface(bold);
+        b.setTextSize(15);
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setPadding((int) (22 * d), 0, (int) (22 * d), 0);
+        android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable();
+        f.setCornerRadius(999 * d);
+        if (principal) {
+            f.setColor(0xFF6CC88C);
+            b.setTextColor(0xFF14161A);
+        } else {
+            f.setColor(0xFF1E2127);
+            f.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
+            b.setTextColor(0xFFF6F6F6);
+        }
+        b.setBackground(f);
+        b.setOnClickListener(accion);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, (int) (44 * d));
+        lp.leftMargin = (int) (10 * d);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    /** Respuesta del diálogo: "1texto" si se aceptó, "0" si se canceló, null si sigue abierto. */
+    public String pollKeyboard() {
+        String r = tecladoResultado;
+        if (r != null) tecladoResultado = null;
+        return r;
+    }
+
     private View buildAchievementCard(String label, String gamerscore) {
         final float d = getResources().getDisplayMetrics().density;
         final android.graphics.Typeface bold = getResources().getFont(R.font.montserrat_bold);
@@ -230,7 +588,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         android.widget.LinearLayout texts = new android.widget.LinearLayout(this);
         texts.setOrientation(android.widget.LinearLayout.VERTICAL);
         android.widget.TextView title = new android.widget.TextView(this);
-        title.setText("¡Logro desbloqueado!");
+        title.setText(R.string.logro_desbloqueado);
         title.setTextColor(0xFFF6F6F6);
         title.setTextSize(14);
         title.setTypeface(bold);
@@ -279,14 +637,18 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
-        lp.topMargin = (int) (80 * d);   // debajo del botón de pausa
+        lp.topMargin = (int) (24 * d);
         card.setLayoutParams(lp);
         return card;
     }
 
     /** Idioma del teléfono traducido a los códigos de idioma de la Xbox 360 (XGetLanguage).
      *  Si el juego no tiene ese idioma, usa inglés por su cuenta. */
+    // Idioma elegido en los ajustes (0 = automático, según el idioma del teléfono).
+    static int idiomaElegido = 0;
+
     private static int xboxLanguage() {
+        if (idiomaElegido > 0) return idiomaElegido;
         java.util.Locale loc = java.util.Locale.getDefault();
         switch (loc.getLanguage()) {
             case "ja": return 2;
@@ -318,6 +680,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         ArrayList<String> args = new ArrayList<>();
         args.add("--game_data_root=" + MainActivity.gameDir().getAbsolutePath());
         args.add("--kernel.license_mask=1");
+        args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
         args.add("--license_mask=1");   // nombre en el SDK de nfsmw-android
         args.add("--user_language=" + xboxLanguage());   // idioma del teléfono
         args.add("--vulkan_require_vertex_pipeline_stores_and_atomics=false");

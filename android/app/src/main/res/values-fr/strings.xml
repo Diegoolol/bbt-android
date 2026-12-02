@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">Succès déverrouillé !</string>
+    <string name="logros_titulo">Succès</string>
+    <string name="ajustes">Paramètres</string>
+    <string name="noticias_defecto" formatted="true">Portage de BBT pour Android par Curved - v%1$s. Consultez le dépôt officiel pour les mises à jour.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">成就已解锁！</string>
+    <string name="logros_titulo">成就</string>
+    <string name="ajustes">设置</string>
+    <string name="noticias_defecto" formatted="true">BBT 安卓移植版，由 Curved 制作 - v%1$s。请查看官方仓库获取更新。</string>
+</resources>

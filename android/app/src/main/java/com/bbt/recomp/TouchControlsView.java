@@ -22,9 +22,10 @@ public class TouchControlsView extends View {
 
     static native void nativeSetTouchState(int buttons, float lx, float ly, float rx, float ry);
     static native int nativeGetContext();
+    static native int nativeGetMenuButtons();   // botones que consulta la pantalla (formato XInput)
 
     // ---- Situación del juego (la detecta C++): qué controles mostrar ----
-    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6;
+    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8;
     private int gameContext = CTX_NONE;
     private int candidate = CTX_NONE;
     private long candidateSince = 0;
@@ -40,20 +41,69 @@ public class TouchControlsView extends View {
             long ahora = android.os.SystemClock.uptimeMillis();
             if (c != candidate) { candidate = c; candidateSince = ahora; }
             long umbral = (c == CTX_PAUSE) ? 80                                   // entrar en la pausa
-                        : (c != CTX_GAME) ? 300
-                        : (gameContext == CTX_PAUSE ? 80 : 500);               // salir de la pausa
+                        : (c != CTX_GAME) ? 150
+                        : ((gameContext == CTX_PAUSE || gameContext == CTX_EDITOR) ? 80 : 300);               // salir de la pausa
             if (ahora - candidateSince >= umbral) applyContext(c);
+            if (gameContext == CTX_EDITOR) actualizarBotonesMenu();
             postDelayed(this, 50);
         }
     };
 
+    // Botones automáticos (editor y sus transiciones): los que la pantalla consulta. Un botón consultado
+    // aparece al momento; uno que deja de consultarse se mantiene 1,5 s antes de ocultarse, para que en
+    // cargas y transiciones no desaparezcan botones que enseguida vuelven a hacer falta.
+    private static final int[] MENU_XINPUT = {0x1000, 0x2000, 0x4000, 0x8000, 0x0100};
+    private final long[] menuUltimaConsulta = new long[5];
+    private long editorDesde = 0;
+    private int editorBitsEntrada = 0;
+
+    private void actualizarBotonesMenu() {
+        int m;
+        try { m = nativeGetMenuButtons(); } catch (UnsatisfiedLinkError e) { return; }
+        final int[] locales = {A, B, X, Y, LB};
+        long ahora = android.os.SystemClock.uptimeMillis();
+        // Un menú de verdad consulta B (volver): se muestran exactamente sus botones, al momento.
+        // Las cargas y transiciones solo consultan A: ahí se conservan 700 ms los que ya se veían.
+        final boolean transicion = (m & 0x2000) == 0;
+        int bits = 0;
+        for (int i = 0; i < MENU_XINPUT.length; i++) {
+            if ((m & MENU_XINPUT[i]) != 0) {
+                menuUltimaConsulta[i] = ahora;
+                bits |= locales[i];
+            } else if (transicion && (visibleBits & locales[i]) != 0 && ahora - menuUltimaConsulta[i] < 700) {
+                bits |= locales[i];
+            }
+        }
+        if (transicion && ahora - editorDesde < 700) bits |= editorBitsEntrada;
+        if (!transicion) bits |= A | B;   // en los menús, A y B siempre; los extras, según se consulten
+        if (bits == 0) {
+            // La pantalla lee el mando de otra forma: A y B, registrados como consultados.
+            bits = A | B;
+            menuUltimaConsulta[0] = ahora;
+            menuUltimaConsulta[1] = ahora;
+        }
+        if (bits == visibleBits) return;
+        int ocultos = visibleBits & ~bits;
+        visibleBits = bits;
+        if ((pressed & ocultos) != 0) releaseAll();
+        invalidate();
+    }
+
     private void applyContext(int c) {
         if (c == gameContext) return;
         gameContext = c;
+        if (c == CTX_EDITOR) {
+            // Al entrar en el editor desde otra pantalla (por ejemplo, de su pausa al probar el nivel),
+            // los botones que ya se veían se mantienen 1,5 s, consulte lo que consulte el juego.
+            editorDesde = android.os.SystemClock.uptimeMillis();
+            editorBitsEntrada = visibleBits & (A | B | X | Y | LB);
+        }
         int bits;
         boolean stick = true, camera = false;
         switch (c) {
+            case CTX_MAIN:     bits = A; break;       // menú principal: joystick y A
             case CTX_MENU:     bits = A | B; break;
+            case CTX_EDITOR:   bits = A | B; break;   // y los que consulte cada pantalla
             case CTX_PAUSE:    bits = A | B; break;
             case CTX_CUSTOM:   bits = A | B | LT | RT; break;
             case CTX_CUTSCENE: bits = START; stick = false; break;
@@ -66,13 +116,14 @@ public class TouchControlsView extends View {
         stickVisible = stick;
         cameraEnabled = camera;
         if ((pressed & hidden) != 0 || (!stick && left.pointer != -1)) releaseAll();
+        placeStart();
         android.util.Log.i("BBT", "Situación del juego: " + c);
         invalidate();
     }
 
     // ---- Estilo: gris oscuro semitransparente con contorno gris más oscuro ----
     private static final int FILL = 0xFF4A4A4A, FILL_DOWN = 0xFF6A6A6A, EDGE = 0xFF2A2A2A;
-    private static final int FILL_ALPHA = 140, FILL_ALPHA_DOWN = 190, EDGE_ALPHA = 200;
+    private static final int FILL_ALPHA = 140, FILL_ALPHA_DOWN = 190, EDGE_ALPHA = 170;
     private static final int ICON_ALPHA = 150, ICON_ALPHA_DOWN = 235;
 
     // ---- Estilo cartón (true) o gris plano (false) ----
@@ -85,6 +136,7 @@ public class TouchControlsView extends View {
     static final class Btn {
         final String label; final int bit, icon; final float ax, ox, fy, fr;
         float cx, cy, r;
+        float vis = 0f;   // aparición animada (0 = oculto, 1 = visible)
         Drawable drawable;
         Btn(String label, int bit, float ax, float ox, float fy, float fr, int icon) {
             this.label = label; this.bit = bit; this.ax = ax; this.ox = ox;
@@ -107,7 +159,7 @@ public class TouchControlsView extends View {
         new Btn("RT", RT, 1f, -0.40f, 0.24f, 0.09f, 0),
         new Btn("LT", LT, 0f, 0.40f, 0.24f, 0.09f, 0),
         new Btn("Stats", LB, 0.5f, -0.13f, 0.09f, 0.055f, R.drawable.ic_btn_stats),
-        new Btn("Pausa", START, 0.5f, 0f, 0.09f, 0.055f, R.drawable.ic_btn_start),
+        new Btn("Pausa", START, 0.5f, 0f, 0.90f, 0.055f, R.drawable.ic_btn_start),
     };
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -122,7 +174,7 @@ public class TouchControlsView extends View {
 
     // ---- Desvanecimiento y modos (mando / táctil) ----
     private static final long IDLE_MS = 12000;
-    private static final float IDLE_ALPHA = 0.40f;
+    private static final float IDLE_ALPHA = 0.34f;
     private static final long FADE_MS = 600, WAKE_MS = 120;
     private boolean padMode = false;      // hay un mando conectado
     private boolean hidden = false;       // con mando: invisibles e inactivos
@@ -210,12 +262,38 @@ public class TouchControlsView extends View {
         post(pollContext);
     }
 
+    // Posición del botón de pausa según la pantalla: en la partida, arriba a la derecha (al alcance
+    // del pulgar); en el título y en las cinemáticas, abajo en el centro.
+    private Drawable iconoPausa, iconoRayas;   // iconos del botón de pausa
+
+    private void placeStart() {
+        int w = getWidth(), h = getHeight();
+        if (w == 0 || h == 0) return;
+        for (Btn b : btns) {
+            if (b.bit != START) continue;
+            if ((visibleBits & START) == 0) continue;   // se está ocultando: no moverlo
+            if (iconoRayas == null) {
+                iconoRayas = b.drawable;
+                iconoPausa = getContext().getDrawable(R.drawable.ic_btn_pause);
+            }
+            b.drawable = (gameContext == CTX_GAME && iconoPausa != null) ? iconoPausa : iconoRayas;
+            if (gameContext == CTX_GAME) {
+                b.cx = w * 0.5f;
+                b.cy = h * 0.09f;
+            } else {
+                b.cx = w * 0.5f;
+                b.cy = h * 0.88f;
+            }
+        }
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         for (Btn b : btns) {
             b.cx = w * b.ax + h * b.ox; b.cy = h * b.fy; b.r = h * b.fr;
             if (b.icon != 0 && b.drawable == null) b.drawable = getContext().getDrawable(b.icon).mutate();
         }
+        placeStart();
         stickR = h * 0.17f;
         outline.setStrokeWidth(h * (CARDBOARD ? 0.009f : 0.006f));
         left.homeX = h * 0.42f;
@@ -353,7 +431,7 @@ public class TouchControlsView extends View {
 
     /** LT/RT: etiqueta rectangular con los mismos grises planos que el resto de botones. */
     private void drawTriggerTag(Canvas c, Btn b, boolean on) {
-        final float w = b.r * 1.35f, h = b.r * 1.6f, rad = b.r * 0.28f;
+        final float w = b.r * 2.0f, h = b.r * 1.3f, rad = b.r * 0.28f;
         rect.set(b.cx - w / 2, b.cy - h / 2, b.cx + w / 2, b.cy + h / 2);
         fill.setColor(on ? FILL_DOWN : FILL);
         fill.setAlpha(on ? FILL_ALPHA_DOWN : FILL_ALPHA);
@@ -371,43 +449,75 @@ public class TouchControlsView extends View {
     private void drawLeftStick(Canvas c) {
         boolean active = left.pointer != -1;
         flatCircle(c, left.baseX, left.baseY, stickR, false, 0.7f);
-        float width = outline.getStrokeWidth();
-        outline.setStrokeWidth(width * 0.5f);
-        outline.setAlpha(EDGE_ALPHA / 2);
-        c.drawCircle(left.baseX, left.baseY, stickR * 0.62f, outline);
-        outline.setStrokeWidth(width);
         flatCircle(c, left.knobX, left.knobY, stickR * 0.45f, active, 1f);
     }
 
     @Override
     protected void onDraw(Canvas c) {
+        // Aparición y desaparición con desvanecimiento (FADE_BTN_MS) al cambiar los botones visibles.
+        long ahora = android.os.SystemClock.uptimeMillis();
+        long dt = ultimoDibujo == 0 ? 16 : Math.min(32, ahora - ultimoDibujo);
+        ultimoDibujo = ahora;
+        float paso = dt / FADE_BTN_MS;
+        boolean animando = false;
         for (Btn b : btns) {
-            if ((b.bit & visibleBits) == 0) continue;
-            boolean on = (pressed & b.bit) != 0;
-            if (GAME_STYLE && drawGameButton(c, b, on)) continue;
-            flatCircle(c, b.cx, b.cy, b.r, on, 1f);
-            int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
-            final boolean skip = gameContext == CTX_CUTSCENE && b.bit == START;
-            if (b.drawable != null && !skip) {
-                int half = (int) (b.r * 0.58f);
-                b.drawable.setBounds((int) b.cx - half, (int) b.cy - half, (int) b.cx + half, (int) b.cy + half);
-                b.drawable.setAlpha(alpha);
-                b.drawable.draw(c);
-            } else {
-                final String etiqueta = skip ? "Skip" : b.label;
-                text.setTextSize(b.r * (etiqueta.length() > 2 ? 0.55f : 0.85f));
-                text.setAlpha(alpha);
-                float ty = b.cy + text.getTextSize() * 0.35f;
-                if (CARDBOARD) {
-                    textEdge.setTextSize(b.r * 0.85f);
-                    textEdge.setStrokeWidth(b.r * 0.14f);
-                    textEdge.setAlpha(alpha);
-                    c.drawText(etiqueta, b.cx, ty, textEdge);
-                }
-                c.drawText(etiqueta, b.cx, ty, text);
+            float objetivo = (b.bit & visibleBits) != 0 ? 1f : 0f;
+            if (b.vis != objetivo) {
+                b.vis = objetivo > b.vis ? Math.min(objetivo, b.vis + paso) : Math.max(objetivo, b.vis - paso);
+                if (b.vis != objetivo) animando = true;
             }
+            if (b.vis <= 0.01f) continue;
+            int capa = -1;
+            if (b.vis < 0.99f) {
+                float m = b.r * 1.4f;
+                capa = c.saveLayerAlpha(b.cx - m, b.cy - m, b.cx + m, b.cy + m, (int) (255 * b.vis));
+            }
+            dibujarBoton(c, b);
+            if (capa >= 0) c.restoreToCount(capa);
         }
-        if (stickVisible) drawLeftStick(c);
+        float objetivoStick = stickVisible ? 1f : 0f;
+        if (stickVis != objetivoStick) {
+            stickVis = objetivoStick > stickVis ? Math.min(1f, stickVis + paso) : Math.max(0f, stickVis - paso);
+            if (stickVis != objetivoStick) animando = true;
+        }
+        if (stickVis > 0.01f) {
+            int capa = stickVis < 0.99f ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * stickVis)) : -1;
+            drawLeftStick(c);
+            if (capa >= 0) c.restoreToCount(capa);
+        }
+        if (animando) postInvalidateOnAnimation();
         // El lado derecho (cámara) funciona arrastrando, sin joystick visible.
+    }
+
+    private static final float FADE_BTN_MS = 150f;
+    private long ultimoDibujo = 0;
+    private float stickVis = 0f;
+
+    private void dibujarBoton(Canvas c, Btn b) {
+        boolean on = (pressed & b.bit) != 0;
+        if (GAME_STYLE && drawGameButton(c, b, on)) return;
+        flatCircle(c, b.cx, b.cy, b.r, on, 1f);
+        int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+        final boolean visible = (b.bit & visibleBits) != 0;
+        final boolean skip = visible && gameContext == CTX_CUTSCENE && b.bit == START;
+        final boolean textoLB = visible && b.bit == LB && gameContext != CTX_GAME;
+        if (b.drawable != null && !skip && !textoLB) {
+            int half = (int) (b.r * 0.58f);
+            b.drawable.setBounds((int) b.cx - half, (int) b.cy - half, (int) b.cx + half, (int) b.cy + half);
+            b.drawable.setAlpha(alpha);
+            b.drawable.draw(c);
+        } else {
+            final String etiqueta = skip ? "Skip" : (textoLB ? "LB" : b.label);
+            text.setTextSize(b.r * (etiqueta.length() > 2 ? 0.55f : 0.85f));
+            text.setAlpha(alpha);
+            float ty = b.cy + text.getTextSize() * 0.35f;
+            if (CARDBOARD) {
+                textEdge.setTextSize(b.r * 0.85f);
+                textEdge.setStrokeWidth(b.r * 0.14f);
+                textEdge.setAlpha(alpha);
+                c.drawText(etiqueta, b.cx, ty, textEdge);
+            }
+            c.drawText(etiqueta, b.cx, ty, text);
+        }
     }
 }

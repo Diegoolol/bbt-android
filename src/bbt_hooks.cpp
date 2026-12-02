@@ -186,6 +186,7 @@ inline int64_t AhoraMs() {
              std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 std::atomic<int64_t> g_ultimo_ms{0};
+std::atomic<uint32_t> g_ultimos_botones{0};   // botones del mando virtual
 std::atomic<int64_t> g_inicio_ms{0};    // cuándo apareció el aviso esta vez   // última vez que se dibujó la primera línea del aviso
 }
 
@@ -197,6 +198,7 @@ VirtualPad Read() {
   // Aviso de Xbox Live en pantalla: aceptarlo pulsando y soltando A (2 lecturas sí, 2 no).
   void BbtTituloPulsado();   // definida más abajo (namespace bbt_input)
   if (pad.buttons) BbtTituloPulsado();
+  bbt_live::g_ultimos_botones.store(pad.buttons, std::memory_order_relaxed);
   return pad;
 }
 
@@ -420,11 +422,14 @@ void Run() {
 REXCVAR_DEFINE_BOOL(bbt_skip_live_warning, true, "BBT",
                     "Elegir 'jugar sin iniciar sesión' automáticamente en el aviso de Xbox Live");
 void BbtDiagNota(uint32_t etiqueta, uint32_t lr);   // definida más abajo
+void BbtDiagTexto(uint32_t id, uint32_t ptr, uint8_t* base);   // definida más abajo
+void BbtNoticias(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
 void BbtNotaSalidaMenu();                             // definida más abajo
 void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto);  // definida más abajo
 REX_HOOK_RAW(sub_821AE6F8) {
+  const uint32_t bbt_texto_id = ctx.r4.u32;
   BbtDiagNota(3, uint32_t(ctx.lr));
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
@@ -440,6 +445,8 @@ REX_HOOK_RAW(sub_821AE6F8) {
   const bool es_aviso = uint32_t(ctx.lr) == 0x821F6A10u;
   const uint32_t obj = ctx.r29.u32;          // objeto de la ventana emergente
   __imp__sub_821AE6F8(ctx, base);            // dibujar la línea con normalidad
+  BbtDiagTexto(bbt_texto_id, ctx.r3.u32, base);
+  if (bbt_texto_id == 931) BbtNoticias(ctx, base);   // mensaje de las noticias
   if (es_aviso && obj && REXCVAR_GET(bbt_skip_live_warning) && REX_LOAD_U32(obj + 20) == 2) {
     const PPCContext guardado = ctx;         // estamos en medio de sub_821F63F0: no tocar sus registros
     ctx.r3.u64 = obj;
@@ -471,7 +478,11 @@ std::atomic<int64_t> g_lista{0};          // lista de opciones de los menús (mo
 std::atomic<int64_t> g_pausa_cierre{0};   // menú de pausa en su animación de cierre
 std::atomic<int64_t> g_salida_menu{0};
 std::atomic<int64_t> g_tienda{0};
-std::atomic<bool> g_titulo_superado{false};   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
+std::atomic<bool> g_titulo_superado{false};
+std::atomic<int64_t> g_editor{0};           // paneles del editor de niveles (0 = fuera del editor)
+std::atomic<int64_t> g_popup{0};            // ventana emergente (sub_821F63F0)
+std::atomic<int64_t> g_panel{0};            // paneles de submenús
+std::atomic<bool> g_desde_menu{false};      // venimos del menú principal y aún no se ha jugado   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
@@ -480,6 +491,9 @@ REXCVAR_DEFINE_BOOL(bbt_ui_diag, false, "BBT",
 namespace bbt_ctx {
 std::mutex g_mx;
 std::map<uint64_t, int64_t> g_lrs;   // (función << 32 | dirección de retorno) -> última vez vista
+}  // namespace bbt_ctx
+std::string BbtBotonesResumen(int64_t desde);   // definida más abajo
+namespace bbt_ctx {
 void DiagLoop() {
   const char* home = getenv("HOME");
   const std::string disparador = std::string(home ? home : "/sdcard") + "/ui_now";
@@ -501,12 +515,14 @@ void DiagLoop() {
         if (t >= inicio) lista += fmt::format(" {}:{:08X}", uint32_t(k >> 32), uint32_t(k));
     }
     REXLOG_INFO("BBT ui: [{}]{}", etiqueta, lista);
+    REXLOG_INFO("BBT botones: [{}]{}", etiqueta, BbtBotonesResumen(inicio));
   }
 }
 }  // namespace bbt_ctx
 
 // Línea de tiempo: cada cambio en las señales activas (P pausa, X pausa cerrándose, C personalización,
 // M menú/panel/diálogo, L lista, F escenario del teatro, W mundo).
+bool BbtConsultasDePartida(int64_t desde);   // definida más abajo
 void TimelineLoop() {
   std::string previo;
   for (;;) {
@@ -522,6 +538,8 @@ void TimelineLoop() {
     if (t - bbt_ctx::g_lista.load() < V) m += 'L';
     if (t - bbt_ctx::g_frontend.load() < V) m += 'F';
     if (t - bbt_ctx::g_mundo.load() < V) m += 'W';
+    if (BbtConsultasDePartida(t - 300)) m += 'J';   // consultando botones de acción
+    if (bbt_ctx::g_editor.load() != 0 && t - bbt_ctx::g_editor.load() < 1500) m += 'E';
     if (m.empty()) m = "-";
     if (m != previo) {
       previo = m;
@@ -575,14 +593,36 @@ void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto) {
     REXLOG_INFO("BBT diálogo: línea {:08X} texto {}", lr, texto);
 }
 
+// Diagnóstico: cada texto de la interfaz que pide el juego (número y contenido), una sola vez.
+// sub_821AE6F8 devuelve en r3 la dirección de la frase, en UTF-16 big-endian.
+void BbtDiagTexto(uint32_t id, uint32_t ptr, uint8_t* base) {
+  if (!REXCVAR_GET(bbt_ui_diag) || !ptr) return;
+  static std::mutex mx;
+  static std::vector<uint32_t> vistos;
+  std::lock_guard<std::mutex> lock(mx);
+  if (std::find(vistos.begin(), vistos.end(), id) != vistos.end()) return;
+  vistos.push_back(id);
+  std::string texto;
+  for (uint32_t i = 0; i < 160; ++i) {
+    const uint32_t c = (uint32_t(base[ptr + 2 * i]) << 8) | base[ptr + 2 * i + 1];
+    if (c == 0) break;
+    if (c < 0x80) texto += char(c);
+    else if (c < 0x800) { texto += char(0xC0 | (c >> 6)); texto += char(0x80 | (c & 0x3F)); }
+    else { texto += char(0xE0 | (c >> 12)); texto += char(0x80 | ((c >> 6) & 0x3F)); texto += char(0x80 | (c & 0x3F)); }
+  }
+  REXLOG_INFO("BBT texto {} en {:08X}: {}", id, ptr, texto);
+}
+
 REX_HOOK_RAW(sub_821AE160) {
   const uint32_t lr = uint32_t(ctx.lr);
   BbtDiagNota(1, lr);
   if (lr == 0x822354BCu || lr == 0x82235518u)   // interfaz propia de la tienda
     bbt_ctx::g_tienda.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
   if (lr == 0x82296048u && REXCVAR_GET(bbt_ui_diag)) BbtPausaDiag(base, ctx.r17.u32);
-  if (lr >= 0x821F63F0u && lr < 0x821F75E8u)
+  if (lr >= 0x821F63F0u && lr < 0x821F75E8u) {
     bbt_ctx::g_menu.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    bbt_ctx::g_popup.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+  }
   else if (lr >= 0x82295E98u && lr < 0x822960C0u) {
     // Objeto del menú de pausa en r17. +24: 1 = abierto, 2 = cerrado. +40: 79 mientras está abierto;
     // al elegir "continuar" baja hasta 0 durante la animación de cierre (1,3 s). Solo cuenta abierto.
@@ -628,13 +668,21 @@ REX_HOOK_RAW(sub_821AE160) {
   __imp__sub_821AE160(ctx, base);
 }
 
+void BbtNotaPanel(uint32_t lr);   // definida más abajo
 REX_HOOK_RAW(sub_821AADA8) {
   const uint32_t lr = uint32_t(ctx.lr);
+  BbtNotaPanel(lr);
+  // Paneles del editor de niveles (medidos con --bbt_ui_diag).
+  if (lr == 0x821F4978u || lr == 0x821F4AC4u || lr == 0x821F55C8u || lr == 0x821CE774u ||
+      lr == 0x821CE830u || lr == 0x821CEAB4u || lr == 0x821D4DE0u)
+    bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
   BbtDiagNota(2, lr);
   if (lr >= 0x821F1618u && lr < 0x821F1FE8u)
     bbt_ctx::g_custom.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
-  else   // cualquier otro panel (ajustes y otros menús): nunca aparece jugando
+  else {   // cualquier otro panel (ajustes y otros menús): nunca aparece jugando
     bbt_ctx::g_menu.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    bbt_ctx::g_panel.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+  }
   __imp__sub_821AADA8(ctx, base);
 }
 
@@ -658,8 +706,11 @@ REX_HOOK_RAW(sub_822F01D0) {
       }
     }
   }
-  else if (lr == 0x82364608u)   // escenario de los menús (título, menú principal, ajustes)
+  else if (lr == 0x82364608u) {   // escenario de los menús (título, menú principal, ajustes)
     bbt_ctx::g_frontend.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    bbt_ctx::g_editor.store(0, std::memory_order_relaxed);   // fuera del editor
+    bbt_ctx::g_desde_menu.store(true, std::memory_order_relaxed);
+  }
   __imp__sub_822F01D0(ctx, base);
 }
 
@@ -667,19 +718,31 @@ REX_HOOK_RAW(sub_822F01D0) {
 extern "C" JNIEXPORT jint JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   const int64_t t = bbt_ctx::AhoraMs();
-  constexpr int64_t kVentana = 250;
+  constexpr int64_t kVentana = 150;
   // Logos y pantalla de The Behemoth: hasta ver el escenario de los menús (el título), siempre menú.
   if (bbt_ctx::g_frontend.load(std::memory_order_relaxed) == 0) return 6;   // logos: sin botones
   // Pausa: el componente de pausa CON su lista de opciones. La tienda usa el mismo componente
   // (misma cadena de llamadas), pero sin lista: así se distinguen.
   if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana &&
       t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
+  // Personalización antes que la tienda: al salir de ella puede abrirse la personalización.
+  if (t - bbt_ctx::g_custom.load(std::memory_order_relaxed) < kVentana) return 3;
   // Tienda de prisioneros: partida, aunque reutilice el panel del menú de pausa.
   if (t - bbt_ctx::g_tienda.load(std::memory_order_relaxed) < kVentana) return 0;
-  if (t - bbt_ctx::g_custom.load(std::memory_order_relaxed) < kVentana) return 3;
-  if (t - bbt_ctx::g_menu.load(std::memory_order_relaxed) < kVentana) return 1;
+  // Editor de niveles: sus menús, y 1,5 s tras cerrar cada panel (transiciones entre ellos).
+  // (salvo que el juego ya consulte botones de acción: entonces ya se está jugando o editando)
+  if (t - bbt_ctx::g_editor.load(std::memory_order_relaxed) < 1500 &&
+      !BbtConsultasDePartida(t - 300)) return 7;
+  // Menú principal: escenario del teatro + ventana emergente, sin paneles ni listas (submenús).
+  if (t - bbt_ctx::g_frontend.load(std::memory_order_relaxed) < kVentana &&
+      t - bbt_ctx::g_popup.load(std::memory_order_relaxed) < kVentana &&
+      t - bbt_ctx::g_panel.load(std::memory_order_relaxed) >= kVentana &&
+      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) >= kVentana) return 8;
+  // Dentro de la zona del editor, cualquier menú es "editor" (botones automáticos).
+  const bool en_editor = bbt_ctx::g_editor.load(std::memory_order_relaxed) != 0;
+  if (t - bbt_ctx::g_menu.load(std::memory_order_relaxed) < kVentana) return en_editor ? 7 : 1;
   if (t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana &&
-      t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana) return 1;
+      t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana) return en_editor ? 7 : 1;
   // Escenario del teatro sin ningún menú encima: cinemática (o la pantalla del título).
   if (t - bbt_ctx::g_frontend.load(std::memory_order_relaxed) < kVentana)
     return bbt_ctx::g_menu.load(std::memory_order_relaxed) == 0
@@ -687,7 +750,16 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
                : 4;   // 5 título, 4 cinemática
   // Tras confirmar "salir al menú" hay ~1 s de transición sin interfaz: seguir en menú.
   if (t - bbt_ctx::g_salida_menu.load(std::memory_order_relaxed) < 1500) return 1;
-  if (t - bbt_ctx::g_mundo.load(std::memory_order_relaxed) < kVentana) return 0;
+  if (t - bbt_ctx::g_mundo.load(std::memory_order_relaxed) < kVentana) {
+    // En la zona del editor, o justo después del menú principal, la escena sola no basta: hace
+    // falta que el juego consulte botones de acción. La primera vez que lo hace, se juega ya.
+    const bool acciones = BbtConsultasDePartida(t - 300);
+    if (acciones) bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);
+    if (!acciones && (bbt_ctx::g_editor.load(std::memory_order_relaxed) != 0 ||
+                      bbt_ctx::g_desde_menu.load(std::memory_order_relaxed)))
+      return 7;
+    return 0;
+  }
   return 1;   // sin mundo: logos, ajustes, pantallas de carga... -> controles de menú
 }
 #endif
@@ -821,13 +893,245 @@ struct Arranque {
 // un botón (táctil o mando) con el escenario del teatro en pantalla y sin menús vistos, pasamos ya a
 // los controles de menú.
 #if defined(__ANDROID__)
+void BbtDesbloquearLogrosOnline();   // definida más abajo
 namespace bbt_input {
 void BbtTituloPulsado() {
   if (bbt_ctx::g_titulo_superado.load(std::memory_order_relaxed)) return;
   if (bbt_ctx::g_frontend.load(std::memory_order_relaxed) != 0 &&
       bbt_ctx::g_menu.load(std::memory_order_relaxed) == 0)
+  {
     bbt_ctx::g_titulo_superado.store(true, std::memory_order_relaxed);
+    BbtDesbloquearLogrosOnline();
+  }
 }
 }  // namespace bbt_input
 #endif
+// ===== fin BBT =====
+
+// ===== BBT: pantalla de logros =====
+// Al elegir "Logros" en el menú, el juego llama a XamShowAchievementsUI (un esbozo vacío en el runtime)
+// desde sub_822D76F8. Interceptamos esa llamada y enviamos la lista de logros del gestor del
+// runtime a GameActivity.showAchievementList, que la muestra en una pantalla de Android.
+#if defined(__ANDROID__)
+#include <SDL3/SDL_system.h>
+#include <jni.h>
+#include <rex/kernel/xboxkrnl/video.h>
+#include <rex/system/achievement_manager.h>
+namespace bbt_logros {
+std::string Escapar(const std::string& texto) {
+  std::string r;
+  for (char c : texto) {
+    if (c == '"' || c == '\\') { r += '\\'; r += c; }
+    else if (c == '\n') r += "\\n";
+    else if (static_cast<unsigned char>(c) >= 0x20) r += c;
+  }
+  return r;
+}
+void MostrarLista() {
+  auto* ks = rex::system::kernel_state();
+  if (!ks) return;
+  auto* gestor = &ks->achievements();
+  if (!gestor) return;
+  std::string json = "[";
+  bool primero = true;
+  static bool listado = false;
+  for (const auto& a : gestor->ListAchievements()) {
+    if (!listado) REXLOG_INFO("BBT logro {}: {} ({} G) - {}", a.id, a.label, a.gamerscore, a.description);
+    const bool hecho = gestor->IsUnlocked(a.id);
+    const std::string& desc =
+        (hecho || a.unachieved_description.empty()) ? a.description : a.unachieved_description;
+    json += fmt::format("{}{{\"n\":\"{}\",\"d\":\"{}\",\"g\":{},\"u\":{}}}", primero ? "" : ",",
+                        Escapar(a.label), Escapar(desc), a.gamerscore, hecho ? 1 : 0);
+    primero = false;
+  }
+  listado = true;
+  json += "]";
+  JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  jobject actividad = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (!env || !actividad) return;
+  jclass clase = env->GetObjectClass(actividad);
+  jmethodID metodo = env->GetMethodID(clase, "showAchievementList", "(Ljava/lang/String;)V");
+  if (metodo) {
+    jstring texto = env->NewStringUTF(json.c_str());
+    env->CallVoidMethod(actividad, metodo, texto);
+    env->DeleteLocalRef(texto);
+  }
+  if (env->ExceptionCheck()) env->ExceptionClear();
+  env->DeleteLocalRef(clase);
+  env->DeleteLocalRef(actividad);
+  REXLOG_INFO("BBT: pantalla de logros abierta");
+}
+}  // namespace bbt_logros
+REX_HOOK_RAW(sub_822D76F8) {
+  bbt_logros::MostrarLista();
+  __imp__sub_822D76F8(ctx, base);
+}
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: mensaje de noticias personalizado =====
+// El texto 931 de la tabla de textos del juego es el mensaje de las noticias del menú ("Sign in to
+// Xbox LIVE for messages and news..."). Lo sustituimos por el de BBT_NEWS_TEXT (UTF-8, lo pone
+// GameActivity: el de los ajustes o uno traducido por defecto), copiado una vez a memoria del juego.
+#if defined(__ANDROID__)
+#include <rex/system/xmemory.h>
+void BbtNoticias(PPCContext& ctx, uint8_t* base) {
+  static uint32_t texto_guest = 0;
+  static bool intentado = false;
+  if (!intentado) {
+    intentado = true;
+    const char* v = std::getenv("BBT_NEWS_TEXT");
+    if (!v || !*v) return;
+    // UTF-8 -> UTF-16 (solo el plano básico, suficiente para cualquier idioma del juego).
+    std::vector<uint16_t> u16;
+    for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 200;) {
+      uint32_t cp;
+      if (*c < 0x80) { cp = *c++; }
+      else if ((*c & 0xE0) == 0xC0 && c[1]) { cp = ((c[0] & 0x1F) << 6) | (c[1] & 0x3F); c += 2; }
+      else if ((*c & 0xF0) == 0xE0 && c[1] && c[2]) {
+        cp = ((c[0] & 0x0F) << 12) | ((c[1] & 0x3F) << 6) | (c[2] & 0x3F); c += 3;
+      } else { ++c; continue; }
+      u16.push_back(uint16_t(cp));
+    }
+    u16.push_back(0);
+    auto* ks = rex::system::kernel_state();
+    if (!ks) return;
+    texto_guest = ks->memory()->SystemHeapAlloc(uint32_t(u16.size() * 2));
+    if (!texto_guest) return;
+    for (size_t i = 0; i < u16.size(); ++i) {
+      base[texto_guest + 2 * i] = uint8_t(u16[i] >> 8);      // big-endian, como la Xbox
+      base[texto_guest + 2 * i + 1] = uint8_t(u16[i] & 0xFF);
+    }
+    REXLOG_INFO("BBT: mensaje de noticias personalizado ({} caracteres)", u16.size() - 1);
+  }
+  if (texto_guest) ctx.r3.u64 = texto_guest;
+}
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: logros del modo en línea =====
+// Sin modo en línea, estos logros son imposibles: se desbloquean en silencio al superar el título.
+//   21 Global Trader, 24 Chicken Toucher, 29 Theater Critic, 30 Theater Manager.
+#if defined(__ANDROID__)
+void BbtDesbloquearLogrosOnline() {
+  static bool hecho = false;
+  if (hecho) return;
+  hecho = true;
+  auto* ks = rex::system::kernel_state();
+  if (!ks) return;
+  auto& gestor = ks->achievements();
+  for (uint32_t id : {21u, 24u, 29u, 30u}) {
+    if (gestor.UnlockAchievement(id, rex::system::AchievementNotification::kSuppress) ==
+        rex::system::AchievementUnlockResult::kUnlocked)
+      REXLOG_INFO("BBT: logro del modo en línea {} desbloqueado", id);
+  }
+}
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: botones que consulta el juego =====
+// sub_821ACE38 y sub_821ACEA8 responden "¿está pulsado el botón N?" (N en r4; se considera pulsado si
+// devuelven r3 = 0 y el byte apuntado por r6 no es 0). Cada pantalla pregunta solo por los botones que
+// usa. Con --bbt_ui_diag=true se anota la última consulta de cada N y, cuando el juego lo ve pulsado,
+// qué botones del mando virtual estaban pulsados (así se aprende a qué botón corresponde cada N).
+namespace bbt_botones {
+std::atomic<int64_t> g_consulta[128];
+std::atomic<uint32_t> g_mapa[128];
+void Nota(uint32_t id, bool pulsado) {
+  if (id >= 128) return;
+  g_consulta[id].store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+  if (pulsado) {
+    const uint32_t b = bbt_input::bbt_live::g_ultimos_botones.load(std::memory_order_relaxed);
+    if (b) g_mapa[id].fetch_or(b, std::memory_order_relaxed);
+  }
+}
+}  // namespace bbt_botones
+std::string BbtBotonesResumen(int64_t desde) {
+  std::string r;
+  for (uint32_t id = 0; id < 128; ++id)
+    if (bbt_botones::g_consulta[id].load(std::memory_order_relaxed) >= desde)
+      r += fmt::format(" {}({:04X})", id, bbt_botones::g_mapa[id].load(std::memory_order_relaxed));
+  return r.empty() ? " (ninguno)" : r;
+}
+REX_HOOK_RAW(sub_821ACE38) {
+  const uint32_t id = ctx.r4.u32, salida = ctx.r6.u32;
+  __imp__sub_821ACE38(ctx, base);
+  bbt_botones::Nota(id, REXCVAR_GET(bbt_ui_diag) && ctx.r3.u32 == 0 && salida &&
+                             REX_LOAD_U8(salida) != 0);
+}
+REX_HOOK_RAW(sub_821ACEA8) {
+  const uint32_t id = ctx.r4.u32, salida = ctx.r6.u32;
+  __imp__sub_821ACEA8(ctx, base);
+  bbt_botones::Nota(id, REXCVAR_GET(bbt_ui_diag) && ctx.r3.u32 == 0 && salida &&
+                             REX_LOAD_U8(salida) != 0);
+}
+// ===== fin BBT =====
+
+// ===== BBT: botones que consulta la pantalla actual, para la capa táctil =====
+// Números de botón del juego (medidos con --bbt_ui_diag): 1 A, 2 B, 3 abajo, 4 arriba, 5 derecha,
+// 6 izquierda, 7 LB, 71 X, 73 Y. Devuelve, en formato XInput, los consultados en los últimos 250 ms.
+#if defined(__ANDROID__)
+uint64_t BbtFirmaPantalla(int64_t desde);   // definida más abajo
+extern "C" JNIEXPORT jint JNICALL
+Java_com_bbt_recomp_TouchControlsView_nativeGetMenuButtons(JNIEnv*, jclass) {
+  // Botones consultados desde que se entró en la pantalla actual (identificada por la firma de sus
+  // paneles), y como mínimo en los últimos 450 ms. Así se mantienen los que una pantalla consulta solo
+  // al entrar o de vez en cuando (LB en "cargar nivel"), y se olvidan al cambiar de pantalla.
+  const int64_t ahora = bbt_ctx::AhoraMs();
+  static uint64_t firma_anterior = ~uint64_t(0);
+  static int64_t firma_desde = 0;
+  const uint64_t firma = BbtFirmaPantalla(ahora - 300);
+  if (firma != firma_anterior) {
+    firma_anterior = firma;
+    firma_desde = ahora;
+  }
+  const int64_t desde = std::min(ahora - 450, firma_desde);
+  static const struct { uint32_t id, bits; } tabla[] = {
+      {1, 0x1000}, {2, 0x2000}, {7, 0x0100}, {71, 0x4000}, {73, 0x8000}};
+  jint r = 0;
+  for (const auto& t : tabla)
+    if (bbt_botones::g_consulta[t.id].load(std::memory_order_relaxed) >= desde) r |= jint(t.bits);
+  return r;
+}
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: señal de partida por los botones de acción =====
+// La partida (y el hub) consultan botones propios que ningún menú usa: 13, 14, 17-19, 21-29 y 31
+// (saltar, atacar, lanzar...). Medido con --bbt_ui_diag y files/ui_now.
+bool BbtConsultasDePartida(int64_t desde) {
+  for (uint32_t id = 13; id <= 31; ++id)
+    if (bbt_botones::g_consulta[id].load(std::memory_order_relaxed) >= desde) return true;
+  return false;
+}
+// ===== fin BBT =====
+
+// ===== BBT: firma de la pantalla actual (paneles que se están dibujando) =====
+namespace bbt_firma {
+struct Entrada {
+  std::atomic<uint32_t> lr{0};
+  std::atomic<int64_t> t{0};
+};
+Entrada g_paneles[32];
+}  // namespace bbt_firma
+void BbtNotaPanel(uint32_t lr) {
+  const int64_t ahora = bbt_ctx::AhoraMs();
+  bbt_firma::Entrada* antigua = &bbt_firma::g_paneles[0];
+  for (auto& e : bbt_firma::g_paneles) {
+    if (e.lr.load(std::memory_order_relaxed) == lr) {
+      e.t.store(ahora, std::memory_order_relaxed);
+      return;
+    }
+    if (e.t.load(std::memory_order_relaxed) < antigua->t.load(std::memory_order_relaxed)) antigua = &e;
+  }
+  antigua->lr.store(lr, std::memory_order_relaxed);
+  antigua->t.store(ahora, std::memory_order_relaxed);
+}
+uint64_t BbtFirmaPantalla(int64_t desde) {
+  uint64_t firma = 0;
+  for (auto& e : bbt_firma::g_paneles)
+    if (e.t.load(std::memory_order_relaxed) >= desde)
+      firma += uint64_t(e.lr.load(std::memory_order_relaxed)) * 2654435761ull;
+  return firma;
+}
 // ===== fin BBT =====

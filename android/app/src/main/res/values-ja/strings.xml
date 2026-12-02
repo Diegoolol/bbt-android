@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">実績解除！</string>
+    <string name="logros_titulo">実績</string>
+    <string name="ajustes">設定</string>
+    <string name="noticias_defecto" formatted="true">Curved による BBT の Android 移植版 - v%1$s。最新情報は公式リポジトリをご確認ください。</string>
+</resources>

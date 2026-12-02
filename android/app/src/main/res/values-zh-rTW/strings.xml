@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">成就已解鎖！</string>
+    <string name="logros_titulo">成就</string>
+    <string name="ajustes">設定</string>
+    <string name="noticias_defecto" formatted="true">BBT Android 移植版，由 Curved 製作 - v%1$s。請查看官方儲存庫以取得更新。</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logro_desbloqueado">Достижение разблокировано!</string>
+    <string name="logros_titulo">Достижения</string>
+    <string name="ajustes">Настройки</string>
+    <string name="noticias_defecto" formatted="true">Порт BBT для Android от Curved - v%1$s. Обновления смотрите в официальном репозитории.</string>
+</resources>

@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">Lokaler Mehrspieler: Touch + Controller</string>
     <string name="lz_mp_tactil_sub">Der Bildschirm ist Spieler 1, Controller sind Spieler 2 bis 4</string>
     <string name="lz_mp_tactil_off">Aus: Controller sind Spieler 1 bis 4, und die Touch-Steuerung blendet sich aus, sobald einer verbunden ist</string>
+    <string name="lz_sec_pantalla" formatted="false">Anzeige</string>
+    <string name="lz_sec_datos" formatted="false">Daten</string>
+    <string name="lz_fps" formatted="false">FPS-Zähler anzeigen</string>
+    <string name="lz_joystick_fijo" formatted="false">Fester Joystick</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">Aus: erscheint dort, wo du den Finger aufsetzt</string>
+    <string name="lz_camara" formatted="false">Kameraempfindlichkeit</string>
+    <string name="lz_exportar" formatted="false">Sicherung exportieren</string>
+    <string name="lz_exportar_sub" formatted="false">Spielstand, Profil und Erfolge nach Download/BBT</string>
+    <string name="lz_importar" formatted="false">Sicherung importieren</string>
+    <string name="lz_importar_sub" formatted="false">Ersetzt den aktuellen Spielstand</string>
+    <string name="lz_ruta" formatted="false">Spielordner</string>
+    <string name="lz_cambiar" formatted="false">Ändern</string>
+    <string name="lz_restablecer" formatted="false">Zurücksetzen</string>
+    <string name="lz_ruta_no_valida" formatted="false">default.xex wurde in diesem Ordner nicht gefunden</string>
+    <string name="lz_copia_hecha" formatted="true">Sicherung gespeichert in %1$s</string>
+    <string name="lz_copia_importada" formatted="false">Sicherung importiert</string>
+    <string name="lz_confirmar_importar" formatted="false">Der aktuelle Spielstand wird ersetzt (vorher wird eine Kopie erstellt). Fortfahren?</string>
+    <string name="lz_error" formatted="false">Etwas ist schiefgelaufen</string>
 </resources>

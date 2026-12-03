@@ -71,8 +71,10 @@ public class MainActivity extends Activity {
     }
     private Typeface bold, medium;
 
-    static File gameDir() {
-        return new File(Environment.getExternalStorageDirectory(), "BBT");
+    /** Carpeta del juego: la elegida en Ajustes > Datos o, por defecto, Almacenamiento interno/BBT. */
+    static File gameDir(android.content.Context c) {
+        String r = c.getSharedPreferences(PREFS, MODE_PRIVATE).getString("ruta_juego", "");
+        return r.isEmpty() ? new File(Environment.getExternalStorageDirectory(), "BBT") : new File(r);
     }
 
     @Override
@@ -94,10 +96,15 @@ public class MainActivity extends Activity {
         bold = getResources().getFont(R.font.montserrat_bold);
         medium = getResources().getFont(R.font.montserrat_medium);
         actualizarIdioma();
-        if (!new File(gameDir(), "default.xex").exists()) {
+        if (!new File(gameDir(this), "default.xex").exists()) {
             LinearLayout col = pantalla();
-            col.addView(texto(t(R.string.lz_falta_juego, gameDir().toString()), medium, 16, 0xFFE8E8E8));
+            col.addView(texto(t(R.string.lz_falta_juego, gameDir(this).toString()), medium, 16, 0xFFE8E8E8));
             setContentView(col);
+            return;
+        }
+        if (volverAAjustes) {
+            volverAAjustes = false;
+            mostrarAjustes();
             return;
         }
         if (ACCION_AJUSTES.equals(getIntent().getAction())) {
@@ -408,9 +415,9 @@ public class MainActivity extends Activity {
 
     // ---- Ajustes por secciones: se guardan al momento ----
     static final String REPO = "https://github.com/Diegoolol/bbt-android";
-    private static final String[] SECCIONES = {"Jugador", "Juego", "Controles", "Acerca de"};
+    private static final String[] SECCIONES = {"Jugador", "Juego", "Controles", "Pantalla", "Datos", "Acerca de"};
     private static final int[] SECCIONES_ID = {R.string.lz_sec_jugador, R.string.lz_sec_juego,
-            R.string.lz_sec_controles, R.string.lz_sec_acerca};
+            R.string.lz_sec_controles, R.string.lz_sec_pantalla, R.string.lz_sec_datos, R.string.lz_sec_acerca};
     private int seccionActual = 0;
     private LinearLayout listaSecciones, panelAjustes;
     private SharedPreferences prefs;
@@ -513,6 +520,10 @@ public class MainActivity extends Activity {
                         deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
                 panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
+                panelAjustes.addView(fila(t(R.string.lz_joystick_fijo), t(R.string.lz_joystick_fijo_sub),
+                        interruptor("joystick_fijo", false)));
+                panelAjustes.addView(fila(t(R.string.lz_camara), null,
+                        deslizador("camara_sensibilidad", 100, 50, 200, v -> v + "%")));
                 panelAjustes.addView(fila(t(R.string.lz_mp_tactil),
                         t(prefs.getBoolean("mp_tactil_mando", false) ? R.string.lz_mp_tactil_sub : R.string.lz_mp_tactil_off),
                         interruptor("mp_tactil_mando", false)));
@@ -522,6 +533,23 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_posicion), t(R.string.lz_proximamente), pildora(t(R.string.lz_editar),
                         v -> Toast.makeText(this, t(R.string.lz_proximamente), Toast.LENGTH_SHORT).show())));
                 break;
+            case 3:   // Pantalla
+                panelAjustes.addView(fila(t(R.string.lz_fps), null, interruptor("mostrar_fps", false)));
+                break;
+            case 4: {   // Datos
+                panelAjustes.addView(fila(t(R.string.lz_exportar), t(R.string.lz_exportar_sub),
+                        pildora("›", v -> exportarCopia(true))));
+                panelAjustes.addView(fila(t(R.string.lz_importar), t(R.string.lz_importar_sub),
+                        pildora("›", v -> confirmarImportar())));
+                panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
+                        pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
+                if (!prefs.getString("ruta_juego", "").isEmpty())
+                    panelAjustes.addView(fila("", null, pildora(t(R.string.lz_restablecer), v -> {
+                        prefs.edit().remove("ruta_juego").apply();
+                        dibujarPanel();
+                    })));
+                break;
+            }
             default:   // Acerca de
                 panelAjustes.addView(fila(t(R.string.lz_version), null, pildora(version(), null)));
                 panelAjustes.addView(fila(t(R.string.lz_dispositivo), null, pildora(dispositivo(), null)));
@@ -631,5 +659,119 @@ public class MainActivity extends Activity {
                     mostrarAjustes();
                 })
                 .show();
+    }
+
+    // ---- Datos: copia de seguridad y carpeta del juego ----
+    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2;
+    private static boolean volverAAjustes = false;
+    private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements"};
+
+    private void aviso(String texto) {
+        Toast.makeText(this, texto, Toast.LENGTH_LONG).show();
+    }
+
+    /** Guarda la partida, el perfil y los logros en Descargas/BBT/bbt_respaldo_<fecha>.zip. */
+    private File exportarCopia(boolean avisar) {
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "BBT");
+        dir.mkdirs();
+        String fecha = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date());
+        File zip = new File(dir, "bbt_respaldo_" + fecha + ".zip");
+        File base = getExternalFilesDir(null);
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(zip))) {
+            for (String sub : CARPETAS_COPIA) agregarAlZip(out, new File(base, sub), sub);
+        } catch (IOException e) {
+            if (avisar) aviso(t(R.string.lz_error));
+            return null;
+        }
+        if (avisar) aviso(t(R.string.lz_copia_hecha, zip.getAbsolutePath()));
+        return zip;
+    }
+
+    private void agregarAlZip(java.util.zip.ZipOutputStream out, File f, String ruta) throws IOException {
+        if (!f.exists()) return;
+        if (f.isDirectory()) {
+            File[] hijos = f.listFiles();
+            if (hijos != null) for (File h : hijos) agregarAlZip(out, h, ruta + "/" + h.getName());
+            return;
+        }
+        out.putNextEntry(new java.util.zip.ZipEntry(ruta));
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        }
+        out.closeEntry();
+    }
+
+    private void confirmarImportar() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setMessage(t(R.string.lz_confirmar_importar))
+                .setPositiveButton(android.R.string.ok, (di, w) -> {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/zip");
+                    volverAAjustes = true;
+                    startActivityForResult(i, PEDIR_COPIA);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Sustituye la partida por la de una copia (antes guarda una copia de la actual). */
+    private void importarCopia(Uri uri) {
+        exportarCopia(false);
+        File base = getExternalFilesDir(null);
+        int archivos = 0;
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(getContentResolver().openInputStream(uri))) {
+            java.util.zip.ZipEntry e;
+            byte[] buf = new byte[65536];
+            while ((e = in.getNextEntry()) != null) {
+                String nombre = e.getName();
+                if (e.isDirectory() || !nombre.startsWith("data/bbt/") || nombre.contains("..")) continue;
+                File f = new File(base, nombre);
+                File padre = f.getParentFile();
+                if (padre != null) padre.mkdirs();
+                try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                archivos++;
+            }
+        } catch (Exception ex) {
+            archivos = 0;
+        }
+        aviso(t(archivos > 0 ? R.string.lz_copia_importada : R.string.lz_error));
+    }
+
+    private void elegirRuta() {
+        volverAAjustes = true;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PEDIR_CARPETA);
+    }
+
+    /** "primary:Games/BBT" -> /storage/emulated/0/Games/BBT; "XXXX-XXXX:ruta" -> /storage/XXXX-XXXX/ruta. */
+    private static String rutaDeDocumento(String doc) {
+        int i = doc.indexOf(':');
+        if (i < 0) return null;
+        String volumen = doc.substring(0, i), relativa = doc.substring(i + 1);
+        String raiz = "primary".equalsIgnoreCase(volumen)
+                ? Environment.getExternalStorageDirectory().getAbsolutePath() : "/storage/" + volumen;
+        return relativa.isEmpty() ? raiz : raiz + "/" + relativa;
+    }
+
+    @Override
+    protected void onActivityResult(int peticion, int resultado, Intent datos) {
+        super.onActivityResult(peticion, resultado, datos);
+        if (loc == null) actualizarIdioma();
+        if (resultado != RESULT_OK || datos == null || datos.getData() == null) return;
+        if (peticion == PEDIR_COPIA) {
+            importarCopia(datos.getData());
+        } else if (peticion == PEDIR_CARPETA) {
+            String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));
+            if (ruta == null || !new File(ruta, "default.xex").exists()) {
+                aviso(t(R.string.lz_ruta_no_valida));
+                return;
+            }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("ruta_juego", ruta).apply();
+        }
     }
 }

@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">Local multiplayer: touch + controllers</string>
     <string name="lz_mp_tactil_sub">The screen is player 1; controllers are players 2 to 4</string>
     <string name="lz_mp_tactil_off">Off: controllers are players 1 to 4, and the touch controls hide when one is connected</string>
+    <string name="lz_sec_pantalla" formatted="false">Display</string>
+    <string name="lz_sec_datos" formatted="false">Data</string>
+    <string name="lz_fps" formatted="false">Show FPS counter</string>
+    <string name="lz_joystick_fijo" formatted="false">Fixed joystick</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">Off: it appears where you place your finger</string>
+    <string name="lz_camara" formatted="false">Camera sensitivity</string>
+    <string name="lz_exportar" formatted="false">Export backup</string>
+    <string name="lz_exportar_sub" formatted="false">Save, profile and achievements, to Download/BBT</string>
+    <string name="lz_importar" formatted="false">Import backup</string>
+    <string name="lz_importar_sub" formatted="false">Replaces the current save</string>
+    <string name="lz_ruta" formatted="false">Game folder</string>
+    <string name="lz_cambiar" formatted="false">Change</string>
+    <string name="lz_restablecer" formatted="false">Reset</string>
+    <string name="lz_ruta_no_valida" formatted="false">default.xex was not found in that folder</string>
+    <string name="lz_copia_hecha" formatted="true">Backup saved to %1$s</string>
+    <string name="lz_copia_importada" formatted="false">Backup imported</string>
+    <string name="lz_confirmar_importar" formatted="false">The current save will be replaced (a backup of it will be made first). Continue?</string>
+    <string name="lz_error" formatted="false">Something went wrong</string>
 </resources>

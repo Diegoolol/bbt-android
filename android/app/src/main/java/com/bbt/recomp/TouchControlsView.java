@@ -23,6 +23,7 @@ public class TouchControlsView extends View {
     static native void nativeSetTouchState(int buttons, float lx, float ly, float rx, float ry);
     static native int nativeGetContext();
     static native int nativeGetMenuButtons();
+    static native int nativeGetFps();   // fps x10
     static native boolean nativeEnEditor();      // zona del editor de niveles   // botones que consulta la pantalla (formato XInput)
 
     // ---- Situación del juego (la detecta C++): qué controles mostrar ----
@@ -183,6 +184,17 @@ public class TouchControlsView extends View {
     private float opacidad = 1f, escala = 1f;
     private boolean ocultarConMando = true;
     private boolean tactilMando = false;   // multijugador local: la pantalla es el jugador 1
+    private boolean joystickFijo = false, mostrarFps = false;
+    private float camaraSens = 1f;
+    private int fpsX10 = 0;
+    private android.graphics.Paint fpsTexto, fpsFondo;
+    private final Runnable tickFps = new Runnable() {
+        @Override public void run() {
+            try { fpsX10 = nativeGetFps(); } catch (UnsatisfiedLinkError e) { }
+            invalidate();
+            postDelayed(this, 500);
+        }
+    };
     private static final long FADE_MS = 600, WAKE_MS = 120;
     private boolean padMode = false;      // hay un mando conectado
     private boolean hidden = false;       // con mando: invisibles e inactivos
@@ -260,6 +272,10 @@ public class TouchControlsView extends View {
         escala = bbtPrefs.getInt("controles_tamano", 100) / 100f;
         IDLE_MS = bbtPrefs.getInt("controles_desvanecer", 12) * 1000L;
         tactilMando = bbtPrefs.getBoolean("mp_tactil_mando", false);
+        joystickFijo = bbtPrefs.getBoolean("joystick_fijo", false);
+        camaraSens = bbtPrefs.getInt("camara_sensibilidad", 100) / 100f;
+        mostrarFps = bbtPrefs.getBoolean("mostrar_fps", false);
+        if (mostrarFps) post(tickFps);
         ocultarConMando = !tactilMando;   // sin "táctil + mandos", se ocultan al conectar un mando
         vibrarAlTocar = bbtPrefs.getBoolean("vibracion_toque", true);
         vibracionNivel = bbtPrefs.getInt("vibracion_toque_nivel", 100) / 100f;
@@ -361,7 +377,7 @@ public class TouchControlsView extends View {
             float x = e.getX(idx), y = e.getY(idx);
             int id = e.getPointerId(idx);
             if (hit(x, y) == null) {
-                if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) start(left, id, x, y);
+                if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) { start(left, id, x, y); if (joystickFijo) { left.baseX = left.homeX; left.baseY = left.homeY; } }
                 else if (cameraEnabled && right.pointer == -1 && x > w * 0.5f) start(right, id, x, y);
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
@@ -380,7 +396,11 @@ public class TouchControlsView extends View {
             int id = e.getPointerId(i);
             float x = e.getX(i), y = e.getY(i);
             if (id == left.pointer) { float[] v = move(left, x, y); lx = v[0]; ly = v[1]; }
-            else if (id == right.pointer) { float[] v = move(right, x, y); rx = v[0]; ry = v[1]; }
+            else if (id == right.pointer) {
+                float[] v = move(right, x, y);
+                rx = Math.max(-1f, Math.min(1f, v[0] * camaraSens));
+                ry = Math.max(-1f, Math.min(1f, v[1] * camaraSens));
+            }
             else { Btn b = hit(x, y); if (b != null) bits |= b.bit; }
         }
         if (lx > 0.5f) bits |= DPAD_RIGHT; else if (lx < -0.5f) bits |= DPAD_LEFT;
@@ -506,6 +526,7 @@ public class TouchControlsView extends View {
             drawLeftStick(c);
             if (capa >= 0) c.restoreToCount(capa);
         }
+        if (mostrarFps) dibujarFps(c);
         if (animando) postInvalidateOnAnimation();
         // El lado derecho (cámara) funciona arrastrando, sin joystick visible.
     }
@@ -664,5 +685,21 @@ public class TouchControlsView extends View {
         } catch (RuntimeException ignorada) {
             return false;
         }
+    }
+
+    private void dibujarFps(Canvas c) {
+        float d = getResources().getDisplayMetrics().density;
+        if (fpsTexto == null) {
+            fpsTexto = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            fpsTexto.setColor(0xFFF6F6F6);
+            fpsTexto.setTextSize(12 * d);
+            fpsTexto.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            fpsFondo = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            fpsFondo.setColor(0xB31E2127);
+        }
+        String t = Math.round(fpsX10 / 10f) + " fps";
+        float x = 12 * d, y = 12 * d, w = fpsTexto.measureText(t) + 16 * d, h = 22 * d;
+        c.drawRoundRect(x, y, x + w, y + h, h / 2, h / 2, fpsFondo);
+        c.drawText(t, x + 8 * d, y + h / 2 + fpsTexto.getTextSize() * 0.35f, fpsTexto);
     }
 }

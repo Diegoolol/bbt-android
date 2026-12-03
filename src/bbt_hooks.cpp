@@ -748,8 +748,11 @@ REX_HOOK_RAW(sub_821AADA8) {
   BbtDiagNota(2, lr);
   if (lr >= 0x821F1618u && lr < 0x821F1FE8u) {
     bbt_ctx::g_custom.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    // Pantalla de carga con solo el botón de saltar: únicamente si se llega a la personalización desde
+    // el menú principal (no desde la tienda ni desde la pausa, ya jugando).
+    if (bbt_ctx::g_desde_menu.load(std::memory_order_relaxed))
+      bbt_ctx::g_tras_custom.store(true, std::memory_order_relaxed);
     bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);   // tras la personalización ya se juega
-    bbt_ctx::g_tras_custom.store(true, std::memory_order_relaxed);
     bbt_ctx::g_editor.store(0, std::memory_order_relaxed);   // se sale del editor al pasar por la personalización
   }
   else {   // cualquier otro panel (ajustes y otros menús): nunca aparece jugando
@@ -890,7 +893,21 @@ REX_HOOK_RAW(sub_822EB330) {
 
 // ===== BBT: diagnóstico de fotogramas por segundo =====
 // sub_822EE100 es la única función del juego que llama a VdSwap: se ejecuta una vez por fotograma presentado.
+// Fotogramas por segundo (x10), siempre, para el contador de la capa táctil (Ajustes > Pantalla).
+std::atomic<int> g_bbt_fps_x10{0};
 REX_HOOK_RAW(sub_822EE100) {
+  {
+    static int64_t inicio = 0;
+    static int cuenta = 0;
+    const int64_t ahora = bbt_input::bbt_live::AhoraMs();
+    if (inicio == 0) inicio = ahora;
+    ++cuenta;
+    if (ahora - inicio >= 500) {
+      g_bbt_fps_x10.store(int(cuenta * 10000.0 / double(ahora - inicio)), std::memory_order_relaxed);
+      inicio = ahora;
+      cuenta = 0;
+    }
+  }
   if (REXCVAR_GET(bbt_ui_diag)) {
     static int64_t inicio = 0;
     static int cuenta = 0;
@@ -1340,6 +1357,14 @@ Java_com_bbt_recomp_TouchControlsView_nativeEnEditor(JNIEnv*, jclass) {
   for (uint32_t id : acciones)
     if (bbt_botones::g_consulta[id].load(std::memory_order_relaxed) >= desde) return JNI_FALSE;
   return JNI_TRUE;
+}
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: fps para la capa táctil =====
+#if defined(__ANDROID__)
+extern "C" JNIEXPORT jint JNICALL Java_com_bbt_recomp_TouchControlsView_nativeGetFps(JNIEnv*, jclass) {
+  return g_bbt_fps_x10.load(std::memory_order_relaxed);
 }
 #endif
 // ===== fin BBT =====

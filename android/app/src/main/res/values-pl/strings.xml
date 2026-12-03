@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">Gra lokalna: dotyk + kontrolery</string>
     <string name="lz_mp_tactil_sub">Ekran to gracz 1, kontrolery to gracze 2–4</string>
     <string name="lz_mp_tactil_off">Wył.: kontrolery to gracze 1–4, a sterowanie dotykowe ukrywa się po podłączeniu</string>
+    <string name="lz_sec_pantalla" formatted="false">Ekran</string>
+    <string name="lz_sec_datos" formatted="false">Dane</string>
+    <string name="lz_fps" formatted="false">Pokaż licznik FPS</string>
+    <string name="lz_joystick_fijo" formatted="false">Stały joystick</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">Wył.: pojawia się tam, gdzie dotkniesz</string>
+    <string name="lz_camara" formatted="false">Czułość kamery</string>
+    <string name="lz_exportar" formatted="false">Eksportuj kopię zapasową</string>
+    <string name="lz_exportar_sub" formatted="false">Zapis, profil i osiągnięcia w Download/BBT</string>
+    <string name="lz_importar" formatted="false">Importuj kopię zapasową</string>
+    <string name="lz_importar_sub" formatted="false">Zastępuje bieżący zapis</string>
+    <string name="lz_ruta" formatted="false">Folder gry</string>
+    <string name="lz_cambiar" formatted="false">Zmień</string>
+    <string name="lz_restablecer" formatted="false">Przywróć</string>
+    <string name="lz_ruta_no_valida" formatted="false">Nie znaleziono default.xex w tym folderze</string>
+    <string name="lz_copia_hecha" formatted="true">Kopię zapisano w %1$s</string>
+    <string name="lz_copia_importada" formatted="false">Kopia zaimportowana</string>
+    <string name="lz_confirmar_importar" formatted="false">Bieżący zapis zostanie zastąpiony (najpierw zostanie zrobiona kopia). Kontynuować?</string>
+    <string name="lz_error" formatted="false">Coś poszło nie tak</string>
 </resources>

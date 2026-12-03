@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">Локальная игра: экран + геймпады</string>
     <string name="lz_mp_tactil_sub">Экран — игрок 1, геймпады — игроки 2–4</string>
     <string name="lz_mp_tactil_off">Выкл.: геймпады — игроки 1–4, а сенсорное управление скрывается при подключении</string>
+    <string name="lz_sec_pantalla" formatted="false">Экран</string>
+    <string name="lz_sec_datos" formatted="false">Данные</string>
+    <string name="lz_fps" formatted="false">Показывать FPS</string>
+    <string name="lz_joystick_fijo" formatted="false">Фиксированный джойстик</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">Выкл.: появляется там, где коснулись</string>
+    <string name="lz_camara" formatted="false">Чувствительность камеры</string>
+    <string name="lz_exportar" formatted="false">Экспорт резервной копии</string>
+    <string name="lz_exportar_sub" formatted="false">Сохранение, профиль и достижения в Download/BBT</string>
+    <string name="lz_importar" formatted="false">Импорт резервной копии</string>
+    <string name="lz_importar_sub" formatted="false">Заменяет текущее сохранение</string>
+    <string name="lz_ruta" formatted="false">Папка игры</string>
+    <string name="lz_cambiar" formatted="false">Изменить</string>
+    <string name="lz_restablecer" formatted="false">Сбросить</string>
+    <string name="lz_ruta_no_valida" formatted="false">В этой папке не найден default.xex</string>
+    <string name="lz_copia_hecha" formatted="true">Копия сохранена: %1$s</string>
+    <string name="lz_copia_importada" formatted="false">Копия импортирована</string>
+    <string name="lz_confirmar_importar" formatted="false">Текущее сохранение будет заменено (сначала будет сделана копия). Продолжить?</string>
+    <string name="lz_error" formatted="false">Что-то пошло не так</string>
 </resources>

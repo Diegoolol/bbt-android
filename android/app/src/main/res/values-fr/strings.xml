@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">Multijoueur local : tactile + manettes</string>
     <string name="lz_mp_tactil_sub">L\'écran est le joueur 1 ; les manettes, les joueurs 2 à 4</string>
     <string name="lz_mp_tactil_off">Désactivé : les manettes sont les joueurs 1 à 4, et les commandes tactiles se masquent quand l\'une est branchée</string>
+    <string name="lz_sec_pantalla" formatted="false">Affichage</string>
+    <string name="lz_sec_datos" formatted="false">Données</string>
+    <string name="lz_fps" formatted="false">Afficher le compteur d\'IPS</string>
+    <string name="lz_joystick_fijo" formatted="false">Joystick fixe</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">Désactivé : il apparaît là où vous posez le doigt</string>
+    <string name="lz_camara" formatted="false">Sensibilité de la caméra</string>
+    <string name="lz_exportar" formatted="false">Exporter une sauvegarde</string>
+    <string name="lz_exportar_sub" formatted="false">Partie, profil et succès, dans Téléchargements/BBT</string>
+    <string name="lz_importar" formatted="false">Importer une sauvegarde</string>
+    <string name="lz_importar_sub" formatted="false">Remplace la partie actuelle</string>
+    <string name="lz_ruta" formatted="false">Dossier du jeu</string>
+    <string name="lz_cambiar" formatted="false">Changer</string>
+    <string name="lz_restablecer" formatted="false">Réinitialiser</string>
+    <string name="lz_ruta_no_valida" formatted="false">default.xex introuvable dans ce dossier</string>
+    <string name="lz_copia_hecha" formatted="true">Sauvegarde enregistrée dans %1$s</string>
+    <string name="lz_copia_importada" formatted="false">Sauvegarde importée</string>
+    <string name="lz_confirmar_importar" formatted="false">La partie actuelle sera remplacée (une copie sera faite avant). Continuer ?</string>
+    <string name="lz_error" formatted="false">Une erreur s\'est produite</string>
 </resources>

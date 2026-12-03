@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">本機多人：觸控 + 控制器</string>
     <string name="lz_mp_tactil_sub">螢幕為玩家 1，控制器為玩家 2 至 4</string>
     <string name="lz_mp_tactil_off">關閉時：控制器為玩家 1 至 4，連接後觸控按鍵會隱藏</string>
+    <string name="lz_sec_pantalla" formatted="false">顯示</string>
+    <string name="lz_sec_datos" formatted="false">資料</string>
+    <string name="lz_fps" formatted="false">顯示幀率</string>
+    <string name="lz_joystick_fijo" formatted="false">固定搖桿</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">關閉時：在手指按下處出現</string>
+    <string name="lz_camara" formatted="false">鏡頭靈敏度</string>
+    <string name="lz_exportar" formatted="false">匯出備份</string>
+    <string name="lz_exportar_sub" formatted="false">存檔、設定檔和成就，儲存到 Download/BBT</string>
+    <string name="lz_importar" formatted="false">匯入備份</string>
+    <string name="lz_importar_sub" formatted="false">將取代目前的存檔</string>
+    <string name="lz_ruta" formatted="false">遊戲資料夾</string>
+    <string name="lz_cambiar" formatted="false">變更</string>
+    <string name="lz_restablecer" formatted="false">重設</string>
+    <string name="lz_ruta_no_valida" formatted="false">該資料夾中找不到 default.xex</string>
+    <string name="lz_copia_hecha" formatted="true">備份已儲存到 %1$s</string>
+    <string name="lz_copia_importada" formatted="false">備份已匯入</string>
+    <string name="lz_confirmar_importar" formatted="false">目前的存檔將被取代（會先備份）。要繼續嗎？</string>
+    <string name="lz_error" formatted="false">發生問題</string>
 </resources>

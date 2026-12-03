@@ -755,7 +755,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     @Override
     protected String[] getArguments() {
         ArrayList<String> args = new ArrayList<>();
-        args.add("--game_data_root=" + MainActivity.gameDir().getAbsolutePath());
+        args.add("--game_data_root=" + MainActivity.gameDir(this).getAbsolutePath());
         args.add("--kernel.license_mask=1");
         args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
         args.add("--license_mask=1");   // nombre en el SDK de nfsmw-android

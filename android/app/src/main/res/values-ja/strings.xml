@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">ローカルマルチ：タッチ＋コントローラー</string>
     <string name="lz_mp_tactil_sub">画面がプレイヤー1、コントローラーがプレイヤー2〜4</string>
     <string name="lz_mp_tactil_off">オフ：コントローラーがプレイヤー1〜4になり、接続するとタッチ操作は隠れます</string>
+    <string name="lz_sec_pantalla" formatted="false">画面</string>
+    <string name="lz_sec_datos" formatted="false">データ</string>
+    <string name="lz_fps" formatted="false">FPSを表示</string>
+    <string name="lz_joystick_fijo" formatted="false">固定ジョイスティック</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">オフ：指を置いた場所に表示されます</string>
+    <string name="lz_camara" formatted="false">カメラ感度</string>
+    <string name="lz_exportar" formatted="false">バックアップを書き出す</string>
+    <string name="lz_exportar_sub" formatted="false">セーブ、プロフィール、実績を Download/BBT に保存</string>
+    <string name="lz_importar" formatted="false">バックアップを読み込む</string>
+    <string name="lz_importar_sub" formatted="false">現在のセーブを置き換えます</string>
+    <string name="lz_ruta" formatted="false">ゲームフォルダー</string>
+    <string name="lz_cambiar" formatted="false">変更</string>
+    <string name="lz_restablecer" formatted="false">リセット</string>
+    <string name="lz_ruta_no_valida" formatted="false">そのフォルダーに default.xex が見つかりません</string>
+    <string name="lz_copia_hecha" formatted="true">バックアップを保存しました：%1$s</string>
+    <string name="lz_copia_importada" formatted="false">バックアップを読み込みました</string>
+    <string name="lz_confirmar_importar" formatted="false">現在のセーブは置き換えられます（先にコピーを作成します）。続行しますか？</string>
+    <string name="lz_error" formatted="false">問題が発生しました</string>
 </resources>

@@ -50,4 +50,22 @@
     <string name="lz_mp_tactil">Multijogador local: toque + controles</string>
     <string name="lz_mp_tactil_sub">A tela é o jogador 1; os controles, os jogadores 2 a 4</string>
     <string name="lz_mp_tactil_off">Desativado: os controles são os jogadores 1 a 4, e os botões de toque se ocultam ao conectar um</string>
+    <string name="lz_sec_pantalla" formatted="false">Tela</string>
+    <string name="lz_sec_datos" formatted="false">Dados</string>
+    <string name="lz_fps" formatted="false">Mostrar contador de FPS</string>
+    <string name="lz_joystick_fijo" formatted="false">Joystick fixo</string>
+    <string name="lz_joystick_fijo_sub" formatted="false">Desativado: aparece onde você toca</string>
+    <string name="lz_camara" formatted="false">Sensibilidade da câmera</string>
+    <string name="lz_exportar" formatted="false">Exportar backup</string>
+    <string name="lz_exportar_sub" formatted="false">Jogo salvo, perfil e conquistas, em Download/BBT</string>
+    <string name="lz_importar" formatted="false">Importar backup</string>
+    <string name="lz_importar_sub" formatted="false">Substitui o jogo salvo atual</string>
+    <string name="lz_ruta" formatted="false">Pasta do jogo</string>
+    <string name="lz_cambiar" formatted="false">Alterar</string>
+    <string name="lz_restablecer" formatted="false">Redefinir</string>
+    <string name="lz_ruta_no_valida" formatted="false">default.xex não foi encontrado nessa pasta</string>
+    <string name="lz_copia_hecha" formatted="true">Backup salvo em %1$s</string>
+    <string name="lz_copia_importada" formatted="false">Backup importado</string>
+    <string name="lz_confirmar_importar" formatted="false">O jogo salvo atual será substituído (antes será feita uma cópia). Continuar?</string>
+    <string name="lz_error" formatted="false">Algo deu errado</string>
 </resources>

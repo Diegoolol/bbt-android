@@ -1,1 +1,1 @@
-Gracias por jugar. Próximamente: multijugador local.
+Nuevo: multijugador local de hasta 4 jugadores.

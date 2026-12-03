@@ -541,7 +541,7 @@ public class TouchControlsView extends View {
     }
 
     // ---- Vibración al tocar ----
-    // A: clic nítido. X: clic medio (ataca, desliza y empuja: se usa mucho). B, pausa y gema: toque suave.
+    // A: clic nítido. X: clic medio (ataca, desliza y empuja: se usa mucho). B: golpe. Pausa y gema: toque suave.
     // Solo en la partida; en el resto de pantallas, un clic simple.
     // RT mantenido: continua suave. LT mantenido: continua algo más notoria. Y mantenido (explotar):
     // crece 1 s, se mantiene hasta los 2 s, termina con un golpe algo más fuerte y se detiene. Un clic interrumpe un instante
@@ -595,7 +595,9 @@ public class TouchControlsView extends View {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 1f);
         } else if ((nuevos & X) != 0) {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.55f);
-        } else if ((nuevos & (B | START | LB)) != 0) {
+        } else if ((nuevos & B) != 0) {   // B: un golpe, más que A y X pero sin ser brusco
+            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_THUD, android.os.VibrationEffect.EFFECT_HEAVY_CLICK, 0.6f);
+        } else if ((nuevos & (START | LB)) != 0) {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 1f);
         }
         if (clic) {

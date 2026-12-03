@@ -87,6 +87,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         } catch (ErrnoException e) {
             android.util.Log.e("BBT", "No se pudieron fijar las variables de entorno", e);
         }
+        instalarCacheShaders();
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         applyPowerSavings();
@@ -601,6 +602,39 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         int a = vibrador.hasAmplitudeControl() ? Math.min(255, Math.max(1, amplitud))
                 : android.os.VibrationEffect.DEFAULT_AMPLITUDE;
         vibrador.vibrate(android.os.VibrationEffect.createOneShot(1000, a));
+    }
+
+    /** Instala la caché de shaders incluida en el APK (assets/shader_cache) en la del juego, si la del
+     *  teléfono no existe o es más pequeña. Así no hay tirones la primera vez en una instalación nueva. */
+    private void instalarCacheShaders() {
+        java.io.File destino = new java.io.File(getExternalFilesDir(null), "data/bbt/cache/shaders/shareable");
+        String[] archivos;
+        try {
+            archivos = getAssets().list("shader_cache");
+        } catch (java.io.IOException e) {
+            return;
+        }
+        if (archivos == null || archivos.length == 0) return;
+        destino.mkdirs();
+        for (String nombre : archivos) {
+            java.io.File f = new java.io.File(destino, nombre);
+            long tamApk = -1;
+            try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("shader_cache/" + nombre)) {
+                tamApk = afd.getLength();
+            } catch (java.io.IOException comprimido) {
+                // Sin tamaño (archivo comprimido): solo se copia si no existe.
+            }
+            if (f.exists() && (tamApk < 0 || f.length() >= tamApk)) continue;
+            try (java.io.InputStream in = getAssets().open("shader_cache/" + nombre);
+                 java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                android.util.Log.i("BBT", "Caché de shaders instalada: " + nombre);
+            } catch (java.io.IOException e) {
+                android.util.Log.w("BBT", "No se pudo instalar la caché " + nombre, e);
+            }
+        }
     }
 
     private View buildAchievementCard(String label, String gamerscore) {

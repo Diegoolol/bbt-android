@@ -4,6 +4,9 @@ def rexSdk = providers.gradleProperty('rexSdkDir')
         .orElse("$rootDir/../../nfsmw-android/sdk").get()
 
 android {
+    androidResources {
+        noCompress 'xsh', 'xpso'
+    }
     namespace 'com.bbt.recomp'
     compileSdk 35
     sourceSets {

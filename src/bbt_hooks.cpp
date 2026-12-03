@@ -479,11 +479,8 @@ void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
 void BbtNotaSalidaMenu();                             // definida más abajo
 void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto);  // definida más abajo
-bool BbtAvisoEnPantalla();               // definida más abajo
-uint32_t BbtTextoVacio(uint8_t* base);   // definida más abajo
 REX_HOOK_RAW(sub_821AE6F8) {
   const uint32_t bbt_texto_id = ctx.r4.u32;
-  const uint32_t lr_texto = uint32_t(ctx.lr);
   BbtDiagNota(3, uint32_t(ctx.lr));
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
@@ -501,8 +498,6 @@ REX_HOOK_RAW(sub_821AE6F8) {
   __imp__sub_821AE6F8(ctx, base);            // dibujar la línea con normalidad
   BbtDiagTexto(bbt_texto_id, ctx.r3.u32, base);
   if (bbt_texto_id == 931) BbtNoticias(ctx, base);   // mensaje de las noticias
-  if (lr_texto >= 0x821F63F0u && lr_texto < 0x821F75E8u && BbtAvisoEnPantalla())
-    ctx.r3.u64 = BbtTextoVacio(base);   // textos del aviso de Xbox Live: no se ven
   if (es_aviso && obj && REXCVAR_GET(bbt_skip_live_warning) && REX_LOAD_U32(obj + 20) == 2) {
     const PPCContext guardado = ctx;         // estamos en medio de sub_821F63F0: no tocar sus registros
     ctx.r3.u64 = obj;
@@ -693,7 +688,6 @@ REX_HOOK_RAW(sub_821AE160) {
     if (ctx.r29.u32) {
       const uint32_t tipo = REX_LOAD_U32(ctx.r29.u32 + 20);
       bbt_ctx::g_popup_tipo.store(tipo, std::memory_order_relaxed);
-      if (BbtAvisoEnPantalla()) return;   // aviso de Xbox Live que vamos a omitir: no se dibuja
       // La ventana de tipo 12 es el menú del editor de niveles: activa la zona del editor.
       if (tipo == 12) bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
     }
@@ -1375,21 +1369,3 @@ extern "C" JNIEXPORT jint JNICALL Java_com_bbt_recomp_TouchControlsView_nativeGe
 #endif
 // ===== fin BBT =====
 
-// ===== BBT: no dibujar el aviso de Xbox Live que se va a omitir =====
-// El aviso (ventana de tipo 2) se omite desde el hook de los textos, a mitad de su dibujo: su recuadro
-// y sus textos se veían un instante. Si se omite, no se dibuja ni lo uno ni lo otro.
-bool BbtAvisoEnPantalla() {
-  return REXCVAR_GET(bbt_skip_live_warning) && bbt_ctx::g_popup_tipo.load(std::memory_order_relaxed) == 2;
-}
-#if defined(__ANDROID__)
-uint32_t BbtTextoVacio(uint8_t* base) {
-  static uint32_t vacio = 0;
-  if (!vacio) {
-    auto* ks = rex::system::kernel_state();
-    if (ks) vacio = ks->memory()->SystemHeapAlloc(4);
-    if (vacio) std::memset(base + vacio, 0, 4);
-  }
-  return vacio;
-}
-#endif
-// ===== fin BBT =====

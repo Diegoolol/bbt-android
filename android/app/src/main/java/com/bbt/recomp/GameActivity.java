@@ -95,6 +95,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
         if (mLayout != null) {
             touch = new TouchControlsView(this);
+            instalarContadorFps();
             mLayout.addView(touch);
             notices = new android.widget.FrameLayout(this);
             mLayout.addView(notices, new android.view.ViewGroup.LayoutParams(
@@ -636,6 +637,36 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 android.util.Log.w("BBT", "No se pudo instalar la caché " + nombre, e);
             }
         }
+    }
+
+    // ---- Contador de fps (Ajustes > Pantalla): fuera de la capa táctil, visible también con mando ----
+    private android.widget.TextView contadorFps;
+
+    private void instalarContadorFps() {
+        if (!getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("mostrar_fps", false)) return;
+        final float d = getResources().getDisplayMetrics().density;
+        contadorFps = new android.widget.TextView(this);
+        contadorFps.setTextColor(0xFFF6F6F6);
+        contadorFps.setTextSize(12);
+        contadorFps.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        contadorFps.setPadding((int) (8 * d), (int) (3 * d), (int) (8 * d), (int) (3 * d));
+        android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
+        fondo.setColor(0xB31E2127);
+        fondo.setCornerRadius(999 * d);
+        contadorFps.setBackground(fondo);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.START);
+        lp.leftMargin = lp.topMargin = (int) (12 * d);
+        addContentView(contadorFps, lp);
+        contadorFps.post(new Runnable() {
+            @Override public void run() {
+                int x10 = 0;
+                try { x10 = TouchControlsView.nativeGetFps(); } catch (UnsatisfiedLinkError e) { }
+                contadorFps.setText(Math.round(x10 / 10f) + " fps");
+                contadorFps.postDelayed(this, 500);
+            }
+        });
     }
 
     private View buildAchievementCard(String label, String gamerscore) {

@@ -274,7 +274,7 @@ public class TouchControlsView extends View {
         tactilMando = bbtPrefs.getBoolean("mp_tactil_mando", false);
         joystickFijo = bbtPrefs.getBoolean("joystick_fijo", false);
         camaraSens = bbtPrefs.getInt("camara_sensibilidad", 100) / 100f;
-        mostrarFps = bbtPrefs.getBoolean("mostrar_fps", false);
+        mostrarFps = false;   // el contador lo muestra GameActivity, fuera de la capa táctil
         if (mostrarFps) post(tickFps);
         ocultarConMando = !tactilMando;   // sin "táctil + mandos", se ocultan al conectar un mando
         vibrarAlTocar = bbtPrefs.getBoolean("vibracion_toque", true);
@@ -620,6 +620,8 @@ public class TouchControlsView extends View {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.55f);
         } else if ((nuevos & B) != 0) {   // B: un golpe, más que A y X pero sin ser brusco
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_THUD, android.os.VibrationEffect.EFFECT_HEAVY_CLICK, 0.6f);
+        } else if ((nuevos & RT) != 0) {   // RT: un toque suave (se mantiene mucho para agarrarse)
+            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 0.6f);
         } else if ((nuevos & (START | LB)) != 0) {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 1f);
         }
@@ -636,7 +638,7 @@ public class TouchControlsView extends View {
         android.os.Vibrator v = vibrador();
         if (v == null || !vibrarAlTocar) return;
         long ahora = android.os.SystemClock.uptimeMillis();
-        int quiero = ((bits & Y) != 0 && yDesde != 0) ? 3 : (bits & LT) != 0 ? 2 : (bits & RT) != 0 ? 1 : 0;
+        int quiero = ((bits & Y) != 0 && yDesde != 0) ? 3 : (bits & LT) != 0 ? 2 : 0;
         if (quiero == 3 && ahora - yDesde >= EXPLOSION_MS + 200) quiero = 0;   // ya explotó
         if (quiero == mantenido && quiero != 3) return;
         if (quiero == 3 && mantenido == 3) return;
@@ -653,10 +655,10 @@ public class TouchControlsView extends View {
                 for (int i = 0; i < pasos; i++) {
                     float f = Math.min(1f, (pasado + i * 100f) / EXPLOSION_SUBIDA_MS);
                     tiempos[i] = 100;
-                    amps[i] = amplitud((int) (20 + 100 * f));
+                    amps[i] = amplitud((int) (15 + 70 * f));
                 }
                 tiempos[pasos] = 160;
-                amps[pasos] = amplitud(190);
+                amps[pasos] = amplitud(140);
                 v.vibrate(android.os.VibrationEffect.createWaveform(tiempos, amps, -1));
             } else {
                 // Continua mientras se mantenga: RT suave, LT algo más notoria.

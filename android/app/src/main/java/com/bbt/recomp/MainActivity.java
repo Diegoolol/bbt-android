@@ -51,6 +51,24 @@ public class MainActivity extends Activity {
     private static boolean descargaIniciada = false;
 
     private float d;
+    private android.content.Context loc;   // recursos en el idioma del juego
+
+    private void actualizarIdioma() {
+        android.content.res.Configuration conf = new android.content.res.Configuration(getResources().getConfiguration());
+        conf.setLocale(java.util.Locale.forLanguageTag(etiquetaIdioma(this)));
+        loc = createConfigurationContext(conf);
+    }
+
+    private String t(int id, Object... args) {
+        return args.length == 0 ? loc.getString(id) : loc.getString(id, args);
+    }
+
+    /** Lista de idiomas para elegir, con "Automático" traducido. */
+    private String[] idiomasLocales() {
+        String[] l = IDIOMAS.clone();
+        l[0] = t(R.string.lz_idioma_auto_largo);
+        return l;
+    }
     private Typeface bold, medium;
 
     static File gameDir() {
@@ -75,10 +93,10 @@ public class MainActivity extends Activity {
         d = getResources().getDisplayMetrics().density;
         bold = getResources().getFont(R.font.montserrat_bold);
         medium = getResources().getFont(R.font.montserrat_medium);
+        actualizarIdioma();
         if (!new File(gameDir(), "default.xex").exists()) {
             LinearLayout col = pantalla();
-            col.addView(texto("Copia los archivos del juego (default.xex y GameData) a:\n\n" + gameDir()
-                    + "\n\nLuego vuelve a abrir la app.", medium, 16, 0xFFE8E8E8));
+            col.addView(texto(t(R.string.lz_falta_juego, gameDir().toString()), medium, 16, 0xFFE8E8E8));
             setContentView(col);
             return;
         }
@@ -329,7 +347,7 @@ public class MainActivity extends Activity {
         LinearLayout datos = new LinearLayout(this);
         datos.setOrientation(LinearLayout.VERTICAL);
         datos.addView(texto(nombre, bold, 15, 0xFFF6F6F6));
-        datos.addView(texto("Logros " + logrosDesbloqueados() + " / " + TOTAL_LOGROS, medium, 12, 0xFFB0B4BA));
+        datos.addView(texto(t(R.string.lz_logros_n, logrosDesbloqueados(), TOTAL_LOGROS), medium, 12, 0xFFB0B4BA));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(WRAP, WRAP);
         dlp.leftMargin = (int) (10 * d);
         jugador.addView(datos, dlp);
@@ -341,7 +359,7 @@ public class MainActivity extends Activity {
         ImageView play = new ImageView(this);
         play.setImageResource(R.drawable.ic_play_relleno);
         jugar.addView(play, new LinearLayout.LayoutParams((int) (24 * d), (int) (24 * d)));
-        TextView tj = texto("Jugar", bold, 20, OSCURO);
+        TextView tj = texto(t(R.string.lz_jugar), bold, 20, OSCURO);
         LinearLayout.LayoutParams tjlp = new LinearLayout.LayoutParams(WRAP, WRAP);
         tjlp.leftMargin = (int) (8 * d);
         jugar.addView(tj, tjlp);
@@ -358,7 +376,7 @@ public class MainActivity extends Activity {
         ImageView engranaje = new ImageView(this);
         engranaje.setImageResource(R.drawable.ic_ajustes);
         ajustes.addView(engranaje, new LinearLayout.LayoutParams((int) (18 * d), (int) (18 * d)));
-        TextView ta = texto("Ajustes", bold, 14, 0xFFF6F6F6);
+        TextView ta = texto(t(R.string.ajustes), bold, 14, 0xFFF6F6F6);
         LinearLayout.LayoutParams talp = new LinearLayout.LayoutParams(WRAP, WRAP);
         talp.leftMargin = (int) (8 * d);
         ajustes.addView(ta, talp);
@@ -376,7 +394,7 @@ public class MainActivity extends Activity {
         raiz.addView(tarjeta, klp);
 
         // Aviso legal.
-        TextView legal = texto("Proyecto no oficial. BattleBlock Theater es propiedad de The Behemoth y Microsoft.",
+        TextView legal = texto(t(R.string.lz_legal),
                 medium, 11, 0xFFB0B4BA);
         FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM | Gravity.START);
         llp.leftMargin = (int) (ancho * 0.04f);
@@ -390,6 +408,8 @@ public class MainActivity extends Activity {
     // ---- Ajustes por secciones: se guardan al momento ----
     static final String REPO = "https://github.com/Diegoolol/bbt-android";
     private static final String[] SECCIONES = {"Jugador", "Juego", "Controles", "Acerca de"};
+    private static final int[] SECCIONES_ID = {R.string.lz_sec_jugador, R.string.lz_sec_juego,
+            R.string.lz_sec_controles, R.string.lz_sec_acerca};
     private int seccionActual = 0;
     private LinearLayout listaSecciones, panelAjustes;
     private SharedPreferences prefs;
@@ -411,11 +431,11 @@ public class MainActivity extends Activity {
         volver.setFocusable(true);
         volver.setOnClickListener(v -> mostrarInicio());
         barra.addView(volver, new LinearLayout.LayoutParams((int) (34 * d), (int) (34 * d)));
-        TextView titulo = texto("Ajustes", bold, 20, 0xFFF6F6F6);
+        TextView titulo = texto(t(R.string.ajustes), bold, 20, 0xFFF6F6F6);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
         tlp.leftMargin = (int) (12 * d);
         barra.addView(titulo, tlp);
-        barra.addView(texto("Los cambios se guardan al momento", medium, 11, 0xFFB0B4BA));
+        barra.addView(texto(t(R.string.lz_guardado), medium, 11, 0xFFB0B4BA));
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), WRAP, Gravity.TOP | Gravity.START);
         blp.leftMargin = (int) (ancho * 0.03f);
         blp.topMargin = (int) (alto * 0.05f);
@@ -456,7 +476,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < SECCIONES.length; i++) {
             final int k = i;
             final boolean actual = i == seccionActual;
-            TextView sec = texto(SECCIONES[i], actual ? bold : medium, 14, actual ? OSCURO : 0xFFB0B4BA);
+            TextView sec = texto(t(SECCIONES_ID[i]), actual ? bold : medium, 14, actual ? OSCURO : 0xFFB0B4BA);
             sec.setGravity(Gravity.CENTER_VERTICAL);
             sec.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
             if (actual) sec.setBackground(fondoRedondeado(VERDE, 12, 0));
@@ -472,34 +492,37 @@ public class MainActivity extends Activity {
 
     private void dibujarPanel() {
         panelAjustes.removeAllViews();
-        panelAjustes.addView(texto(SECCIONES[seccionActual], bold, 13, VERDE));
+        panelAjustes.addView(texto(t(SECCIONES_ID[seccionActual]), bold, 13, VERDE));
         switch (seccionActual) {
             case 0:   // Jugador
-                panelAjustes.addView(fila("Nombre del jugador", "Se usa en el juego y en los logros",
+                panelAjustes.addView(fila(t(R.string.lz_nombre), t(R.string.lz_nombre_sub),
                         pildora(nombreJugador(), v -> editarNombre())));
-                panelAjustes.addView(fila("Logros", logrosDesbloqueados() + " de " + TOTAL_LOGROS + " desbloqueados", null));
+                panelAjustes.addView(fila(t(R.string.lz_logros), t(R.string.lz_logros_sub, logrosDesbloqueados(), TOTAL_LOGROS), null));
                 break;
             case 1: {   // Juego
                 int idi = Math.max(0, Math.min(IDIOMAS.length - 1, prefs.getInt("idioma", 0)));
-                panelAjustes.addView(fila("Idioma del juego", "Automático sigue el del teléfono",
-                        pildora(idi == 0 ? "Automático" : IDIOMAS[idi], v -> elegirIdioma())));
-                panelAjustes.addView(fila("Saltar el aviso de Xbox Live", null, interruptor("saltar_aviso", true)));
+                panelAjustes.addView(fila(t(R.string.lz_idioma), t(R.string.lz_idioma_sub),
+                        pildora(idi == 0 ? t(R.string.lz_idioma_auto) : IDIOMAS[idi], v -> elegirIdioma())));
+                panelAjustes.addView(fila(t(R.string.lz_saltar_aviso), null, interruptor("saltar_aviso", true)));
                 break;
             }
             case 2:   // Controles
-                panelAjustes.addView(fila("Opacidad", null, deslizador("controles_opacidad", 100, 30, 100, v -> v + "%")));
-                panelAjustes.addView(fila("Tamaño de los botones", null,
+                panelAjustes.addView(fila(t(R.string.lz_opacidad), null, deslizador("controles_opacidad", 100, 30, 100, v -> v + "%")));
+                panelAjustes.addView(fila(t(R.string.lz_tamano), null,
                         deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
-                panelAjustes.addView(fila("Desvanecer tras", "Sin tocar la pantalla",
+                panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
-                panelAjustes.addView(fila("Ocultar al conectar un mando", null, interruptor("ocultar_con_mando", true)));
-                panelAjustes.addView(fila("Posición de los botones", "Próximamente", pildora("Editar",
-                        v -> Toast.makeText(this, "Próximamente", Toast.LENGTH_SHORT).show())));
+                panelAjustes.addView(fila(t(R.string.lz_ocultar_mando), null, interruptor("ocultar_con_mando", true)));
+                panelAjustes.addView(fila(t(R.string.lz_vibracion_toque), null, interruptor("vibracion_toque", true)));
+                panelAjustes.addView(fila(t(R.string.lz_vibracion_intensidad), null,
+                        deslizador("vibracion_toque_nivel", 100, 20, 100, v -> v + "%")));
+                panelAjustes.addView(fila(t(R.string.lz_posicion), t(R.string.lz_proximamente), pildora(t(R.string.lz_editar),
+                        v -> Toast.makeText(this, t(R.string.lz_proximamente), Toast.LENGTH_SHORT).show())));
                 break;
             default:   // Acerca de
-                panelAjustes.addView(fila("Versión", null, pildora(version(), null)));
-                panelAjustes.addView(fila("Dispositivo", null, pildora(dispositivo(), null)));
-                panelAjustes.addView(fila("Repositorio", "Actualizaciones y código", pildora("Abrir",
+                panelAjustes.addView(fila(t(R.string.lz_version), null, pildora(version(), null)));
+                panelAjustes.addView(fila(t(R.string.lz_dispositivo), null, pildora(dispositivo(), null)));
+                panelAjustes.addView(fila(t(R.string.lz_repositorio), t(R.string.lz_repositorio_sub), pildora(t(R.string.lz_abrir),
                         v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO))))));
                 break;
         }
@@ -583,7 +606,7 @@ public class MainActivity extends Activity {
         marco.setPadding((int) (24 * d), (int) (8 * d), (int) (24 * d), 0);
         marco.addView(campoNombre);
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Nombre del jugador")
+                .setTitle(t(R.string.lz_nombre))
                 .setView(marco)
                 .setPositiveButton(android.R.string.ok, (di, w) -> {
                     prefs.edit().putString("nombre", campoNombre.getText().toString().trim()).apply();
@@ -595,10 +618,11 @@ public class MainActivity extends Activity {
 
     private void elegirIdioma() {
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Idioma del juego")
-                .setItems(IDIOMAS, (di, cual) -> {
+                .setTitle(t(R.string.lz_idioma))
+                .setItems(idiomasLocales(), (di, cual) -> {
                     prefs.edit().putInt("idioma", cual).apply();
-                    dibujarPanel();
+                    actualizarIdioma();
+                    mostrarAjustes();
                 })
                 .show();
     }

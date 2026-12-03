@@ -780,15 +780,16 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
     // En la zona del editor, o justo después del menú principal, la escena sola no basta: hace
     // falta que el juego consulte botones de acción. La primera vez que lo hace, se juega ya.
     const bool acciones = BbtConsultasDePartida(t - 300);
-    if (acciones) {
-      bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);
-      bbt_ctx::g_tras_custom.store(false, std::memory_order_relaxed);
-    }
+    if (acciones) bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);
+    // La marca de la pantalla de carga solo se apaga con acciones sostenidas: la primera vez,
+    // el juego consulta acciones un instante mientras prepara la partida.
+    const bool acciones_firmes = BbtAccionesSostenidas(t, 250);
+    if (acciones_firmes) bbt_ctx::g_tras_custom.store(false, std::memory_order_relaxed);
     if (!BbtAccionesSostenidas(t, 250) && (bbt_ctx::g_editor.load(std::memory_order_relaxed) != 0 ||
                       bbt_ctx::g_desde_menu.load(std::memory_order_relaxed)))
       return 7;
     // Pantalla de carga tras la personalización (se salta con Start): solo el botón Skip.
-    if (!acciones && bbt_ctx::g_tras_custom.load(std::memory_order_relaxed)) return 4;
+    if (!acciones_firmes && bbt_ctx::g_tras_custom.load(std::memory_order_relaxed)) return 4;
     return 0;
   }
   return 1;   // sin mundo: logos, ajustes, pantallas de carga... -> controles de menú
@@ -1271,6 +1272,23 @@ extern "C" void __imp__XamInputSetState(PPCContext& ctx, uint8_t* base) {
   }
   bbt_vibracion::Aplicar(izq, der);
   ctx.r3.u64 = 0;   // X_ERROR_SUCCESS
+}
+#endif
+// ===== fin BBT =====
+
+// ===== BBT: ¿estamos en la zona del editor de niveles? (para la vibración al tocar) =====
+#if defined(__ANDROID__)
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_bbt_recomp_TouchControlsView_nativeEnEditor(JNIEnv*, jclass) {
+  // Editando un nivel: zona del editor y sin acciones de juego. Al probar el nivel, el juego consulta
+  // las mismas acciones que en una partida (13, 14, 17-19, 21-29, 31); al editar, las de construcción
+  // (15, 16, 35-51). Medido con --bbt_ui_diag.
+  if (bbt_ctx::g_editor.load(std::memory_order_relaxed) == 0) return JNI_FALSE;
+  const int64_t desde = bbt_ctx::AhoraMs() - 400;
+  static const uint32_t acciones[] = {13, 14, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31};
+  for (uint32_t id : acciones)
+    if (bbt_botones::g_consulta[id].load(std::memory_order_relaxed) >= desde) return JNI_FALSE;
+  return JNI_TRUE;
 }
 #endif
 // ===== fin BBT =====

@@ -12,6 +12,39 @@
         <item>보석 버튼을 누르면 플레이 중 통계를 볼 수 있습니다.</item>
         <item>업적은 플레이어별로 저장됩니다. 이름은 설정 &gt; 플레이어에서 바꿀 수 있습니다.</item>
         <item>처음 보는 장면은 조금 걸릴 수 있습니다. 그래픽을 준비하는 중입니다.</item>
-        <item>컷신과 로딩 화면은 Skip 버튼으로 건너뛸 수 있습니다.</item>
+        <item>컷신과 로딩 화면은 화면 아래 가운데 버튼으로 건너뛸 수 있습니다.</item>
     </string-array>
+    <string name="lz_jugar" formatted="false">플레이</string>
+    <string name="lz_logros_n" formatted="true">업적 %1$d / %2$d</string>
+    <string name="lz_legal" formatted="false">비공식 프로젝트입니다. BattleBlock Theater의 권리는 The Behemoth와 Microsoft에 있습니다.</string>
+    <string name="lz_guardado" formatted="false">변경 사항은 즉시 저장됩니다</string>
+    <string name="lz_sec_jugador" formatted="false">플레이어</string>
+    <string name="lz_sec_juego" formatted="false">게임</string>
+    <string name="lz_sec_controles" formatted="false">조작</string>
+    <string name="lz_sec_acerca" formatted="false">정보</string>
+    <string name="lz_nombre" formatted="false">플레이어 이름</string>
+    <string name="lz_nombre_sub" formatted="false">게임과 업적에 사용됩니다</string>
+    <string name="lz_logros" formatted="false">업적</string>
+    <string name="lz_logros_sub" formatted="true">%2$d개 중 %1$d개 달성</string>
+    <string name="lz_idioma" formatted="false">게임 언어</string>
+    <string name="lz_idioma_sub" formatted="false">자동은 휴대폰 언어를 따릅니다</string>
+    <string name="lz_idioma_auto" formatted="false">자동</string>
+    <string name="lz_idioma_auto_largo" formatted="false">자동(휴대폰 언어)</string>
+    <string name="lz_saltar_aviso" formatted="false">Xbox LIVE 안내 건너뛰기</string>
+    <string name="lz_opacidad" formatted="false">불투명도</string>
+    <string name="lz_tamano" formatted="false">버튼 크기</string>
+    <string name="lz_desvanecer" formatted="false">흐려지기까지</string>
+    <string name="lz_desvanecer_sub" formatted="false">화면을 만지지 않을 때</string>
+    <string name="lz_ocultar_mando" formatted="false">컨트롤러 연결 시 숨기기</string>
+    <string name="lz_posicion" formatted="false">버튼 위치</string>
+    <string name="lz_proximamente" formatted="false">출시 예정</string>
+    <string name="lz_editar" formatted="false">편집</string>
+    <string name="lz_version" formatted="false">버전</string>
+    <string name="lz_dispositivo" formatted="false">기기</string>
+    <string name="lz_repositorio" formatted="false">저장소</string>
+    <string name="lz_repositorio_sub" formatted="false">업데이트와 소스 코드</string>
+    <string name="lz_abrir" formatted="false">열기</string>
+    <string name="lz_falta_juego" formatted="true">게임 파일(default.xex와 GameData)을 다음 위치에 복사하세요:\n\n%1$s\n\n그런 다음 앱을 다시 여세요.</string>
+    <string name="lz_vibracion_toque">터치 시 진동</string>
+    <string name="lz_vibracion_intensidad">진동 세기</string>
 </resources>

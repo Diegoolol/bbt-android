@@ -12,6 +12,39 @@
         <item>Le bouton de la gemme affiche vos statistiques pendant la partie.</item>
         <item>Les succès sont enregistrés par joueur : changez votre nom dans Paramètres &gt; Joueur.</item>
         <item>La première fois, une scène peut mettre un peu de temps : le jeu prépare ses graphismes.</item>
-        <item>Les cinématiques et les écrans de chargement se passent avec le bouton Skip.</item>
+        <item>Les cinématiques et les écrans de chargement se passent avec le bouton en bas au centre.</item>
     </string-array>
+    <string name="lz_jugar" formatted="false">Jouer</string>
+    <string name="lz_logros_n" formatted="true">Succès %1$d / %2$d</string>
+    <string name="lz_legal" formatted="false">Projet non officiel. BattleBlock Theater appartient à The Behemoth et Microsoft.</string>
+    <string name="lz_guardado" formatted="false">Les modifications sont enregistrées immédiatement</string>
+    <string name="lz_sec_jugador" formatted="false">Joueur</string>
+    <string name="lz_sec_juego" formatted="false">Jeu</string>
+    <string name="lz_sec_controles" formatted="false">Commandes</string>
+    <string name="lz_sec_acerca" formatted="false">À propos</string>
+    <string name="lz_nombre" formatted="false">Nom du joueur</string>
+    <string name="lz_nombre_sub" formatted="false">Utilisé dans le jeu et pour les succès</string>
+    <string name="lz_logros" formatted="false">Succès</string>
+    <string name="lz_logros_sub" formatted="true">%1$d sur %2$d débloqués</string>
+    <string name="lz_idioma" formatted="false">Langue du jeu</string>
+    <string name="lz_idioma_sub" formatted="false">Automatique suit la langue du téléphone</string>
+    <string name="lz_idioma_auto" formatted="false">Automatique</string>
+    <string name="lz_idioma_auto_largo" formatted="false">Automatique (langue du téléphone)</string>
+    <string name="lz_saltar_aviso" formatted="false">Passer l\'avis Xbox LIVE</string>
+    <string name="lz_opacidad" formatted="false">Opacité</string>
+    <string name="lz_tamano" formatted="false">Taille des boutons</string>
+    <string name="lz_desvanecer" formatted="false">Estomper après</string>
+    <string name="lz_desvanecer_sub" formatted="false">Sans toucher l\'écran</string>
+    <string name="lz_ocultar_mando" formatted="false">Masquer avec une manette connectée</string>
+    <string name="lz_posicion" formatted="false">Position des boutons</string>
+    <string name="lz_proximamente" formatted="false">Bientôt</string>
+    <string name="lz_editar" formatted="false">Modifier</string>
+    <string name="lz_version" formatted="false">Version</string>
+    <string name="lz_dispositivo" formatted="false">Appareil</string>
+    <string name="lz_repositorio" formatted="false">Dépôt</string>
+    <string name="lz_repositorio_sub" formatted="false">Mises à jour et code source</string>
+    <string name="lz_abrir" formatted="false">Ouvrir</string>
+    <string name="lz_falta_juego" formatted="true">Copiez les fichiers du jeu (default.xex et GameData) dans :\n\n%1$s\n\nPuis rouvrez l\'appli.</string>
+    <string name="lz_vibracion_toque">Vibration au toucher</string>
+    <string name="lz_vibracion_intensidad">Intensité de la vibration</string>
 </resources>

@@ -12,6 +12,39 @@
         <item>Кнопка с кристаллом показывает вашу статистику во время игры.</item>
         <item>Достижения сохраняются для каждого игрока: имя меняется в Настройки &gt; Игрок.</item>
         <item>В первый раз сцена может загружаться дольше: игра готовит графику.</item>
-        <item>Ролики и экраны загрузки можно пропустить кнопкой Skip.</item>
+        <item>Ролики и экраны загрузки можно пропустить кнопкой внизу по центру.</item>
     </string-array>
+    <string name="lz_jugar" formatted="false">Играть</string>
+    <string name="lz_logros_n" formatted="true">Достижения %1$d / %2$d</string>
+    <string name="lz_legal" formatted="false">Неофициальный проект. BattleBlock Theater принадлежит The Behemoth и Microsoft.</string>
+    <string name="lz_guardado" formatted="false">Изменения сохраняются сразу</string>
+    <string name="lz_sec_jugador" formatted="false">Игрок</string>
+    <string name="lz_sec_juego" formatted="false">Игра</string>
+    <string name="lz_sec_controles" formatted="false">Управление</string>
+    <string name="lz_sec_acerca" formatted="false">О приложении</string>
+    <string name="lz_nombre" formatted="false">Имя игрока</string>
+    <string name="lz_nombre_sub" formatted="false">Используется в игре и для достижений</string>
+    <string name="lz_logros" formatted="false">Достижения</string>
+    <string name="lz_logros_sub" formatted="true">Получено %1$d из %2$d</string>
+    <string name="lz_idioma" formatted="false">Язык игры</string>
+    <string name="lz_idioma_sub" formatted="false">Автоматически: язык телефона</string>
+    <string name="lz_idioma_auto" formatted="false">Автоматически</string>
+    <string name="lz_idioma_auto_largo" formatted="false">Автоматически (язык телефона)</string>
+    <string name="lz_saltar_aviso" formatted="false">Пропускать уведомление Xbox LIVE</string>
+    <string name="lz_opacidad" formatted="false">Непрозрачность</string>
+    <string name="lz_tamano" formatted="false">Размер кнопок</string>
+    <string name="lz_desvanecer" formatted="false">Скрывать через</string>
+    <string name="lz_desvanecer_sub" formatted="false">Без касания экрана</string>
+    <string name="lz_ocultar_mando" formatted="false">Скрывать при подключении геймпада</string>
+    <string name="lz_posicion" formatted="false">Расположение кнопок</string>
+    <string name="lz_proximamente" formatted="false">Скоро</string>
+    <string name="lz_editar" formatted="false">Изменить</string>
+    <string name="lz_version" formatted="false">Версия</string>
+    <string name="lz_dispositivo" formatted="false">Устройство</string>
+    <string name="lz_repositorio" formatted="false">Репозиторий</string>
+    <string name="lz_repositorio_sub" formatted="false">Обновления и исходный код</string>
+    <string name="lz_abrir" formatted="false">Открыть</string>
+    <string name="lz_falta_juego" formatted="true">Скопируйте файлы игры (default.xex и GameData) в:\n\n%1$s\n\nЗатем снова откройте приложение.</string>
+    <string name="lz_vibracion_toque">Вибрация при касании</string>
+    <string name="lz_vibracion_intensidad">Сила вибрации</string>
 </resources>

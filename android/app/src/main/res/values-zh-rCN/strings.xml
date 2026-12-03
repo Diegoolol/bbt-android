@@ -12,6 +12,39 @@
         <item>宝石按钮可在游戏中查看你的统计数据。</item>
         <item>成就按玩家分别保存：在 设置 &gt; 玩家 中可以更改名字。</item>
         <item>首次出现的场景可能需要稍等：游戏正在准备图形。</item>
-        <item>过场动画和加载画面可以用 Skip 按钮跳过。</item>
+        <item>过场动画和加载画面可以用屏幕下方中间的按钮跳过。</item>
     </string-array>
+    <string name="lz_jugar" formatted="false">开始游戏</string>
+    <string name="lz_logros_n" formatted="true">成就 %1$d / %2$d</string>
+    <string name="lz_legal" formatted="false">非官方项目。BattleBlock Theater 归 The Behemoth 和 Microsoft 所有。</string>
+    <string name="lz_guardado" formatted="false">更改会立即保存</string>
+    <string name="lz_sec_jugador" formatted="false">玩家</string>
+    <string name="lz_sec_juego" formatted="false">游戏</string>
+    <string name="lz_sec_controles" formatted="false">控制</string>
+    <string name="lz_sec_acerca" formatted="false">关于</string>
+    <string name="lz_nombre" formatted="false">玩家名称</string>
+    <string name="lz_nombre_sub" formatted="false">用于游戏和成就</string>
+    <string name="lz_logros" formatted="false">成就</string>
+    <string name="lz_logros_sub" formatted="true">已解锁 %1$d / %2$d</string>
+    <string name="lz_idioma" formatted="false">游戏语言</string>
+    <string name="lz_idioma_sub" formatted="false">自动将跟随手机语言</string>
+    <string name="lz_idioma_auto" formatted="false">自动</string>
+    <string name="lz_idioma_auto_largo" formatted="false">自动（手机语言）</string>
+    <string name="lz_saltar_aviso" formatted="false">跳过 Xbox LIVE 提示</string>
+    <string name="lz_opacidad" formatted="false">不透明度</string>
+    <string name="lz_tamano" formatted="false">按钮大小</string>
+    <string name="lz_desvanecer" formatted="false">淡出时间</string>
+    <string name="lz_desvanecer_sub" formatted="false">未触摸屏幕时</string>
+    <string name="lz_ocultar_mando" formatted="false">连接手柄时隐藏</string>
+    <string name="lz_posicion" formatted="false">按钮位置</string>
+    <string name="lz_proximamente" formatted="false">即将推出</string>
+    <string name="lz_editar" formatted="false">编辑</string>
+    <string name="lz_version" formatted="false">版本</string>
+    <string name="lz_dispositivo" formatted="false">设备</string>
+    <string name="lz_repositorio" formatted="false">仓库</string>
+    <string name="lz_repositorio_sub" formatted="false">更新和源代码</string>
+    <string name="lz_abrir" formatted="false">打开</string>
+    <string name="lz_falta_juego" formatted="true">请将游戏文件（default.xex 和 GameData）复制到：\n\n%1$s\n\n然后重新打开应用。</string>
+    <string name="lz_vibracion_toque">触摸振动</string>
+    <string name="lz_vibracion_intensidad">振动强度</string>
 </resources>

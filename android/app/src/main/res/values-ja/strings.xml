@@ -12,6 +12,39 @@
         <item>ジェムのボタンでプレイ中の統計を確認できます。</item>
         <item>実績はプレイヤーごとに保存されます。名前は 設定 &gt; プレイヤー で変更できます。</item>
         <item>初めてのシーンは少し時間がかかることがあります。グラフィックを準備しています。</item>
-        <item>ムービーとロード画面は Skip ボタンでスキップできます。</item>
+        <item>ムービーとロード画面は画面下中央のボタンでスキップできます。</item>
     </string-array>
+    <string name="lz_jugar" formatted="false">プレイ</string>
+    <string name="lz_logros_n" formatted="true">実績 %1$d / %2$d</string>
+    <string name="lz_legal" formatted="false">非公式プロジェクトです。BattleBlock Theater は The Behemoth と Microsoft に帰属します。</string>
+    <string name="lz_guardado" formatted="false">変更はすぐに保存されます</string>
+    <string name="lz_sec_jugador" formatted="false">プレイヤー</string>
+    <string name="lz_sec_juego" formatted="false">ゲーム</string>
+    <string name="lz_sec_controles" formatted="false">操作</string>
+    <string name="lz_sec_acerca" formatted="false">情報</string>
+    <string name="lz_nombre" formatted="false">プレイヤー名</string>
+    <string name="lz_nombre_sub" formatted="false">ゲーム内と実績で使用されます</string>
+    <string name="lz_logros" formatted="false">実績</string>
+    <string name="lz_logros_sub" formatted="true">%2$d 個中 %1$d 個を解除</string>
+    <string name="lz_idioma" formatted="false">ゲームの言語</string>
+    <string name="lz_idioma_sub" formatted="false">自動では端末の言語に合わせます</string>
+    <string name="lz_idioma_auto" formatted="false">自動</string>
+    <string name="lz_idioma_auto_largo" formatted="false">自動（端末の言語）</string>
+    <string name="lz_saltar_aviso" formatted="false">Xbox LIVE の案内をスキップ</string>
+    <string name="lz_opacidad" formatted="false">不透明度</string>
+    <string name="lz_tamano" formatted="false">ボタンのサイズ</string>
+    <string name="lz_desvanecer" formatted="false">フェードまでの時間</string>
+    <string name="lz_desvanecer_sub" formatted="false">画面に触れていないとき</string>
+    <string name="lz_ocultar_mando" formatted="false">コントローラー接続時に隠す</string>
+    <string name="lz_posicion" formatted="false">ボタンの配置</string>
+    <string name="lz_proximamente" formatted="false">近日公開</string>
+    <string name="lz_editar" formatted="false">編集</string>
+    <string name="lz_version" formatted="false">バージョン</string>
+    <string name="lz_dispositivo" formatted="false">デバイス</string>
+    <string name="lz_repositorio" formatted="false">リポジトリ</string>
+    <string name="lz_repositorio_sub" formatted="false">更新とソースコード</string>
+    <string name="lz_abrir" formatted="false">開く</string>
+    <string name="lz_falta_juego" formatted="true">ゲームファイル（default.xex と GameData）を次の場所にコピーしてください：\n\n%1$s\n\nその後、アプリを開き直してください。</string>
+    <string name="lz_vibracion_toque">タッチ時の振動</string>
+    <string name="lz_vibracion_intensidad">振動の強さ</string>
 </resources>

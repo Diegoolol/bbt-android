@@ -22,7 +22,8 @@ public class TouchControlsView extends View {
 
     static native void nativeSetTouchState(int buttons, float lx, float ly, float rx, float ry);
     static native int nativeGetContext();
-    static native int nativeGetMenuButtons();   // botones que consulta la pantalla (formato XInput)
+    static native int nativeGetMenuButtons();
+    static native boolean nativeEnEditor();      // zona del editor de niveles   // botones que consulta la pantalla (formato XInput)
 
     // ---- Situación del juego (la detecta C++): qué controles mostrar ----
     static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8;
@@ -42,7 +43,7 @@ public class TouchControlsView extends View {
             if (c != candidate) { candidate = c; candidateSince = ahora; }
             long umbral = (c == CTX_PAUSE) ? 80                                   // entrar en la pausa
                         : (c != CTX_GAME) ? 150
-                        : ((gameContext == CTX_PAUSE || gameContext == CTX_EDITOR) ? 80 : 300);               // salir de la pausa
+                        : ((gameContext == CTX_PAUSE || gameContext == CTX_EDITOR || gameContext == CTX_CUTSCENE) ? 80 : 300);               // salir de la pausa
             if (ahora - candidateSince >= umbral) applyContext(c);
             if (gameContext == CTX_EDITOR) actualizarBotonesMenu();
             postDelayed(this, 50);
@@ -216,6 +217,7 @@ public class TouchControlsView extends View {
         pressed = 0;
         left.pointer = right.pointer = -1;
         left.rest();
+        vibrarNuevos(pressed);
         try { nativeSetTouchState(0, 0, 0, 0, 0); } catch (UnsatisfiedLinkError ignored) {}
         invalidate();
     }
@@ -257,6 +259,8 @@ public class TouchControlsView extends View {
         escala = bbtPrefs.getInt("controles_tamano", 100) / 100f;
         IDLE_MS = bbtPrefs.getInt("controles_desvanecer", 12) * 1000L;
         ocultarConMando = bbtPrefs.getBoolean("ocultar_con_mando", true);
+        vibrarAlTocar = bbtPrefs.getBoolean("vibracion_toque", true);
+        vibracionNivel = bbtPrefs.getInt("vibracion_toque_nivel", 100) / 100f;
         outline.setStyle(Paint.Style.STROKE);
         outline.setColor(EDGE);
         text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
@@ -276,7 +280,7 @@ public class TouchControlsView extends View {
 
     // Posición del botón de pausa según la pantalla: en la partida, arriba a la derecha (al alcance
     // del pulgar); en el título y en las cinemáticas, abajo en el centro.
-    private Drawable iconoPausa, iconoRayas;   // iconos del botón de pausa
+    private Drawable iconoPausa, iconoRayas, iconoSaltar;   // iconos del botón de pausa
 
     private void placeStart() {
         int w = getWidth(), h = getHeight();
@@ -287,8 +291,10 @@ public class TouchControlsView extends View {
             if (iconoRayas == null) {
                 iconoRayas = b.drawable;
                 iconoPausa = getContext().getDrawable(R.drawable.ic_btn_pause);
+                iconoSaltar = getContext().getDrawable(R.drawable.ic_btn_saltar);
             }
-            b.drawable = (gameContext == CTX_GAME && iconoPausa != null) ? iconoPausa : iconoRayas;
+            b.drawable = (gameContext == CTX_GAME && iconoPausa != null) ? iconoPausa
+                    : (gameContext == CTX_CUTSCENE && iconoSaltar != null) ? iconoSaltar : iconoRayas;
             if (gameContext == CTX_GAME) {
                 b.cx = w * 0.5f;
                 b.cy = h * 0.09f;
@@ -378,6 +384,7 @@ public class TouchControlsView extends View {
         if (lx > 0.5f) bits |= DPAD_RIGHT; else if (lx < -0.5f) bits |= DPAD_LEFT;
         if (ly > 0.5f) bits |= DPAD_UP; else if (ly < -0.5f) bits |= DPAD_DOWN;
         pressed = bits;
+        vibrarNuevos(pressed);
         try { nativeSetTouchState(bits, lx, ly, rx, ry); } catch (UnsatisfiedLinkError ignored) {}
         invalidate();
         return true;
@@ -511,7 +518,7 @@ public class TouchControlsView extends View {
         flatCircle(c, b.cx, b.cy, b.r, on, 1f);
         int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
         final boolean visible = (b.bit & visibleBits) != 0;
-        final boolean skip = visible && gameContext == CTX_CUTSCENE && b.bit == START;
+        final boolean skip = false;   // saltar ahora es un icono (ic_btn_saltar)
         final boolean textoLB = visible && b.bit == LB && gameContext != CTX_GAME;
         if (b.drawable != null && !skip && !textoLB) {
             int half = (int) (b.r * 0.58f);
@@ -530,6 +537,128 @@ public class TouchControlsView extends View {
                 c.drawText(etiqueta, b.cx, ty, textEdge);
             }
             c.drawText(etiqueta, b.cx, ty, text);
+        }
+    }
+
+    // ---- Vibración al tocar ----
+    // A: clic nítido. X: clic medio (ataca, desliza y empuja: se usa mucho). B, pausa y gema: toque suave.
+    // Solo en la partida; en el resto de pantallas, un clic simple.
+    // RT mantenido: continua suave. LT mantenido: continua algo más notoria. Y mantenido (explotar):
+    // crece 1 s, se mantiene hasta los 2 s, termina con un golpe algo más fuerte y se detiene. Un clic interrumpe un instante
+    // la vibración mantenida, que se reanuda justo después donde iba.
+    private android.os.Vibrator vibrador;
+    private boolean vibrarAlTocar = true;
+    private float vibracionNivel = 1f;
+    private int ultimosVibrados = 0;
+    private long yDesde = 0;         // cuándo se pulsó Y (0 = no está pulsada)
+    private int mantenido = 0;       // efecto mantenido en marcha: 0 ninguno, 1 RT, 2 LT, 3 explosión
+    private static final long EXPLOSION_MS = 1350, EXPLOSION_SUBIDA_MS = 750;
+
+    private android.os.Vibrator vibrador() {
+        if (vibrador == null) {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                android.os.VibratorManager vm = (android.os.VibratorManager)
+                        getContext().getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE);
+                vibrador = vm != null ? vm.getDefaultVibrator() : null;
+            } else {
+                vibrador = (android.os.Vibrator) getContext().getSystemService(android.content.Context.VIBRATOR_SERVICE);
+            }
+        }
+        return (vibrador != null && vibrador.hasVibrator()) ? vibrador : null;
+    }
+
+    private int amplitud(int base) {
+        return Math.max(1, Math.min(255, Math.round(base * vibracionNivel)));
+    }
+
+    private void vibrarNuevos(int bits) {
+        int nuevos = bits & ~ultimosVibrados;
+        int soltados = ultimosVibrados & ~bits;
+        ultimosVibrados = bits;
+        if (!vibrarAlTocar || (nuevos == 0 && soltados == 0)) return;
+        long ahora = android.os.SystemClock.uptimeMillis();
+        boolean enEditor = false;
+        try { enEditor = nativeEnEditor(); } catch (UnsatisfiedLinkError e) { }
+        if (gameContext != CTX_GAME || enEditor) {
+            // Fuera de la partida y la tienda, o en el editor de niveles: un clic simple.
+            yDesde = 0;
+            if (mantenido != 0) actualizarMantenido(0);
+            if (nuevos != 0)
+                efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.7f);
+            return;
+        }
+        if ((nuevos & Y) != 0) yDesde = ahora;
+        if ((soltados & Y) != 0) yDesde = 0;
+
+        boolean clic = false;
+        if ((nuevos & A) != 0) {
+            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 1f);
+        } else if ((nuevos & X) != 0) {
+            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.55f);
+        } else if ((nuevos & (B | START | LB)) != 0) {
+            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 1f);
+        }
+        if (clic) {
+            mantenido = 0;   // el clic ha sustituido la vibración mantenida: reanudarla después
+            postDelayed(() -> actualizarMantenido(ultimosVibrados), 60);
+        } else {
+            actualizarMantenido(bits);
+        }
+    }
+
+    /** Pone en marcha (o detiene) la vibración del botón mantenido de más prioridad: Y > LT > RT. */
+    private void actualizarMantenido(int bits) {
+        android.os.Vibrator v = vibrador();
+        if (v == null || !vibrarAlTocar) return;
+        long ahora = android.os.SystemClock.uptimeMillis();
+        int quiero = ((bits & Y) != 0 && yDesde != 0) ? 3 : (bits & LT) != 0 ? 2 : (bits & RT) != 0 ? 1 : 0;
+        if (quiero == 3 && ahora - yDesde >= EXPLOSION_MS + 200) quiero = 0;   // ya explotó
+        if (quiero == mantenido && quiero != 3) return;
+        if (quiero == 3 && mantenido == 3) return;
+        mantenido = quiero;
+        try {
+            if (quiero == 0) {
+                v.cancel();
+            } else if (quiero == 3) {
+                // Explosión: lo que quede de los 3 s, creciendo en pasos de 100 ms, y un golpe final.
+                long pasado = Math.max(0, ahora - yDesde);
+                int pasos = (int) Math.max(1, (EXPLOSION_MS - pasado) / 100);
+                long[] tiempos = new long[pasos + 1];
+                int[] amps = new int[pasos + 1];
+                for (int i = 0; i < pasos; i++) {
+                    float f = Math.min(1f, (pasado + i * 100f) / EXPLOSION_SUBIDA_MS);
+                    tiempos[i] = 100;
+                    amps[i] = amplitud((int) (20 + 100 * f));
+                }
+                tiempos[pasos] = 160;
+                amps[pasos] = amplitud(190);
+                v.vibrate(android.os.VibrationEffect.createWaveform(tiempos, amps, -1));
+            } else {
+                // Continua mientras se mantenga: RT suave, LT algo más notoria.
+                int a = amplitud(quiero == 2 ? 30 : 12);
+                v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {1000}, new int[] {a}, 0));
+            }
+        } catch (RuntimeException ignorada) {
+            // Sin vibración en este dispositivo.
+        }
+    }
+
+    /** Efecto corto; devuelve true si se ha reproducido. */
+    private boolean efecto(int primitiva, int predefinido, float fuerza) {
+        android.os.Vibrator v = vibrador();
+        if (v == null) return false;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30 && v.areAllPrimitivesSupported(primitiva)) {
+                v.vibrate(android.os.VibrationEffect.startComposition()
+                        .addPrimitive(primitiva, Math.max(0.05f, fuerza * vibracionNivel)).compose());
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+                v.vibrate(android.os.VibrationEffect.createPredefined(predefinido));
+            } else {
+                v.vibrate(android.os.VibrationEffect.createOneShot(15, amplitud((int) (255 * fuerza))));
+            }
+            return true;
+        } catch (RuntimeException ignorada) {
+            return false;
         }
     }
 }

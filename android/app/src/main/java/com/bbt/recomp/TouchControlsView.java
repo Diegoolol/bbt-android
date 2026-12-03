@@ -182,6 +182,7 @@ public class TouchControlsView extends View {
     // Ajustes del lanzador (se leen al crear la vista).
     private float opacidad = 1f, escala = 1f;
     private boolean ocultarConMando = true;
+    private boolean tactilMando = false;   // multijugador local: la pantalla es el jugador 1
     private static final long FADE_MS = 600, WAKE_MS = 120;
     private boolean padMode = false;      // hay un mando conectado
     private boolean hidden = false;       // con mando: invisibles e inactivos
@@ -223,7 +224,7 @@ public class TouchControlsView extends View {
     }
 
     public void setPadMode(boolean on) {
-        padMode = on;
+        padMode = !tactilMando && (on);
         removeCallbacks(fade);
         animate().cancel();
         waking = false;
@@ -258,7 +259,8 @@ public class TouchControlsView extends View {
         opacidad = bbtPrefs.getInt("controles_opacidad", 100) / 100f;
         escala = bbtPrefs.getInt("controles_tamano", 100) / 100f;
         IDLE_MS = bbtPrefs.getInt("controles_desvanecer", 12) * 1000L;
-        ocultarConMando = bbtPrefs.getBoolean("ocultar_con_mando", true);
+        tactilMando = bbtPrefs.getBoolean("mp_tactil_mando", false);
+        ocultarConMando = !tactilMando;   // sin "táctil + mandos", se ocultan al conectar un mando
         vibrarAlTocar = bbtPrefs.getBoolean("vibracion_toque", true);
         vibracionNivel = bbtPrefs.getInt("vibracion_toque_nivel", 100) / 100f;
         outline.setStyle(Paint.Style.STROKE);

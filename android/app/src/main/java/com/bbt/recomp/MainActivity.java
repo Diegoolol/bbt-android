@@ -512,7 +512,9 @@ public class MainActivity extends Activity {
                         deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
                 panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
-                panelAjustes.addView(fila(t(R.string.lz_ocultar_mando), null, interruptor("ocultar_con_mando", true)));
+                panelAjustes.addView(fila(t(R.string.lz_mp_tactil),
+                        t(prefs.getBoolean("mp_tactil_mando", false) ? R.string.lz_mp_tactil_sub : R.string.lz_mp_tactil_off),
+                        interruptor("mp_tactil_mando", false)));
                 panelAjustes.addView(fila(t(R.string.lz_vibracion_toque), null, interruptor("vibracion_toque", true)));
                 panelAjustes.addView(fila(t(R.string.lz_vibracion_intensidad), null,
                         deslizador("vibracion_toque_nivel", 100, 20, 100, v -> v + "%")));
@@ -565,7 +567,10 @@ public class MainActivity extends Activity {
         int[][] estados = {{android.R.attr.state_checked}, {}};
         sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
         sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x806CC88C, 0xFF3A3F47}));
-        sw.setOnCheckedChangeListener((b, activo) -> prefs.edit().putBoolean(clave, activo).apply());
+        sw.setOnCheckedChangeListener((b, activo) -> {
+            prefs.edit().putBoolean(clave, activo).apply();
+            panelAjustes.post(this::dibujarPanel);
+        });
         return sw;
     }
 

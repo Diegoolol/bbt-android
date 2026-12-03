@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">게임 파일(default.xex와 GameData)을 다음 위치에 복사하세요:\n\n%1$s\n\n그런 다음 앱을 다시 여세요.</string>
     <string name="lz_vibracion_toque">터치 시 진동</string>
     <string name="lz_vibracion_intensidad">진동 세기</string>
+    <string name="lz_mp_tactil">로컬 멀티플레이: 터치 + 컨트롤러</string>
+    <string name="lz_mp_tactil_sub">화면이 플레이어 1, 컨트롤러가 플레이어 2~4</string>
+    <string name="lz_mp_tactil_off">끄면: 컨트롤러가 플레이어 1~4가 되고, 연결하면 터치 조작이 숨겨집니다</string>
 </resources>

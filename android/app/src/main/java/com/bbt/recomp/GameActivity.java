@@ -64,6 +64,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             SharedPreferences bbtPrefs = getSharedPreferences("bbt", MODE_PRIVATE);
             Os.setenv("BBT_VIBRATION", bbtPrefs.getBoolean("vibracion", true) ? "1" : "0", true);
             Os.setenv("BBT_VIBRATION_LEVEL", String.valueOf(bbtPrefs.getInt("vibracion_nivel", 100)), true);
+            Os.setenv("BBT_MP_TACTIL_MANDO", bbtPrefs.getBoolean("mp_tactil_mando", false) ? "1" : "0", true);
             Os.setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", true);
             // Audio con OpenSL ES: con AAudio y auriculares Bluetooth, todo el audio y los vídeos
             // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.

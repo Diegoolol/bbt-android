@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">Скопируйте файлы игры (default.xex и GameData) в:\n\n%1$s\n\nЗатем снова откройте приложение.</string>
     <string name="lz_vibracion_toque">Вибрация при касании</string>
     <string name="lz_vibracion_intensidad">Сила вибрации</string>
+    <string name="lz_mp_tactil">Локальная игра: экран + геймпады</string>
+    <string name="lz_mp_tactil_sub">Экран — игрок 1, геймпады — игроки 2–4</string>
+    <string name="lz_mp_tactil_off">Выкл.: геймпады — игроки 1–4, а сенсорное управление скрывается при подключении</string>
 </resources>

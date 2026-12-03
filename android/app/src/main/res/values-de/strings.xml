@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">Kopiere die Spieldateien (default.xex und GameData) nach:\n\n%1$s\n\nÖffne dann die App erneut.</string>
     <string name="lz_vibracion_toque">Vibration bei Berührung</string>
     <string name="lz_vibracion_intensidad">Vibrationsstärke</string>
+    <string name="lz_mp_tactil">Lokaler Mehrspieler: Touch + Controller</string>
+    <string name="lz_mp_tactil_sub">Der Bildschirm ist Spieler 1, Controller sind Spieler 2 bis 4</string>
+    <string name="lz_mp_tactil_off">Aus: Controller sind Spieler 1 bis 4, und die Touch-Steuerung blendet sich aus, sobald einer verbunden ist</string>
 </resources>

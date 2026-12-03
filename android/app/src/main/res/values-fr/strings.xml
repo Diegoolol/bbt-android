@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">Copiez les fichiers du jeu (default.xex et GameData) dans :\n\n%1$s\n\nPuis rouvrez l\'appli.</string>
     <string name="lz_vibracion_toque">Vibration au toucher</string>
     <string name="lz_vibracion_intensidad">Intensité de la vibration</string>
+    <string name="lz_mp_tactil">Multijoueur local : tactile + manettes</string>
+    <string name="lz_mp_tactil_sub">L\'écran est le joueur 1 ; les manettes, les joueurs 2 à 4</string>
+    <string name="lz_mp_tactil_off">Désactivé : les manettes sont les joueurs 1 à 4, et les commandes tactiles se masquent quand l\'une est branchée</string>
 </resources>

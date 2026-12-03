@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">請將遊戲檔案（default.xex 和 GameData）複製到：\n\n%1$s\n\n然後重新開啟應用程式。</string>
     <string name="lz_vibracion_toque">觸控震動</string>
     <string name="lz_vibracion_intensidad">震動強度</string>
+    <string name="lz_mp_tactil">本機多人：觸控 + 控制器</string>
+    <string name="lz_mp_tactil_sub">螢幕為玩家 1，控制器為玩家 2 至 4</string>
+    <string name="lz_mp_tactil_off">關閉時：控制器為玩家 1 至 4，連接後觸控按鍵會隱藏</string>
 </resources>

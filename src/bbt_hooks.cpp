@@ -136,27 +136,40 @@ void AddTouch(VirtualPad& pad) {
 #endif
 }
 
-// ---- Fuente 3: mando real (USB o Bluetooth), vía SDL3 ----
-SDL_Gamepad* g_gamepad = nullptr;
+// ---- Fuente 3: mandos reales (USB o Bluetooth), vía SDL3. Hasta cuatro, en orden de conexión ----
+// Cada mando nuevo ocupa el primer hueco libre; si se desconecta uno, los demás conservan su hueco
+// (y su jugador).
+SDL_Gamepad* g_gamepads[4] = {nullptr, nullptr, nullptr, nullptr};
 uint32_t g_gamepad_retry = 0;
 
-void AddGamepad(VirtualPad& pad) {
+void ActualizarMandos() {
   static const bool sdl_ready = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
   if (!sdl_ready) return;
-  if (g_gamepad && !SDL_GamepadConnected(g_gamepad)) {
-    SDL_CloseGamepad(g_gamepad);
-    g_gamepad = nullptr;
-  }
-  if (!g_gamepad) {
-    if (g_gamepad_retry++ % 60 != 0) return;  // buscar un mando ~1 vez por segundo
-    int count = 0;
-    SDL_JoystickID* ids = SDL_GetGamepads(&count);
-    if (ids) {
-      if (count > 0) g_gamepad = SDL_OpenGamepad(ids[0]);
-      SDL_free(ids);
+  for (auto& g : g_gamepads)
+    if (g && !SDL_GamepadConnected(g)) {
+      SDL_CloseGamepad(g);
+      g = nullptr;
     }
-    if (!g_gamepad) return;
+  if (g_gamepad_retry++ % 60 != 0) return;  // buscar mandos nuevos de vez en cuando
+  int count = 0;
+  SDL_JoystickID* ids = SDL_GetGamepads(&count);
+  if (!ids) return;
+  for (int i = 0; i < count; ++i) {
+    bool abierto = false;
+    for (SDL_Gamepad* g : g_gamepads)
+      if (g && SDL_GetGamepadID(g) == ids[i]) abierto = true;
+    if (abierto) continue;
+    for (auto& g : g_gamepads)
+      if (!g) {
+        g = SDL_OpenGamepad(ids[i]);
+        if (g) REXLOG_INFO("BBT: mando conectado en el hueco {}", &g - g_gamepads);
+        break;
+      }
   }
+  SDL_free(ids);
+}
+
+void AddGamepad(VirtualPad& pad, SDL_Gamepad* gp) {
   struct Map { SDL_GamepadButton sdl; uint16_t xinput; };
   static constexpr Map kMap[] = {
     {SDL_GAMEPAD_BUTTON_SOUTH, kA}, {SDL_GAMEPAD_BUTTON_EAST, kB},
@@ -168,15 +181,15 @@ void AddGamepad(VirtualPad& pad) {
     {SDL_GAMEPAD_BUTTON_DPAD_LEFT, kDpadLeft}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, kDpadRight},
   };
   for (const Map& m : kMap)
-    if (SDL_GetGamepadButton(g_gamepad, m.sdl)) pad.buttons |= m.xinput;
+    if (SDL_GetGamepadButton(gp, m.sdl)) pad.buttons |= m.xinput;
   // En SDL el eje Y crece hacia abajo; en XInput, hacia arriba.
-  pad.lx += SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTX);
-  pad.ly -= SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTY);
-  pad.rx += SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
-  pad.ry -= SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+  pad.lx += SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX);
+  pad.ly -= SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY);
+  pad.rx += SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTX);
+  pad.ry -= SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTY);
   auto trigger = [](int v) { return uint8_t(std::clamp(v, 0, 32767) * 255 / 32767); };
-  pad.lt = std::max(pad.lt, trigger(SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)));
-  pad.rt = std::max(pad.rt, trigger(SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)));
+  pad.lt = std::max(pad.lt, trigger(SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)));
+  pad.rt = std::max(pad.rt, trigger(SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)));
 }
 
 // ---- Aviso de Xbox Live: lo marca el hook de sub_821F63F0 (más abajo) ----
@@ -190,16 +203,45 @@ std::atomic<uint32_t> g_ultimos_botones{0};   // botones del mando virtual
 std::atomic<int64_t> g_inicio_ms{0};    // cuándo apareció el aviso esta vez   // última vez que se dibujó la primera línea del aviso
 }
 
-VirtualPad Read() {
+// Mando de cada jugador (hasta 4):
+// - Normal: jugador N = mando del hueco N-1; el jugador 1 suma además el teclado y la pantalla táctil.
+// - Táctil + mandos (BBT_MP_TACTIL_MANDO=1): jugador 1 = teclado + pantalla táctil; jugadores 2 a 4 =
+//   mandos de los huecos 0 a 2.
+VirtualPad Read(uint32_t user, bool& conectado) {
+  static const bool tactil_mando = [] {
+    const char* v = std::getenv("BBT_MP_TACTIL_MANDO");
+    return v && *v == '1';
+  }();
+  ActualizarMandos();
   VirtualPad pad;
-  AddKeyboard(pad);
-  AddTouch(pad);
-  AddGamepad(pad);
-  // Aviso de Xbox Live en pantalla: aceptarlo pulsando y soltando A (2 lecturas sí, 2 no).
-  void BbtTituloPulsado();   // definida más abajo (namespace bbt_input)
-  if (pad.buttons) BbtTituloPulsado();
-  bbt_live::g_ultimos_botones.store(pad.buttons, std::memory_order_relaxed);
+  conectado = false;
+  if (user > 3) return pad;
+  SDL_Gamepad* gp = nullptr;
+  if (tactil_mando) {
+    if (user > 0) gp = g_gamepads[user - 1];
+  } else {
+    gp = g_gamepads[user];
+  }
+  if (user == 0) {
+    AddKeyboard(pad);
+    AddTouch(pad);
+    conectado = true;   // el jugador 1 siempre existe (pantalla táctil)
+  } else {
+    conectado = gp != nullptr;
+  }
+  if (gp) AddGamepad(pad, gp);
+  if (user == 0) {
+    // Aviso de Xbox Live en pantalla: aceptarlo pulsando y soltando A (2 lecturas sí, 2 no).
+    void BbtTituloPulsado();   // definida más abajo (namespace bbt_input)
+    if (pad.buttons) BbtTituloPulsado();
+    bbt_live::g_ultimos_botones.store(pad.buttons, std::memory_order_relaxed);
+  }
   return pad;
+}
+
+VirtualPad Read() {
+  bool conectado;
+  return Read(0, conectado);
 }
 
 inline int16_t Clamp16(int32_t v) { return static_cast<int16_t>(std::clamp(v, -32768, 32767)); }
@@ -213,29 +255,38 @@ extern "C" void __imp__XamInputGetState(PPCContext& ctx, uint8_t* base) {
   using namespace bbt_input;
   constexpr uint32_t kErrorSuccess = 0, kErrorDeviceNotConnected = 0x48F;
 
-  const uint32_t user = ctx.r3.u32;
+  uint32_t user = ctx.r3.u32 & 0xFF;
+  if (user == 0xFF) user = 0;   // "cualquier jugador": el 1
   const uint32_t state_addr = ctx.r5.u32;
-  if (user != 0 || state_addr == 0) {  // solo el jugador 1 tiene mando
+  bool conectado = false;
+  const VirtualPad pad = (user < 4 && state_addr) ? Read(user, conectado) : VirtualPad{};
+  if (!conectado) {
     ctx.r3.u64 = kErrorDeviceNotConnected;
     return;
   }
+  {   // registro: la primera vez que el juego ve a cada jugador
+    static bool visto[4] = {};
+    if (!visto[user]) {
+      visto[user] = true;
+      REXLOG_INFO("BBT: el juego lee el mando del jugador {}", user + 1);
+    }
+  }
 
-  static uint32_t packet = 0;
-  static VirtualPad last;
-  const VirtualPad pad = Read();
-  if (!(pad == last)) { last = pad; ++packet; }  // el juego detecta cambios por este contador
+  static uint32_t packet[4] = {};
+  static VirtualPad last[4];
+  if (!(pad == last[user])) { last[user] = pad; ++packet[user]; }  // el juego detecta cambios así
 
   // XINPUT_STATE en memoria de la 360 (big-endian):
   // +0 paquete | +4 botones | +6 LT | +7 RT | +8 LX | +10 LY | +12 RX | +14 RY
-  uint8_t* s = base + state_addr;
-  Store32(s + 0, packet);
-  Store16(s + 4, pad.buttons);
-  s[6] = pad.lt;
-  s[7] = pad.rt;
-  Store16(s + 8,  static_cast<uint16_t>(Clamp16(pad.lx)));
-  Store16(s + 10, static_cast<uint16_t>(Clamp16(pad.ly)));
-  Store16(s + 12, static_cast<uint16_t>(Clamp16(pad.rx)));
-  Store16(s + 14, static_cast<uint16_t>(Clamp16(pad.ry)));
+  uint8_t* st = base + state_addr;
+  Store32(st + 0, packet[user]);
+  Store16(st + 4, pad.buttons);
+  st[6] = pad.lt;
+  st[7] = pad.rt;
+  Store16(st + 8,  static_cast<uint16_t>(Clamp16(pad.lx)));
+  Store16(st + 10, static_cast<uint16_t>(Clamp16(pad.ly)));
+  Store16(st + 12, static_cast<uint16_t>(Clamp16(pad.rx)));
+  Store16(st + 14, static_cast<uint16_t>(Clamp16(pad.ry)));
 
   ctx.r3.u64 = kErrorSuccess;
 }

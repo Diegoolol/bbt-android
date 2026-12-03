@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">ゲームファイル（default.xex と GameData）を次の場所にコピーしてください：\n\n%1$s\n\nその後、アプリを開き直してください。</string>
     <string name="lz_vibracion_toque">タッチ時の振動</string>
     <string name="lz_vibracion_intensidad">振動の強さ</string>
+    <string name="lz_mp_tactil">ローカルマルチ：タッチ＋コントローラー</string>
+    <string name="lz_mp_tactil_sub">画面がプレイヤー1、コントローラーがプレイヤー2〜4</string>
+    <string name="lz_mp_tactil_off">オフ：コントローラーがプレイヤー1〜4になり、接続するとタッチ操作は隠れます</string>
 </resources>

@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">Skopiuj pliki gry (default.xex i GameData) do:\n\n%1$s\n\nNastępnie otwórz aplikację ponownie.</string>
     <string name="lz_vibracion_toque">Wibracje przy dotyku</string>
     <string name="lz_vibracion_intensidad">Siła wibracji</string>
+    <string name="lz_mp_tactil">Gra lokalna: dotyk + kontrolery</string>
+    <string name="lz_mp_tactil_sub">Ekran to gracz 1, kontrolery to gracze 2–4</string>
+    <string name="lz_mp_tactil_off">Wył.: kontrolery to gracze 1–4, a sterowanie dotykowe ukrywa się po podłączeniu</string>
 </resources>

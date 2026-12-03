@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">Copie os arquivos do jogo (default.xex e GameData) para:\n\n%1$s\n\nDepois abra o app novamente.</string>
     <string name="lz_vibracion_toque">Vibração ao tocar</string>
     <string name="lz_vibracion_intensidad">Intensidade da vibração</string>
+    <string name="lz_mp_tactil">Multijogador local: toque + controles</string>
+    <string name="lz_mp_tactil_sub">A tela é o jogador 1; os controles, os jogadores 2 a 4</string>
+    <string name="lz_mp_tactil_off">Desativado: os controles são os jogadores 1 a 4, e os botões de toque se ocultam ao conectar um</string>
 </resources>

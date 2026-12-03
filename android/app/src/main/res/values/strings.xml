@@ -47,4 +47,7 @@
     <string name="lz_falta_juego" formatted="true">Copy the game files (default.xex and GameData) to:\n\n%1$s\n\nThen open the app again.</string>
     <string name="lz_vibracion_toque">Vibration on touch</string>
     <string name="lz_vibracion_intensidad">Vibration strength</string>
+    <string name="lz_mp_tactil">Local multiplayer: touch + controllers</string>
+    <string name="lz_mp_tactil_sub">The screen is player 1; controllers are players 2 to 4</string>
+    <string name="lz_mp_tactil_off">Off: controllers are players 1 to 4, and the touch controls hide when one is connected</string>
 </resources>

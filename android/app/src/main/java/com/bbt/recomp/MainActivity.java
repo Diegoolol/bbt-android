@@ -388,17 +388,18 @@ public class MainActivity extends Activity {
         tarjeta.addView(ajustes, alp);
 
         FrameLayout.LayoutParams klp = new FrameLayout.LayoutParams((int) (ancho * 0.36f), WRAP,
-                Gravity.TOP | Gravity.START);
+                Gravity.BOTTOM | Gravity.START);
         klp.leftMargin = (int) (ancho * 0.04f);
-        klp.topMargin = (int) (alto * 0.30f);
+        klp.bottomMargin = (int) (alto * 0.07f);
         raiz.addView(tarjeta, klp);
 
         // Aviso legal.
         TextView legal = texto(t(R.string.lz_legal),
                 medium, 11, 0xFFB0B4BA);
-        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM | Gravity.START);
-        llp.leftMargin = (int) (ancho * 0.04f);
-        llp.bottomMargin = (int) (alto * 0.04f);
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams((int) (ancho * 0.40f), WRAP,
+                Gravity.BOTTOM | Gravity.START);
+        llp.leftMargin = (int) (ancho * 0.43f);   // a la derecha de la tarjeta (4% + 36% + 3%)
+        llp.bottomMargin = (int) (alto * 0.07f);
         raiz.addView(legal, llp);
 
         setContentView(raiz);

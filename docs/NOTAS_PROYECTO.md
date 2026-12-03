@@ -303,7 +303,9 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
 ### Pendiente
 1. Evitar el aviso de iniciar sesión del jugador 2.
 2. Editor de posiciones de los botones táctiles.
-3. Destello de la ventana de juego completo (tipo 11) tras el aviso de Xbox Live.
+3. (Descartado) Destello de la ventana de juego completo (tipo 11) tras omitir el aviso de Xbox Live:
+   pasar al tipo 13 deja la pantalla en negro, y no dibujar la ventana 11 produce un parpadeo peor.
+   Se deja como está (medio segundo de texto).
 4. Compatibilidad con Snapdragon (Adreno 615: pantalla negra; falta el registro).
 5. Rendimiento: límite de 30 fps, caída en las puertas de nivel, renderizador nativo de BBT-NX.
 6. Multijugador en línea.

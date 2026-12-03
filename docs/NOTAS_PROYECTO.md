@@ -218,3 +218,93 @@ Teclado en PC: flechas, Z/X/C/V, Enter, Retroceso, A/S, Q/W.
   Curved; parche en user_profile.cpp), idioma, saltar aviso de Xbox Live.
 - Noticias del menú: texto 931 sustituido por BBT_NEWS_TEXT (traducido, con la versión del APK).
 - Audio con OpenSL ES por defecto (AAudio iba lento con auriculares Bluetooth); env.txt para pruebas.
+
+## Hallazgos y cambios v0.97-v1.4
+
+### Situaciones del juego (nativeGetContext)
+0 partida (y tienda) · 1 menú · 2 pausa · 3 personalización · 4 cinemática y pantalla de carga (solo
+botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 8 menú principal (joystick y A).
+
+- **Ventanas emergentes** (sub_821F63F0, objeto en r29): el tipo está en +20. 0 = menú principal (pero
+  la pausa de "crear nivel" también es tipo 0), 2 = aviso de Xbox Live, 11 = juego completo,
+  12 = menú del editor de niveles, 13 = transición. Se guarda en g_popup_tipo.
+- **Menú principal (8)**: escenario del teatro + ventana tipo 0, sin paneles (g_panel) ni listas.
+  Al reconocerlo: g_desde_menu = true, g_tras_custom = false.
+- **Zona del editor** (g_editor): se activa con la ventana tipo 12 o con los paneles propios del editor
+  (lr de sub_821AADA8: 821F4978, 821F4AC4, 821F55C8, 821CE774, 821CE830, 821CEAB4, 821D4DE0). Solo se
+  borra al pasar por la personalización del personaje (camino obligado para jugar): el escenario del
+  teatro y la ventana tipo 0 también aparecen dentro del editor. Dentro de la zona, cualquier menú es 7.
+- **Partida**: escena dibujándose (g_mundo). En la zona del editor y justo después del menú principal,
+  además hacen falta acciones sostenidas (BbtAccionesSostenidas, 250 ms continuos).
+- **Pantalla de carga tras la personalización** (g_tras_custom): situación 4 hasta que haya acciones
+  sostenidas; se salta con Start.
+
+### Botones que consulta el juego
+- sub_821ACE38 y sub_821ACEA8: "¿está pulsado el botón N?" (N en r4; pulsado si r3 = 0 y el byte de r6
+  no es 0). Cada pantalla pregunta solo por los suyos. Se anota la última consulta de cada N
+  (bbt_botones::g_consulta); con --bbt_ui_diag, la medición de ui_now añade "BBT botones" y aprende la
+  correspondencia con los botones del mando.
+- Menús: 1 A, 2 B, 3 abajo, 4 arriba, 5 derecha, 6 izquierda, 7 LB, 71 X, 73 Y.
+- Acciones de juego (partida, hub, tienda y al probar un nivel): 13, 14, 17-19, 21-29, 31.
+- Construcción en el editor: 15, 16, 35-51. (Ojo: 15 y 16 caen dentro del rango 13-31 que usa
+  BbtConsultasDePartida; nativeEnEditor usa la lista exacta de acciones de juego.)
+- Botones automáticos (Java, actualizarBotonesMenu, solo en la situación 7): en menús (consultan B),
+  A y B siempre + los extras consultados desde el último cambio de pantalla; en transiciones (solo A),
+  se conservan 700 ms los que se veían; al entrar en la situación 7, los de la pantalla anterior 700 ms;
+  los primeros 400 ms, sin extras (al entrar, el juego consulta casi todos). Ventana de consulta en
+  C++: 450 ms. Cambio de pantalla: el más reciente entre "apareció un panel nuevo" (BbtNotaPanel,
+  reaparición tras 1,5 s) y "cambió la firma de paneles de forma estable" (250 ms; BbtFirmaPantalla).
+
+### Lanzador y ajustes (MainActivity)
+- Lanzador horizontal: fondo (assets/fondo/fondo.jpg, solo en el APK personal), tarjeta con jugador,
+  logros (contados en achievements/<nombre>/58410A30.toml), Jugar y Ajustes; dispositivo (Build.SOC_MODEL
+  con nombres comerciales) y versión. Acceso directo "Ajustes" en el icono (com.bbt.recomp.AJUSTES).
+- Ajustes por secciones, guardados al momento en SharedPreferences "bbt": nombre, idioma (0 = automático,
+  1-12 = códigos de la 360), saltar_aviso, controles_opacidad, controles_tamano, controles_desvanecer,
+  vibracion_toque, vibracion_toque_nivel, mp_tactil_mando.
+- Textos del lanzador en los 12 idiomas (recursos lz_*), en el idioma del juego: el elegido o, en
+  automático, el del teléfono (MainActivity.etiquetaIdioma). GameActivity usa el mismo idioma para el
+  mensaje de noticias y los consejos (createConfigurationContext).
+- Variables de entorno que GameActivity pasa al juego: BBT_USER_NAME (por defecto Curved),
+  BBT_NEWS_TEXT, BBT_VIBRATION, BBT_VIBRATION_LEVEL, BBT_MP_TACTIL_MANDO.
+
+### Noticias del menú (texto 931)
+- Mensaje = versión del port + un consejo al azar (R.array.consejos, 8 por idioma) + la noticia del
+  repositorio (noticias/<idioma>.txt, respaldo en.txt), descargada al abrir el lanzador (3 s máximo).
+  Sin red, solo versión + consejo. Separador " - " (la fuente del juego puede no tener otros símbolos).
+- El runtime admite hasta 400 caracteres. Para cambiar la noticia: tools/noticia.sh es "..." en "...".
+
+### Vibración
+- El juego NO usa vibración (no importa XamInputSetState); nuestro __imp__XamInputSetState queda sin uso.
+- Vibración al tocar (TouchControlsView, vibrarNuevos): A clic; X clic medio; B golpe (thud 0,6);
+  pausa y gema toque; RT continua 12/255; LT continua 30/255; Y mantenida = explosión (crece 0,75 s,
+  hasta 1,35 s, golpe final 190/255). Solo en la partida y la tienda, y al probar niveles en el editor
+  (nativeEnEditor: zona del editor sin acciones de juego); en el resto, un clic simple.
+
+### Multijugador local
+- __imp__XamInputGetState responde a los jugadores 0-3. Hasta 4 mandos (g_gamepads[4]) en orden de
+  conexión; cada uno conserva su hueco si otro se desconecta.
+- Normal: jugador N = mando N; el jugador 1 suma teclado y pantalla táctil, que se oculta con un mando
+  (reaparece al tocar). Táctil + mandos (mp_tactil_mando): pantalla = jugador 1, siempre visible; mandos
+  = jugadores 2-4.
+- El jugador 2 puede unirse sin perfil. El juego muestra un aviso de iniciar sesión: aceptarlo vuelve al
+  menú principal (cambio de perfil); "jugar sin iniciar sesión" funciona. Pendiente: evitar el aviso.
+  El runtime solo tiene el perfil del jugador 1 (XamUserGetSigninState/GetXUID/GetSigninInfo).
+
+### Otros
+- Teclado del sistema (XamShowKeyboardUI): diálogo nativo con el estilo de la app (parche en xam_ui.cpp,
+  bbt_teclado*.inc; showKeyboard/pollKeyboard en GameActivity).
+- Logros por jugador: achievements/<nombre>/58410A30.toml (parche en kernel_state.cpp). Logros del modo
+  en línea (21, 24, 29, 30) desbloqueados en silencio al superar el título.
+- Caché de shaders del APK: instalarCacheShaders (GameActivity, antes de super.onCreate) la copia si la
+  del teléfono no existe o es más pequeña. El juego usa 15 pipelines; la caché completa ocupa ~5 KB.
+- APK público: tools/build_publica.sh (aparta fondo y shader_cache, comprueba el APK y los devuelve).
+
+### Pendiente
+1. Evitar el aviso de iniciar sesión del jugador 2.
+2. Editor de posiciones de los botones táctiles.
+3. Destello de la ventana de juego completo (tipo 11) tras el aviso de Xbox Live.
+4. Compatibilidad con Snapdragon (Adreno 615: pantalla negra; falta el registro).
+5. Rendimiento: límite de 30 fps, caída en las puertas de nivel, renderizador nativo de BBT-NX.
+6. Multijugador en línea.
+

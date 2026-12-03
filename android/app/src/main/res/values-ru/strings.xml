@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Достижение разблокировано!</string>
     <string name="logros_titulo">Достижения</string>
     <string name="ajustes">Настройки</string>
-    <string name="noticias_defecto" formatted="true">Порт BBT для Android от Curved - v%1$s. Обновления смотрите в официальном репозитории.</string>
+    <string name="noticias_defecto" formatted="true">Порт BBT для Android от Curved - v%1$s. Обновления смотрите в репозитории.</string>
+    <string-array name="consejos">
+        <item>Удерживайте значок приложения, чтобы открыть настройки.</item>
+        <item>Прозрачность и размер кнопок меняются в Настройки &gt; Управление.</item>
+        <item>Проведите по правой половине экрана, чтобы двигать камеру.</item>
+        <item>Подключите геймпад, и сенсорное управление скроется само.</item>
+        <item>Кнопка с кристаллом показывает вашу статистику во время игры.</item>
+        <item>Достижения сохраняются для каждого игрока: имя меняется в Настройки &gt; Игрок.</item>
+        <item>В первый раз сцена может загружаться дольше: игра готовит графику.</item>
+        <item>Ролики и экраны загрузки можно пропустить кнопкой Skip.</item>
+    </string-array>
 </resources>

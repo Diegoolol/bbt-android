@@ -481,8 +481,10 @@ std::atomic<int64_t> g_tienda{0};
 std::atomic<bool> g_titulo_superado{false};
 std::atomic<int64_t> g_editor{0};           // paneles del editor de niveles (0 = fuera del editor)
 std::atomic<int64_t> g_popup{0};            // ventana emergente (sub_821F63F0)
+std::atomic<uint32_t> g_popup_tipo{0xFFFFFFFFu};   // su tipo (+20): 0 = menú principal, 12 = editor
 std::atomic<int64_t> g_panel{0};            // paneles de submenús
-std::atomic<bool> g_desde_menu{false};      // venimos del menú principal y aún no se ha jugado   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
+std::atomic<bool> g_desde_menu{false};
+std::atomic<bool> g_tras_custom{false};     // tras la personalización: pantalla de carga en camino      // venimos del menú principal y aún no se ha jugado   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
@@ -523,6 +525,7 @@ void DiagLoop() {
 // Línea de tiempo: cada cambio en las señales activas (P pausa, X pausa cerrándose, C personalización,
 // M menú/panel/diálogo, L lista, F escenario del teatro, W mundo).
 bool BbtConsultasDePartida(int64_t desde);   // definida más abajo
+bool BbtAccionesSostenidas(int64_t ahora, int64_t ms);   // definida más abajo
 void TimelineLoop() {
   std::string previo;
   for (;;) {
@@ -621,7 +624,22 @@ REX_HOOK_RAW(sub_821AE160) {
   if (lr == 0x82296048u && REXCVAR_GET(bbt_ui_diag)) BbtPausaDiag(base, ctx.r17.u32);
   if (lr >= 0x821F63F0u && lr < 0x821F75E8u) {
     bbt_ctx::g_menu.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    if (REXCVAR_GET(bbt_ui_diag)) {   // diagnóstico: tipo de la ventana emergente (r29 = objeto)
+      static uint32_t tipo_anterior = 0xFFFFFFFFu;
+      const uint32_t obj = ctx.r29.u32;
+      const uint32_t tipo = obj ? REX_LOAD_U32(obj + 20) : 0xFFFFFFFFu;
+      if (tipo != tipo_anterior) {
+        tipo_anterior = tipo;
+        REXLOG_INFO("BBT ventana: tipo {} (objeto {:08X})", tipo, obj);
+      }
+    }
     bbt_ctx::g_popup.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    if (ctx.r29.u32) {
+      const uint32_t tipo = REX_LOAD_U32(ctx.r29.u32 + 20);
+      bbt_ctx::g_popup_tipo.store(tipo, std::memory_order_relaxed);
+      // La ventana de tipo 12 es el menú del editor de niveles: activa la zona del editor.
+      if (tipo == 12) bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    }
   }
   else if (lr >= 0x82295E98u && lr < 0x822960C0u) {
     // Objeto del menú de pausa en r17. +24: 1 = abierto, 2 = cerrado. +40: 79 mientras está abierto;
@@ -677,8 +695,12 @@ REX_HOOK_RAW(sub_821AADA8) {
       lr == 0x821CE830u || lr == 0x821CEAB4u || lr == 0x821D4DE0u)
     bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
   BbtDiagNota(2, lr);
-  if (lr >= 0x821F1618u && lr < 0x821F1FE8u)
+  if (lr >= 0x821F1618u && lr < 0x821F1FE8u) {
     bbt_ctx::g_custom.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);   // tras la personalización ya se juega
+    bbt_ctx::g_tras_custom.store(true, std::memory_order_relaxed);
+    bbt_ctx::g_editor.store(0, std::memory_order_relaxed);   // se sale del editor al pasar por la personalización
+  }
   else {   // cualquier otro panel (ajustes y otros menús): nunca aparece jugando
     bbt_ctx::g_menu.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
     bbt_ctx::g_panel.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
@@ -708,8 +730,6 @@ REX_HOOK_RAW(sub_822F01D0) {
   }
   else if (lr == 0x82364608u) {   // escenario de los menús (título, menú principal, ajustes)
     bbt_ctx::g_frontend.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
-    bbt_ctx::g_editor.store(0, std::memory_order_relaxed);   // fuera del editor
-    bbt_ctx::g_desde_menu.store(true, std::memory_order_relaxed);
   }
   __imp__sub_822F01D0(ctx, base);
 }
@@ -732,12 +752,18 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   // Editor de niveles: sus menús, y 1,5 s tras cerrar cada panel (transiciones entre ellos).
   // (salvo que el juego ya consulte botones de acción: entonces ya se está jugando o editando)
   if (t - bbt_ctx::g_editor.load(std::memory_order_relaxed) < 1500 &&
-      !BbtConsultasDePartida(t - 300)) return 7;
+      !BbtAccionesSostenidas(t, 250)) return 7;
   // Menú principal: escenario del teatro + ventana emergente, sin paneles ni listas (submenús).
   if (t - bbt_ctx::g_frontend.load(std::memory_order_relaxed) < kVentana &&
       t - bbt_ctx::g_popup.load(std::memory_order_relaxed) < kVentana &&
+      bbt_ctx::g_popup_tipo.load(std::memory_order_relaxed) == 0 &&
       t - bbt_ctx::g_panel.load(std::memory_order_relaxed) >= kVentana &&
-      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) >= kVentana) return 8;
+      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) >= kVentana) {
+    // Menú principal (o una ventana idéntica, como la pausa de crear nivel): aún no se ha jugado.
+    bbt_ctx::g_desde_menu.store(true, std::memory_order_relaxed);
+    bbt_ctx::g_tras_custom.store(false, std::memory_order_relaxed);
+    return 8;
+  }
   // Dentro de la zona del editor, cualquier menú es "editor" (botones automáticos).
   const bool en_editor = bbt_ctx::g_editor.load(std::memory_order_relaxed) != 0;
   if (t - bbt_ctx::g_menu.load(std::memory_order_relaxed) < kVentana) return en_editor ? 7 : 1;
@@ -754,10 +780,15 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
     // En la zona del editor, o justo después del menú principal, la escena sola no basta: hace
     // falta que el juego consulte botones de acción. La primera vez que lo hace, se juega ya.
     const bool acciones = BbtConsultasDePartida(t - 300);
-    if (acciones) bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);
-    if (!acciones && (bbt_ctx::g_editor.load(std::memory_order_relaxed) != 0 ||
+    if (acciones) {
+      bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);
+      bbt_ctx::g_tras_custom.store(false, std::memory_order_relaxed);
+    }
+    if (!BbtAccionesSostenidas(t, 250) && (bbt_ctx::g_editor.load(std::memory_order_relaxed) != 0 ||
                       bbt_ctx::g_desde_menu.load(std::memory_order_relaxed)))
       return 7;
+    // Pantalla de carga tras la personalización (se salta con Start): solo el botón Skip.
+    if (!acciones && bbt_ctx::g_tras_custom.load(std::memory_order_relaxed)) return 4;
     return 0;
   }
   return 1;   // sin mundo: logos, ajustes, pantallas de carga... -> controles de menú
@@ -984,7 +1015,7 @@ void BbtNoticias(PPCContext& ctx, uint8_t* base) {
     if (!v || !*v) return;
     // UTF-8 -> UTF-16 (solo el plano básico, suficiente para cualquier idioma del juego).
     std::vector<uint16_t> u16;
-    for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 200;) {
+    for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 400;) {
       uint32_t cp;
       if (*c < 0x80) { cp = *c++; }
       else if ((*c & 0xE0) == 0xC0 && c[1]) { cp = ((c[0] & 0x1F) << 6) | (c[1] & 0x3F); c += 2; }
@@ -1078,14 +1109,24 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetMenuButtons(JNIEnv*, jclass) {
   // paneles), y como mínimo en los últimos 450 ms. Así se mantienen los que una pantalla consulta solo
   // al entrar o de vez en cuando (LB en "cargar nivel"), y se olvidan al cambiar de pantalla.
   const int64_t ahora = bbt_ctx::AhoraMs();
-  static uint64_t firma_anterior = ~uint64_t(0);
-  static int64_t firma_desde = 0;
+  // Solo cuentan los cambios de firma estables (>= 250 ms): un panel que parpadea no es otra
+  // pantalla. El momento del cambio es cuando empezó la firma nueva.
+  static uint64_t firma_aceptada = ~uint64_t(0), firma_candidata = ~uint64_t(0);
+  static int64_t candidata_desde = 0, firma_desde = 0;
   const uint64_t firma = BbtFirmaPantalla(ahora - 300);
-  if (firma != firma_anterior) {
-    firma_anterior = firma;
-    firma_desde = ahora;
+  if (firma != firma_candidata) {
+    firma_candidata = firma;
+    candidata_desde = ahora;
   }
-  const int64_t desde = std::min(ahora - 450, firma_desde);
+  if (firma_candidata != firma_aceptada && ahora - candidata_desde >= 250) {
+    firma_aceptada = firma_candidata;
+    firma_desde = candidata_desde;
+  }
+  int64_t cambio = 0;
+  { extern int64_t BbtCambioPantalla(); cambio = BbtCambioPantalla(); }
+  // Cambio de pantalla: el más reciente entre "apareció un panel" (lo detecta el runtime) y "cambió
+  // la firma" (detecta también los paneles que desaparecen, al salir de un submenú).
+  const int64_t desde = std::min(ahora - 450, std::max(cambio, firma_desde) - 200);
   static const struct { uint32_t id, bits; } tabla[] = {
       {1, 0x1000}, {2, 0x2000}, {7, 0x0100}, {71, 0x4000}, {73, 0x8000}};
   jint r = 0;
@@ -1113,17 +1154,21 @@ struct Entrada {
   std::atomic<int64_t> t{0};
 };
 Entrada g_paneles[32];
+std::atomic<int64_t> g_cambio_pantalla{0};
 }  // namespace bbt_firma
 void BbtNotaPanel(uint32_t lr) {
   const int64_t ahora = bbt_ctx::AhoraMs();
   bbt_firma::Entrada* antigua = &bbt_firma::g_paneles[0];
   for (auto& e : bbt_firma::g_paneles) {
     if (e.lr.load(std::memory_order_relaxed) == lr) {
+      if (ahora - e.t.load(std::memory_order_relaxed) > 1500)   // reaparece tras 1,5 s: otra pantalla
+        bbt_firma::g_cambio_pantalla.store(ahora, std::memory_order_relaxed);
       e.t.store(ahora, std::memory_order_relaxed);
       return;
     }
     if (e.t.load(std::memory_order_relaxed) < antigua->t.load(std::memory_order_relaxed)) antigua = &e;
   }
+  bbt_firma::g_cambio_pantalla.store(ahora, std::memory_order_relaxed);   // panel nuevo: otra pantalla
   antigua->lr.store(lr, std::memory_order_relaxed);
   antigua->t.store(ahora, std::memory_order_relaxed);
 }
@@ -1134,4 +1179,98 @@ uint64_t BbtFirmaPantalla(int64_t desde) {
       firma += uint64_t(e.lr.load(std::memory_order_relaxed)) * 2654435761ull;
   return firma;
 }
+// ===== fin BBT =====
+
+// Momento del último cambio de pantalla detectado por los paneles (para los botones automáticos).
+int64_t BbtCambioPantalla() { return bbt_firma::g_cambio_pantalla.load(std::memory_order_relaxed); }
+
+// Acciones sostenidas: el juego consulta botones de acción de forma continuada desde hace al menos
+// `ms` milisegundos (en el editor, consultas sueltas durante una transición no son partida).
+bool BbtAccionesSostenidas(int64_t ahora, int64_t ms) {
+  static int64_t inicio = 0;
+  if (!BbtConsultasDePartida(ahora - 150)) {
+    inicio = 0;
+    return false;
+  }
+  if (inicio == 0) inicio = ahora;
+  return ahora - inicio >= ms;
+}
+
+// ===== BBT: vibración =====
+// El juego pide vibración con XamInputSetState (r3 = jugador, r5 = X_INPUT_VIBRATION: dos uint16
+// big-endian, motor izquierdo y derecho). Con mando conectado, vibra el mando; si no, el teléfono.
+// BBT_VIBRATION (0 = desactivada) y BBT_VIBRATION_LEVEL (0-100) vienen de los ajustes de la app.
+#if defined(__ANDROID__)
+namespace bbt_vibracion {
+void Aplicar(uint16_t izq, uint16_t der) {
+  static const bool activada = [] {
+    const char* v = std::getenv("BBT_VIBRATION");
+    return !v || std::string(v) != "0";
+  }();
+  static const int nivel = [] {
+    const char* v = std::getenv("BBT_VIBRATION_LEVEL");
+    return std::clamp(v ? std::atoi(v) : 100, 0, 100);
+  }();
+  if (!activada) return;
+  const uint32_t l = uint32_t(izq) * nivel / 100, r = uint32_t(der) * nivel / 100;
+
+  // Con mando conectado: su vibración, cada motor por separado.
+  int n = 0;
+  SDL_JoystickID* ids = SDL_GetGamepads(&n);
+  if (ids && n > 0) {
+    SDL_Gamepad* gp = SDL_GetGamepadFromID(ids[0]);
+    if (!gp) gp = SDL_OpenGamepad(ids[0]);
+    SDL_free(ids);
+    if (gp) SDL_RumbleGamepad(gp, Uint16(l), Uint16(r), (l || r) ? 1000 : 0);
+    return;
+  }
+  if (ids) SDL_free(ids);
+
+  // Sin mando: el motor del teléfono (amplitud 0-255), solo al cambiar de nivel o cada 800 ms.
+  const int amplitud = int(std::max(l, r) >> 8);
+  const int nivel_amp = amplitud == 0 ? 0 : std::max(1, (amplitud / 32) * 32);
+  static int ultimo = -1;
+  static int64_t enviado = 0;
+  const int64_t ahora = bbt_ctx::AhoraMs();
+  if (nivel_amp == ultimo && (nivel_amp == 0 || ahora - enviado < 800)) return;
+  ultimo = nivel_amp;
+  enviado = ahora;
+  JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  jobject actividad = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (!env || !actividad) return;
+  jclass clase = env->GetObjectClass(actividad);
+  jmethodID metodo = env->GetMethodID(clase, "vibrar", "(I)V");
+  if (metodo) env->CallVoidMethod(actividad, metodo, jint(nivel_amp));
+  if (env->ExceptionCheck()) env->ExceptionClear();
+  env->DeleteLocalRef(clase);
+  env->DeleteLocalRef(actividad);
+}
+}  // namespace bbt_vibracion
+
+// XamInputSetState(user_index = r3, unk = r4, X_INPUT_VIBRATION* = r5)
+extern "C" void __imp__XamInputSetState(PPCContext& ctx, uint8_t* base) {
+  const uint32_t usuario = ctx.r3.u32 & 0xFF;
+  const uint32_t ptr = ctx.r5.u32;
+  if (!ptr) {
+    ctx.r3.u64 = 0xA0;   // X_ERROR_BAD_ARGUMENTS
+    return;
+  }
+  if (usuario != 0 && usuario != 0xFF) {
+    ctx.r3.u64 = 1167;   // X_ERROR_DEVICE_NOT_CONNECTED (solo hay un jugador)
+    return;
+  }
+  const uint16_t izq = uint16_t((base[ptr] << 8) | base[ptr + 1]);
+  const uint16_t der = uint16_t((base[ptr + 2] << 8) | base[ptr + 3]);
+  {   // diagnóstico: la primera llamada y cada cambio de intensidad
+    static uint32_t anterior = 0xFFFFFFFFu;
+    const uint32_t actual = (uint32_t(izq) << 16) | der;
+    if (actual != anterior) {
+      anterior = actual;
+      REXLOG_INFO("BBT vibración: jugador {} izquierdo {} derecho {}", usuario, izq, der);
+    }
+  }
+  bbt_vibracion::Aplicar(izq, der);
+  ctx.r3.u64 = 0;   // X_ERROR_SUCCESS
+}
+#endif
 // ===== fin BBT =====

@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Succès déverrouillé !</string>
     <string name="logros_titulo">Succès</string>
     <string name="ajustes">Paramètres</string>
-    <string name="noticias_defecto" formatted="true">Portage de BBT pour Android par Curved - v%1$s. Consultez le dépôt officiel pour les mises à jour.</string>
+    <string name="noticias_defecto" formatted="true">Portage de BBT pour Android par Curved - v%1$s. Consultez le dépôt pour les mises à jour.</string>
+    <string-array name="consejos">
+        <item>Maintenez l\'icône de l\'appli pour ouvrir les paramètres.</item>
+        <item>Changez l\'opacité et la taille des boutons dans Paramètres &gt; Commandes.</item>
+        <item>Faites glisser sur la moitié droite de l\'écran pour déplacer la caméra.</item>
+        <item>Branchez une manette et les commandes tactiles se masqueront toutes seules.</item>
+        <item>Le bouton de la gemme affiche vos statistiques pendant la partie.</item>
+        <item>Les succès sont enregistrés par joueur : changez votre nom dans Paramètres &gt; Joueur.</item>
+        <item>La première fois, une scène peut mettre un peu de temps : le jeu prépare ses graphismes.</item>
+        <item>Les cinématiques et les écrans de chargement se passent avec le bouton Skip.</item>
+    </string-array>
 </resources>

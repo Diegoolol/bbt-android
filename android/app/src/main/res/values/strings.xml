@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Achievement unlocked!</string>
     <string name="logros_titulo">Achievements</string>
     <string name="ajustes">Settings</string>
-    <string name="noticias_defecto" formatted="true">BBT port for Android made by Curved - v%1$s. Check the official repository for updates.</string>
+    <string name="noticias_defecto" formatted="true">BBT port for Android made by Curved - v%1$s. Check the repository for updates.</string>
+    <string-array name="consejos">
+        <item>Hold the app icon to open the settings.</item>
+        <item>Change the opacity and size of the buttons in Settings &gt; Controls.</item>
+        <item>Drag on the right half of the screen to move the camera.</item>
+        <item>Connect a controller and the touch controls will hide automatically.</item>
+        <item>The gem button shows your stats during play.</item>
+        <item>Achievements are saved per player: change your name in Settings &gt; Player.</item>
+        <item>The first time a scene appears it may take a moment: the game prepares its graphics.</item>
+        <item>Cutscenes and loading screens can be skipped with the Skip button.</item>
+    </string-array>
 </resources>

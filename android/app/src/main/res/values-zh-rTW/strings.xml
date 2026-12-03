@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">成就已解鎖！</string>
     <string name="logros_titulo">成就</string>
     <string name="ajustes">設定</string>
-    <string name="noticias_defecto" formatted="true">BBT Android 移植版，由 Curved 製作 - v%1$s。請查看官方儲存庫以取得更新。</string>
+    <string name="noticias_defecto" formatted="true">BBT Android 移植版，由 Curved 製作 - v%1$s。請查看儲存庫以取得更新。</string>
+    <string-array name="consejos">
+        <item>長按應用程式圖示即可開啟設定。</item>
+        <item>在 設定 &gt; 控制 中可以變更按鈕的不透明度和大小。</item>
+        <item>在螢幕右半邊拖曳即可移動鏡頭。</item>
+        <item>連接控制器後，觸控按鍵會自動隱藏。</item>
+        <item>寶石按鈕可在遊戲中查看你的統計資料。</item>
+        <item>成就依玩家分別儲存：在 設定 &gt; 玩家 中可以變更名稱。</item>
+        <item>第一次出現的場景可能需要稍候：遊戲正在準備圖形。</item>
+        <item>過場動畫和載入畫面可以用 Skip 按鈕略過。</item>
+    </string-array>
 </resources>

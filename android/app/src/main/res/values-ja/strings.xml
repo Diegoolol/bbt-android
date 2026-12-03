@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">実績解除！</string>
     <string name="logros_titulo">実績</string>
     <string name="ajustes">設定</string>
-    <string name="noticias_defecto" formatted="true">Curved による BBT の Android 移植版 - v%1$s。最新情報は公式リポジトリをご確認ください。</string>
+    <string name="noticias_defecto" formatted="true">Curved による BBT の Android 移植版 - v%1$s。最新情報はリポジトリをご確認ください。</string>
+    <string-array name="consejos">
+        <item>アプリのアイコンを長押しすると設定を開けます。</item>
+        <item>ボタンの不透明度とサイズは 設定 &gt; 操作 で変更できます。</item>
+        <item>画面の右半分をドラッグするとカメラを動かせます。</item>
+        <item>コントローラーを接続するとタッチ操作は自動で隠れます。</item>
+        <item>ジェムのボタンでプレイ中の統計を確認できます。</item>
+        <item>実績はプレイヤーごとに保存されます。名前は 設定 &gt; プレイヤー で変更できます。</item>
+        <item>初めてのシーンは少し時間がかかることがあります。グラフィックを準備しています。</item>
+        <item>ムービーとロード画面は Skip ボタンでスキップできます。</item>
+    </string-array>
 </resources>

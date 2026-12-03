@@ -74,6 +74,9 @@ public class TouchControlsView extends View {
                 bits |= locales[i];
             }
         }
+        // Al entrar en el editor, el juego consulta casi todos los botones mientras prepara la pantalla:
+        // los primeros 400 ms, solo A y B (y lo que ya se veía), sin los extras.
+        if (ahora - editorDesde < 400) bits &= (A | B | editorBitsEntrada);
         if (transicion && ahora - editorDesde < 700) bits |= editorBitsEntrada;
         if (!transicion) bits |= A | B;   // en los menús, A y B siempre; los extras, según se consulten
         if (bits == 0) {
@@ -173,8 +176,11 @@ public class TouchControlsView extends View {
     private float stickR;
 
     // ---- Desvanecimiento y modos (mando / táctil) ----
-    private static final long IDLE_MS = 12000;
+    private long IDLE_MS = 12000;   // ajustable: controles_desvanecer
     private static final float IDLE_ALPHA = 0.34f;
+    // Ajustes del lanzador (se leen al crear la vista).
+    private float opacidad = 1f, escala = 1f;
+    private boolean ocultarConMando = true;
     private static final long FADE_MS = 600, WAKE_MS = 120;
     private boolean padMode = false;      // hay un mando conectado
     private boolean hidden = false;       // con mando: invisibles e inactivos
@@ -182,7 +188,7 @@ public class TouchControlsView extends View {
     private boolean touchActive = false;  // con mando: modo táctil elegido al tocar
     private final Runnable fade = this::onFade;
 
-    private float idleAlpha() { return (padMode && !touchActive) ? 0f : IDLE_ALPHA; }
+    private float idleAlpha() { return (padMode && !touchActive && ocultarConMando) ? 0f : IDLE_ALPHA * opacidad; }
 
     private void onFade() {
         if (left.pointer != -1 || right.pointer != -1 || pressed != 0) {
@@ -200,7 +206,7 @@ public class TouchControlsView extends View {
         removeCallbacks(fade);
         if (getAlpha() < 1f && !waking) {
             waking = true;
-            animate().alpha(1f).setDuration(WAKE_MS).withEndAction(() -> waking = false);
+            animate().alpha(opacidad).setDuration(WAKE_MS).withEndAction(() -> waking = false);
         }
         postDelayed(fade, IDLE_MS);
     }
@@ -221,7 +227,7 @@ public class TouchControlsView extends View {
         waking = false;
         if (on) {
             releaseAll();
-            setAlpha(0f);
+            if (ocultarConMando) setAlpha(0f);
             hidden = true;
             touchActive = false;
         } else {
@@ -240,11 +246,17 @@ public class TouchControlsView extends View {
         removeCallbacks(fade);
         releaseAll();
         hidden = true;
-        animate().alpha(0f).setDuration(200);
+        if (ocultarConMando) animate().alpha(0f).setDuration(200);
     }
 
     public TouchControlsView(Context c) {
         super(c);
+        android.content.SharedPreferences bbtPrefs =
+                getContext().getSharedPreferences("bbt", android.content.Context.MODE_PRIVATE);
+        opacidad = bbtPrefs.getInt("controles_opacidad", 100) / 100f;
+        escala = bbtPrefs.getInt("controles_tamano", 100) / 100f;
+        IDLE_MS = bbtPrefs.getInt("controles_desvanecer", 12) * 1000L;
+        ocultarConMando = bbtPrefs.getBoolean("ocultar_con_mando", true);
         outline.setStyle(Paint.Style.STROKE);
         outline.setColor(EDGE);
         text.setColor(CARDBOARD ? CB_TEXT : Color.WHITE);
@@ -290,11 +302,11 @@ public class TouchControlsView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         for (Btn b : btns) {
-            b.cx = w * b.ax + h * b.ox; b.cy = h * b.fy; b.r = h * b.fr;
+            b.cx = w * b.ax + h * b.ox; b.cy = h * b.fy; b.r = h * b.fr * escala;
             if (b.icon != 0 && b.drawable == null) b.drawable = getContext().getDrawable(b.icon).mutate();
         }
         placeStart();
-        stickR = h * 0.17f;
+        stickR = h * 0.17f * escala;
         outline.setStrokeWidth(h * (CARDBOARD ? 0.009f : 0.006f));
         left.homeX = h * 0.42f;
         left.homeY = h * 0.70f;

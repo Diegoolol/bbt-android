@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Erfolg freigeschaltet!</string>
     <string name="logros_titulo">Erfolge</string>
     <string name="ajustes">Einstellungen</string>
-    <string name="noticias_defecto" formatted="true">BBT-Port für Android von Curved - v%1$s. Updates findest du im offiziellen Repository.</string>
+    <string name="noticias_defecto" formatted="true">BBT-Port für Android von Curved - v%1$s. Updates findest du im Repository.</string>
+    <string-array name="consejos">
+        <item>Halte das App-Symbol gedrückt, um die Einstellungen zu öffnen.</item>
+        <item>Ändere Deckkraft und Größe der Tasten unter Einstellungen &gt; Steuerung.</item>
+        <item>Wische auf der rechten Bildschirmhälfte, um die Kamera zu bewegen.</item>
+        <item>Schließe einen Controller an, dann blendet sich die Touch-Steuerung aus.</item>
+        <item>Die Edelstein-Taste zeigt während des Spiels deine Statistiken.</item>
+        <item>Erfolge werden pro Spieler gespeichert: Ändere deinen Namen unter Einstellungen &gt; Spieler.</item>
+        <item>Beim ersten Mal kann eine Szene etwas dauern: Das Spiel bereitet seine Grafik vor.</item>
+        <item>Zwischensequenzen und Ladebildschirme überspringst du mit der Skip-Taste.</item>
+    </string-array>
 </resources>

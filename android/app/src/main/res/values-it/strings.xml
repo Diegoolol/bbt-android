@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Obiettivo sbloccato!</string>
     <string name="logros_titulo">Obiettivi</string>
     <string name="ajustes">Impostazioni</string>
-    <string name="noticias_defecto" formatted="true">Port di BBT per Android realizzato da Curved - v%1$s. Controlla il repository ufficiale per gli aggiornamenti.</string>
+    <string name="noticias_defecto" formatted="true">Port di BBT per Android realizzato da Curved - v%1$s. Controlla il repository per gli aggiornamenti.</string>
+    <string-array name="consejos">
+        <item>Tieni premuta l\'icona dell\'app per aprire le impostazioni.</item>
+        <item>Cambia opacità e dimensione dei pulsanti in Impostazioni &gt; Controlli.</item>
+        <item>Trascina sulla metà destra dello schermo per muovere la telecamera.</item>
+        <item>Collega un controller e i comandi touch si nasconderanno da soli.</item>
+        <item>Il pulsante della gemma mostra le tue statistiche durante la partita.</item>
+        <item>Gli obiettivi sono salvati per giocatore: cambia il tuo nome in Impostazioni &gt; Giocatore.</item>
+        <item>La prima volta una scena può richiedere un attimo: il gioco prepara la grafica.</item>
+        <item>Filmati e schermate di caricamento si saltano con il pulsante Skip.</item>
+    </string-array>
 </resources>

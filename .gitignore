@@ -34,3 +34,6 @@ keystore.properties
 respaldo*/
 *.xsh
 *.xpso
+
+# Imagen de fondo del lanzador (arte del juego: no se sube)
+android/app/src/main/assets/fondo/

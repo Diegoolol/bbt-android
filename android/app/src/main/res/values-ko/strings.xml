@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">도전 과제 달성!</string>
     <string name="logros_titulo">도전 과제</string>
     <string name="ajustes">설정</string>
-    <string name="noticias_defecto" formatted="true">Curved가 만든 BBT 안드로이드 포팅 - v%1$s. 업데이트는 공식 저장소를 확인하세요.</string>
+    <string name="noticias_defecto" formatted="true">Curved가 만든 BBT 안드로이드 포팅 - v%1$s. 업데이트는 저장소를 확인하세요.</string>
+    <string-array name="consejos">
+        <item>앱 아이콘을 길게 누르면 설정을 열 수 있습니다.</item>
+        <item>버튼의 불투명도와 크기는 설정 &gt; 조작에서 바꿀 수 있습니다.</item>
+        <item>화면 오른쪽 절반을 드래그하면 카메라를 움직일 수 있습니다.</item>
+        <item>컨트롤러를 연결하면 터치 조작이 자동으로 숨겨집니다.</item>
+        <item>보석 버튼을 누르면 플레이 중 통계를 볼 수 있습니다.</item>
+        <item>업적은 플레이어별로 저장됩니다. 이름은 설정 &gt; 플레이어에서 바꿀 수 있습니다.</item>
+        <item>처음 보는 장면은 조금 걸릴 수 있습니다. 그래픽을 준비하는 중입니다.</item>
+        <item>컷신과 로딩 화면은 Skip 버튼으로 건너뛸 수 있습니다.</item>
+    </string-array>
 </resources>

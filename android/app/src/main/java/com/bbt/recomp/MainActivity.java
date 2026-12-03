@@ -3,27 +3,37 @@ package com.bbt.recomp;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStream;
 
-/** Pantalla de inicio: comprueba el permiso y los archivos del juego, y ofrece Jugar y Ajustes. */
+/** Lanzador: comprueba el permiso y los archivos del juego, y ofrece Jugar y Ajustes. */
 public class MainActivity extends Activity {
     static final String PREFS = "bbt";
     // Acceso directo "Ajustes" (mantener pulsado el icono de la app).
@@ -31,6 +41,14 @@ public class MainActivity extends Activity {
     // Posición = código de idioma de la Xbox 360 (0 = automático, según el idioma del teléfono).
     static final String[] IDIOMAS = {"Automático (idioma del teléfono)", "English", "日本語", "Deutsch",
             "Français", "Español", "Italiano", "한국어", "繁體中文", "Português", "简体中文", "Polski", "Русский"};
+    static final int TOTAL_LOGROS = 30;
+    static final int VERDE = 0xFF6CC88C, OSCURO = 0xFF14161A, PANEL = 0xF01E2127, BORDE = 0xFF60666E;
+
+    // Noticia del repositorio (noticias/<idioma>.txt), descargada al abrir el lanzador. Solo vale
+    // la de esta sesión: sin red, el juego muestra solo el mensaje por defecto y un consejo.
+    static final String NOTICIAS_URL = "https://raw.githubusercontent.com/Diegoolol/bbt-android/main/noticias/";
+    static volatile String noticiaRed = null;
+    private static boolean descargaIniciada = false;
 
     private float d;
     private Typeface bold, medium;
@@ -40,8 +58,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        pantallaCompleta();
         if (!Environment.isExternalStorageManager()) {
             startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:" + getPackageName())));
@@ -60,7 +85,18 @@ public class MainActivity extends Activity {
         if (ACCION_AJUSTES.equals(getIntent().getAction())) {
             mostrarAjustes();
         } else {
-            iniciarJuego();
+            mostrarInicio();
+        }
+    }
+
+    private void pantallaCompleta() {
+        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+            getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
+            getWindow().getInsetsController().setSystemBarsBehavior(
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         }
     }
 
@@ -75,7 +111,7 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
         col.setPadding((int) (32 * d), (int) (24 * d), (int) (32 * d), (int) (24 * d));
-        col.setBackgroundColor(0xFF14161A);
+        col.setBackgroundColor(OSCURO);
         return col;
     }
 
@@ -85,29 +121,30 @@ public class MainActivity extends Activity {
         v.setTypeface(tf);
         v.setTextSize(sp);
         v.setTextColor(color);
-        v.setGravity(Gravity.CENTER);
         return v;
     }
 
-    private Button boton(String t, boolean principal, View.OnClickListener accion) {
-        Button b = new Button(this);
-        b.setText(t);
-        b.setAllCaps(false);
-        b.setTypeface(bold);
-        b.setTextSize(16);
-        GradientDrawable fondo = new GradientDrawable();
-        fondo.setCornerRadius(999 * d);
-        if (principal) {
-            fondo.setColor(0xFF6CC88C);
-            b.setTextColor(0xFF14161A);
-        } else {
-            fondo.setColor(0xFF1E2127);
-            fondo.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
-            b.setTextColor(0xFFF6F6F6);
-        }
-        b.setBackground(fondo);
+    private GradientDrawable fondoRedondeado(int color, float radioDp, int borde) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radioDp * d);
+        if (borde != 0) g.setStroke((int) Math.max(1, 1.5f * d), borde);
+        return g;
+    }
+
+    private TextView etiquetaPildora(String t) {
+        TextView v = texto(t, medium, 11, 0xFFC8CCD2);
+        v.setBackground(fondoRedondeado(0xEB1E2127, 999, BORDE));
+        v.setPadding((int) (10 * d), (int) (4 * d), (int) (10 * d), (int) (4 * d));
+        return v;
+    }
+
+    private TextView botonSimple(String t, boolean principal, View.OnClickListener accion) {
+        TextView b = texto(t, bold, 16, principal ? OSCURO : 0xFFF6F6F6);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(fondoRedondeado(principal ? VERDE : 0xFF1E2127, 999, principal ? 0 : BORDE));
         b.setOnClickListener(accion);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (240 * d), (int) (52 * d));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (240 * d), (int) (50 * d));
         lp.topMargin = (int) (12 * d);
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         b.setLayoutParams(lp);
@@ -116,7 +153,6 @@ public class MainActivity extends Activity {
 
     private TextView etiqueta(String t) {
         TextView v = texto(t, bold, 14, 0xFFB0B4BA);
-        v.setGravity(Gravity.START);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = (int) (18 * d);
@@ -124,98 +160,446 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    private GradientDrawable campo() {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF1E2127);
-        g.setCornerRadius(14 * d);
-        g.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
-        return g;
+    // ---- Datos para el lanzador ----
+    private String nombreJugador() {
+        String n = getSharedPreferences(PREFS, MODE_PRIVATE).getString("nombre", "");
+        return n.isEmpty() ? "Curved" : n;
     }
 
-    // ---- Inicio ----
-    private void mostrarInicio() {
-        LinearLayout col = pantalla();
-        col.addView(texto("BBT para Android", bold, 28, 0xFFF6F6F6));
-        col.addView(texto("port hecho por Curved", medium, 14, 0xFF6CC88C));
-        View espacio = new View(this);
-        col.addView(espacio, new LinearLayout.LayoutParams(1, (int) (20 * d)));
-        col.addView(boton("Jugar", true, v -> {
-            startActivity(new Intent(this, GameActivity.class));
-            finish();
-        }));
-        col.addView(boton("Ajustes", false, v -> mostrarAjustes()));
-        setContentView(col);
+    /** Logros desbloqueados del jugador, contados en su archivo de logros. */
+    private int logrosDesbloqueados() {
+        File f = new File(getExternalFilesDir(null), "data/bbt/achievements/" + nombreJugador() + "/58410A30.toml");
+        int n = 0;
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
+            String linea;
+            while ((linea = r.readLine()) != null) if (linea.contains("filetime")) n++;
+        } catch (IOException e) {
+            return 0;
+        }
+        return Math.min(n, TOTAL_LOGROS);
     }
 
-    // ---- Ajustes ----
-    private void mostrarAjustes() {
-        final SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
-        LinearLayout col = pantalla();
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(texto("Ajustes", bold, 24, 0xFFF6F6F6));
+    /** "Fabricante Modelo · Procesador", con nombre comercial para los procesadores más comunes. */
+    private String dispositivo() {
+        String fab = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
+        String modelo = Build.MODEL == null ? "" : Build.MODEL;
+        String nombre = modelo.toLowerCase().startsWith(fab.toLowerCase()) ? modelo
+                : (fab.isEmpty() ? "" : Character.toUpperCase(fab.charAt(0)) + fab.substring(1) + " ") + modelo;
+        String soc = Build.VERSION.SDK_INT >= 31 ? Build.SOC_MODEL : "";
+        String comercial;
+        switch (soc == null ? "" : soc.toUpperCase()) {
+            case "GS101": comercial = "Tensor"; break;
+            case "GS201": comercial = "Tensor G2"; break;
+            case "GS301": case "ZUMA": comercial = "Tensor G3"; break;
+            case "ZUMAPRO": comercial = "Tensor G4"; break;
+            case "SM8450": comercial = "Snapdragon 8 Gen 1"; break;
+            case "SM8475": comercial = "Snapdragon 8+ Gen 1"; break;
+            case "SM8550": comercial = "Snapdragon 8 Gen 2"; break;
+            case "SM8650": comercial = "Snapdragon 8 Gen 3"; break;
+            case "SM8750": comercial = "Snapdragon 8 Elite"; break;
+            case "SM7325": comercial = "Snapdragon 778G"; break;
+            case "SM7450": comercial = "Snapdragon 7 Gen 1"; break;
+            case "SDM670": comercial = "Snapdragon 670"; break;
+            case "SM6150": comercial = "Snapdragon 675"; break;
+            default: comercial = soc == null ? "" : soc;
+        }
+        return comercial.isEmpty() ? nombre : nombre + " · " + comercial;
+    }
 
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        col.addView(form, new LinearLayout.LayoutParams((int) Math.min(420 * d,
-                getResources().getDisplayMetrics().widthPixels * 0.85f), ViewGroup.LayoutParams.WRAP_CONTENT));
+    private String version() {
+        try {
+            return "v" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
-        form.addView(etiqueta("Nombre del jugador"));
-        final EditText nombre = new EditText(this);
-        nombre.setText(p.getString("nombre", ""));
-        nombre.setHint("Curved");
-        nombre.setSingleLine(true);
-        nombre.setFilters(new InputFilter[] {new InputFilter.LengthFilter(15)});
-        nombre.setTypeface(medium);
-        nombre.setTextColor(0xFFF6F6F6);
-        nombre.setHintTextColor(0xFF6E727A);
-        nombre.setBackground(campo());
-        nombre.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (10 * d));
-        form.addView(nombre);
+    /** Fondo común del lanzador y los ajustes: imagen del APK personal (si existe) y capa oscura. */
+    private FrameLayout fondoLanzador() {
+        final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+        FrameLayout raiz = new FrameLayout(this);
+        raiz.setBackgroundColor(0xFF2A2F36);
+        ImageView fondo = new ImageView(this);
+        fondo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try (InputStream in = getAssets().open("fondo/fondo.jpg")) {
+            fondo.setImageBitmap(BitmapFactory.decodeStream(in));
+        } catch (IOException sinImagen) {
+            // Sin imagen: fondo liso.
+        }
+        raiz.addView(fondo, new FrameLayout.LayoutParams(MATCH, MATCH));
+        View capa = new View(this);
+        capa.setBackgroundColor(0x59000000);   // capa oscura suave (35%)
+        raiz.addView(capa, new FrameLayout.LayoutParams(MATCH, MATCH));
+        return raiz;
+    }
 
-        form.addView(etiqueta("Idioma del juego"));
-        final Spinner idioma = new Spinner(this);
-        ArrayAdapter<String> opciones = new ArrayAdapter<String>(this,
-                android.R.layout.simple_spinner_item, IDIOMAS) {
-            @Override
-            public View getView(int pos, View vista, ViewGroup padre) {
-                TextView t = (TextView) super.getView(pos, vista, padre);
-                t.setTextColor(0xFFF6F6F6);
-                t.setTypeface(medium);
-                return t;
+    /** Idioma del juego como etiqueta (el elegido en los ajustes o, si es automático, el del teléfono). */
+    static String etiquetaIdioma(android.content.Context ctx) {
+        final String[] etiquetas = {null, "en", "ja", "de", "fr", "es", "it", "ko", "zh-TW", "pt", "zh-CN", "pl", "ru"};
+        int idi = ctx.getSharedPreferences(PREFS, MODE_PRIVATE).getInt("idioma", 0);
+        if (idi > 0 && idi < etiquetas.length) return etiquetas[idi];
+        java.util.Locale l = java.util.Locale.getDefault();
+        if ("zh".equals(l.getLanguage())) {
+            String pais = l.getCountry();
+            return ("TW".equals(pais) || "HK".equals(pais) || "MO".equals(pais)) ? "zh-TW" : "zh-CN";
+        }
+        return l.getLanguage();
+    }
+
+    private void descargarNoticia() {
+        if (descargaIniciada) return;
+        descargaIniciada = true;
+        final String idioma = etiquetaIdioma(this);
+        new Thread(() -> {
+            String t = leerUrl(NOTICIAS_URL + idioma + ".txt");
+            if (t == null && !"en".equals(idioma)) t = leerUrl(NOTICIAS_URL + "en.txt");
+            if (t != null) {
+                t = t.replace('\n', ' ').replace('\r', ' ').trim();
+                if (t.length() > 140) t = t.substring(0, 140);
+                if (!t.isEmpty()) noticiaRed = t;
             }
-        };
-        opciones.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        idioma.setAdapter(opciones);
-        idioma.setSelection(Math.max(0, Math.min(IDIOMAS.length - 1, p.getInt("idioma", 0))));
-        idioma.setBackground(campo());
-        idioma.setPadding((int) (8 * d), (int) (6 * d), (int) (8 * d), (int) (6 * d));
-        form.addView(idioma);
+        }, "BBT noticias").start();
+    }
 
-        final Switch saltar = new Switch(this);
-        saltar.setText("Saltar el aviso de Xbox Live");
-        saltar.setTypeface(medium);
-        saltar.setTextColor(0xFFF6F6F6);
-        saltar.setChecked(p.getBoolean("saltar_aviso", true));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = (int) (18 * d);
-        form.addView(saltar, slp);
+    private static String leerUrl(String url) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(3000);
+            c.setReadTimeout(3000);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream in = c.getInputStream()) {
+                java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0 && b.size() < 8192) b.write(buf, 0, n);
+                return b.toString("UTF-8");
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
-        col.addView(boton("Guardar", true, v -> {
-            p.edit()
-                    .putString("nombre", nombre.getText().toString().trim())
-                    .putInt("idioma", idioma.getSelectedItemPosition())
-                    .putBoolean("saltar_aviso", saltar.isChecked())
-                    .apply();
-            Toast.makeText(this, "Ajustes guardados", Toast.LENGTH_SHORT).show();
-            iniciarJuego();
-        }));
-        col.addView(boton("Volver", false, v -> finish()));
+    // ---- Lanzador ----
+    private void mostrarInicio() {
+        descargarNoticia();
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        final int ancho = Math.max(dm.widthPixels, dm.heightPixels);
+        final int alto = Math.min(dm.widthPixels, dm.heightPixels);
+        final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT, MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
 
+        FrameLayout raiz = fondoLanzador();
+
+        // Título.
+        LinearLayout titulo = new LinearLayout(this);
+        titulo.setOrientation(LinearLayout.VERTICAL);
+        titulo.addView(texto("BattleBlock Theater", bold, 22, 0xFFF6F6F6));
+        titulo.addView(texto("Android port", bold, 13, VERDE));
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.START);
+        tlp.leftMargin = (int) (ancho * 0.04f);
+        tlp.topMargin = (int) (alto * 0.06f);
+        raiz.addView(titulo, tlp);
+
+        // Dispositivo y versión.
+        LinearLayout chips = new LinearLayout(this);
+        chips.addView(etiquetaPildora("●  " + dispositivo()));
+        TextView ver = etiquetaPildora(version());
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        vlp.leftMargin = (int) (8 * d);
+        chips.addView(ver, vlp);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.END);
+        clp.rightMargin = (int) (ancho * 0.04f);
+        clp.topMargin = (int) (alto * 0.06f);
+        raiz.addView(chips, clp);
+
+        // Tarjeta: jugador, Jugar y Ajustes.
+        LinearLayout tarjeta = new LinearLayout(this);
+        tarjeta.setOrientation(LinearLayout.VERTICAL);
+        tarjeta.setBackground(fondoRedondeado(PANEL, 20, BORDE));
+        int p = (int) (14 * d);
+        tarjeta.setPadding(p, p, p, p);
+
+        LinearLayout jugador = new LinearLayout(this);
+        jugador.setGravity(Gravity.CENTER_VERTICAL);
+        String nombre = nombreJugador();
+        TextView inicial = texto(nombre.substring(0, 1).toUpperCase(), bold, 14, VERDE);
+        inicial.setGravity(Gravity.CENTER);
+        inicial.setBackground(fondoRedondeado(0xFF1E2127, 999, VERDE));
+        jugador.addView(inicial, new LinearLayout.LayoutParams((int) (36 * d), (int) (36 * d)));
+        LinearLayout datos = new LinearLayout(this);
+        datos.setOrientation(LinearLayout.VERTICAL);
+        datos.addView(texto(nombre, bold, 15, 0xFFF6F6F6));
+        datos.addView(texto("Logros " + logrosDesbloqueados() + " / " + TOTAL_LOGROS, medium, 12, 0xFFB0B4BA));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        dlp.leftMargin = (int) (10 * d);
+        jugador.addView(datos, dlp);
+        tarjeta.addView(jugador);
+
+        LinearLayout jugar = new LinearLayout(this);
+        jugar.setGravity(Gravity.CENTER);
+        jugar.setBackground(fondoRedondeado(VERDE, 16, 0));
+        ImageView play = new ImageView(this);
+        play.setImageResource(R.drawable.ic_play_relleno);
+        jugar.addView(play, new LinearLayout.LayoutParams((int) (24 * d), (int) (24 * d)));
+        TextView tj = texto("Jugar", bold, 20, OSCURO);
+        LinearLayout.LayoutParams tjlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        tjlp.leftMargin = (int) (8 * d);
+        jugar.addView(tj, tjlp);
+        jugar.setFocusable(true);
+        jugar.setClickable(true);
+        jugar.setOnClickListener(v -> iniciarJuego());
+        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(MATCH, (int) (58 * d));
+        jlp.topMargin = (int) (12 * d);
+        tarjeta.addView(jugar, jlp);
+
+        LinearLayout ajustes = new LinearLayout(this);
+        ajustes.setGravity(Gravity.CENTER);
+        ajustes.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
+        ImageView engranaje = new ImageView(this);
+        engranaje.setImageResource(R.drawable.ic_ajustes);
+        ajustes.addView(engranaje, new LinearLayout.LayoutParams((int) (18 * d), (int) (18 * d)));
+        TextView ta = texto("Ajustes", bold, 14, 0xFFF6F6F6);
+        LinearLayout.LayoutParams talp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        talp.leftMargin = (int) (8 * d);
+        ajustes.addView(ta, talp);
+        ajustes.setFocusable(true);
+        ajustes.setClickable(true);
+        ajustes.setOnClickListener(v -> mostrarAjustes());
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(MATCH, (int) (40 * d));
+        alp.topMargin = (int) (10 * d);
+        tarjeta.addView(ajustes, alp);
+
+        FrameLayout.LayoutParams klp = new FrameLayout.LayoutParams((int) (ancho * 0.36f), WRAP,
+                Gravity.TOP | Gravity.START);
+        klp.leftMargin = (int) (ancho * 0.04f);
+        klp.topMargin = (int) (alto * 0.30f);
+        raiz.addView(tarjeta, klp);
+
+        // Aviso legal.
+        TextView legal = texto("Proyecto no oficial. BattleBlock Theater es propiedad de The Behemoth y Microsoft.",
+                medium, 11, 0xFFB0B4BA);
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM | Gravity.START);
+        llp.leftMargin = (int) (ancho * 0.04f);
+        llp.bottomMargin = (int) (alto * 0.04f);
+        raiz.addView(legal, llp);
+
+        setContentView(raiz);
+        jugar.requestFocus();
+    }
+
+    // ---- Ajustes por secciones: se guardan al momento ----
+    static final String REPO = "https://github.com/Diegoolol/bbt-android";
+    private static final String[] SECCIONES = {"Jugador", "Juego", "Controles", "Acerca de"};
+    private int seccionActual = 0;
+    private LinearLayout listaSecciones, panelAjustes;
+    private SharedPreferences prefs;
+
+    private void mostrarAjustes() {
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        final int ancho = Math.max(dm.widthPixels, dm.heightPixels);
+        final int alto = Math.min(dm.widthPixels, dm.heightPixels);
+        final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+        FrameLayout raiz = fondoLanzador();
+
+        // Barra superior: volver, título y aviso.
+        LinearLayout barra = new LinearLayout(this);
+        barra.setGravity(Gravity.CENTER_VERTICAL);
+        TextView volver = texto("←", bold, 16, 0xFFF6F6F6);
+        volver.setGravity(Gravity.CENTER);
+        volver.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
+        volver.setFocusable(true);
+        volver.setOnClickListener(v -> mostrarInicio());
+        barra.addView(volver, new LinearLayout.LayoutParams((int) (34 * d), (int) (34 * d)));
+        TextView titulo = texto("Ajustes", bold, 20, 0xFFF6F6F6);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        tlp.leftMargin = (int) (12 * d);
+        barra.addView(titulo, tlp);
+        barra.addView(texto("Los cambios se guardan al momento", medium, 11, 0xFFB0B4BA));
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), WRAP, Gravity.TOP | Gravity.START);
+        blp.leftMargin = (int) (ancho * 0.03f);
+        blp.topMargin = (int) (alto * 0.05f);
+        raiz.addView(barra, blp);
+
+        // Secciones a la izquierda.
+        listaSecciones = new LinearLayout(this);
+        listaSecciones.setOrientation(LinearLayout.VERTICAL);
+        listaSecciones.setBackground(fondoRedondeado(PANEL, 18, BORDE));
+        int p8 = (int) (8 * d);
+        listaSecciones.setPadding(p8, p8, p8, p8);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams((int) (ancho * 0.26f), (int) (alto * 0.76f),
+                Gravity.TOP | Gravity.START);
+        slp.leftMargin = (int) (ancho * 0.03f);
+        slp.topMargin = (int) (alto * 0.19f);
+        raiz.addView(listaSecciones, slp);
+
+        // Opciones a la derecha.
+        panelAjustes = new LinearLayout(this);
+        panelAjustes.setOrientation(LinearLayout.VERTICAL);
+        panelAjustes.setPadding((int) (18 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(0xFF14161A);
-        scroll.addView(col);
-        setContentView(scroll);
+        scroll.setBackground(fondoRedondeado(PANEL, 18, BORDE));
+        scroll.addView(panelAjustes);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (ancho * 0.66f), (int) (alto * 0.76f),
+                Gravity.TOP | Gravity.START);
+        plp.leftMargin = (int) (ancho * 0.31f);
+        plp.topMargin = (int) (alto * 0.19f);
+        raiz.addView(scroll, plp);
+
+        dibujarSecciones();
+        dibujarPanel();
+        setContentView(raiz);
+    }
+
+    private void dibujarSecciones() {
+        listaSecciones.removeAllViews();
+        for (int i = 0; i < SECCIONES.length; i++) {
+            final int k = i;
+            final boolean actual = i == seccionActual;
+            TextView sec = texto(SECCIONES[i], actual ? bold : medium, 14, actual ? OSCURO : 0xFFB0B4BA);
+            sec.setGravity(Gravity.CENTER_VERTICAL);
+            sec.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
+            if (actual) sec.setBackground(fondoRedondeado(VERDE, 12, 0));
+            sec.setFocusable(true);
+            sec.setOnClickListener(v -> {
+                seccionActual = k;
+                dibujarSecciones();
+                dibujarPanel();
+            });
+            listaSecciones.addView(sec, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (42 * d)));
+        }
+    }
+
+    private void dibujarPanel() {
+        panelAjustes.removeAllViews();
+        panelAjustes.addView(texto(SECCIONES[seccionActual], bold, 13, VERDE));
+        switch (seccionActual) {
+            case 0:   // Jugador
+                panelAjustes.addView(fila("Nombre del jugador", "Se usa en el juego y en los logros",
+                        pildora(nombreJugador(), v -> editarNombre())));
+                panelAjustes.addView(fila("Logros", logrosDesbloqueados() + " de " + TOTAL_LOGROS + " desbloqueados", null));
+                break;
+            case 1: {   // Juego
+                int idi = Math.max(0, Math.min(IDIOMAS.length - 1, prefs.getInt("idioma", 0)));
+                panelAjustes.addView(fila("Idioma del juego", "Automático sigue el del teléfono",
+                        pildora(idi == 0 ? "Automático" : IDIOMAS[idi], v -> elegirIdioma())));
+                panelAjustes.addView(fila("Saltar el aviso de Xbox Live", null, interruptor("saltar_aviso", true)));
+                break;
+            }
+            case 2:   // Controles
+                panelAjustes.addView(fila("Opacidad", null, deslizador("controles_opacidad", 100, 30, 100, v -> v + "%")));
+                panelAjustes.addView(fila("Tamaño de los botones", null,
+                        deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
+                panelAjustes.addView(fila("Desvanecer tras", "Sin tocar la pantalla",
+                        deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
+                panelAjustes.addView(fila("Ocultar al conectar un mando", null, interruptor("ocultar_con_mando", true)));
+                panelAjustes.addView(fila("Posición de los botones", "Próximamente", pildora("Editar",
+                        v -> Toast.makeText(this, "Próximamente", Toast.LENGTH_SHORT).show())));
+                break;
+            default:   // Acerca de
+                panelAjustes.addView(fila("Versión", null, pildora(version(), null)));
+                panelAjustes.addView(fila("Dispositivo", null, pildora(dispositivo(), null)));
+                panelAjustes.addView(fila("Repositorio", "Actualizaciones y código", pildora("Abrir",
+                        v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO))))));
+                break;
+        }
+    }
+
+    // ---- Piezas de los ajustes ----
+    private View fila(String titulo, String sub, View control) {
+        LinearLayout cont = new LinearLayout(this);
+        cont.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout f = new LinearLayout(this);
+        f.setGravity(Gravity.CENTER_VERTICAL);
+        f.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
+        LinearLayout textos = new LinearLayout(this);
+        textos.setOrientation(LinearLayout.VERTICAL);
+        textos.addView(texto(titulo, medium, 14, 0xFFF6F6F6));
+        if (sub != null) textos.addView(texto(sub, medium, 11, 0xFF8A9098));
+        f.addView(textos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (control != null) f.addView(control);
+        cont.addView(f);
+        View linea = new View(this);
+        linea.setBackgroundColor(0xFF2C3038);
+        cont.addView(linea, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) d)));
+        return cont;
+    }
+
+    private TextView pildora(String t, View.OnClickListener accion) {
+        TextView v = texto(t, bold, 13, 0xFFF6F6F6);
+        v.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
+        v.setPadding((int) (14 * d), (int) (7 * d), (int) (14 * d), (int) (7 * d));
+        if (accion != null) {
+            v.setFocusable(true);
+            v.setOnClickListener(accion);
+        }
+        return v;
+    }
+
+    private Switch interruptor(final String clave, boolean porDefecto) {
+        Switch sw = new Switch(this);
+        sw.setChecked(prefs.getBoolean(clave, porDefecto));
+        int[][] estados = {{android.R.attr.state_checked}, {}};
+        sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
+        sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x806CC88C, 0xFF3A3F47}));
+        sw.setOnCheckedChangeListener((b, activo) -> prefs.edit().putBoolean(clave, activo).apply());
+        return sw;
+    }
+
+    private View deslizador(final String clave, int porDefecto, final int min, int max,
+                            final java.util.function.IntFunction<String> formato) {
+        LinearLayout c = new LinearLayout(this);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.SeekBar barra = new android.widget.SeekBar(this);
+        barra.setMax(max - min);
+        int valor = Math.max(min, Math.min(max, prefs.getInt(clave, porDefecto)));
+        barra.setProgress(valor - min);
+        barra.setProgressTintList(android.content.res.ColorStateList.valueOf(VERDE));
+        barra.setThumbTintList(android.content.res.ColorStateList.valueOf(VERDE));
+        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF3A3F47));
+        final TextView etiquetaValor = texto(formato.apply(valor), bold, 12, 0xFFF6F6F6);
+        etiquetaValor.setGravity(Gravity.END);
+        barra.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int prog, boolean usuario) {
+                etiquetaValor.setText(formato.apply(prog + min));
+                prefs.edit().putInt(clave, prog + min).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) {}
+        });
+        c.addView(barra, new LinearLayout.LayoutParams((int) (180 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
+        c.addView(etiquetaValor, new LinearLayout.LayoutParams((int) (44 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
+        return c;
+    }
+
+    private void editarNombre() {
+        final EditText campoNombre = new EditText(this);
+        campoNombre.setText(prefs.getString("nombre", ""));
+        campoNombre.setHint("Curved");
+        campoNombre.setSingleLine(true);
+        campoNombre.setFilters(new InputFilter[] {new InputFilter.LengthFilter(15)});
+        FrameLayout marco = new FrameLayout(this);
+        marco.setPadding((int) (24 * d), (int) (8 * d), (int) (24 * d), 0);
+        marco.addView(campoNombre);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Nombre del jugador")
+                .setView(marco)
+                .setPositiveButton(android.R.string.ok, (di, w) -> {
+                    prefs.edit().putString("nombre", campoNombre.getText().toString().trim()).apply();
+                    dibujarPanel();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void elegirIdioma() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Idioma del juego")
+                .setItems(IDIOMAS, (di, cual) -> {
+                    prefs.edit().putInt("idioma", cual).apply();
+                    dibujarPanel();
+                })
+                .show();
     }
 }

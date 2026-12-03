@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">¡Logro desbloqueado!</string>
     <string name="logros_titulo">Logros</string>
     <string name="ajustes">Ajustes</string>
-    <string name="noticias_defecto" formatted="true">BBT port para Android hecho por Curved - v%1$s. Revisa el repositorio oficial para actualizaciones.</string>
+    <string name="noticias_defecto" formatted="true">BBT port para Android hecho por Curved - v%1$s. Revisa el repositorio para actualizaciones.</string>
+    <string-array name="consejos">
+        <item>Mantén pulsado el icono de la app para abrir los ajustes.</item>
+        <item>Cambia la opacidad y el tamaño de los botones en Ajustes &gt; Controles.</item>
+        <item>Arrastra en la mitad derecha de la pantalla para mover la cámara.</item>
+        <item>Conecta un mando y los controles táctiles se ocultarán solos.</item>
+        <item>El botón de la gema muestra tus estadísticas durante la partida.</item>
+        <item>Tus logros se guardan por jugador: cambia tu nombre en Ajustes &gt; Jugador.</item>
+        <item>La primera vez que ves una escena puede tardar un poco: el juego prepara sus gráficos.</item>
+        <item>Las cinemáticas y las pantallas de carga se saltan con el botón Skip.</item>
+    </string-array>
 </resources>

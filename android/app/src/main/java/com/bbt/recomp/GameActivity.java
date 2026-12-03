@@ -1,5 +1,7 @@
 package com.bbt.recomp;
 
+import android.content.SharedPreferences;
+
 import android.content.pm.ActivityInfo;
 import android.hardware.input.InputManager;
 import android.os.Bundle;
@@ -44,7 +46,24 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 bbtVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             } catch (Exception ignorada) {
             }
-            Os.setenv("BBT_NEWS_TEXT", getString(R.string.noticias_defecto, bbtVersion), true);
+            {
+                // Mensaje de noticias: por defecto + un consejo al azar (+ la noticia del repositorio si
+                // se pudo descargar en esta sesión), en el idioma del juego.
+                android.content.res.Configuration bbtConf =
+                        new android.content.res.Configuration(getResources().getConfiguration());
+                bbtConf.setLocale(java.util.Locale.forLanguageTag(MainActivity.etiquetaIdioma(this)));
+                android.content.Context bbtCtx = createConfigurationContext(bbtConf);
+                StringBuilder bbtMensaje = new StringBuilder(bbtCtx.getString(R.string.noticias_defecto, bbtVersion));
+                String[] bbtConsejos = bbtCtx.getResources().getStringArray(R.array.consejos);
+                if (bbtConsejos.length > 0)
+                    bbtMensaje.append(" - ").append(bbtConsejos[new java.util.Random().nextInt(bbtConsejos.length)]);
+                String bbtRed = MainActivity.noticiaRed;
+                if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
+                Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
+            }
+            SharedPreferences bbtPrefs = getSharedPreferences("bbt", MODE_PRIVATE);
+            Os.setenv("BBT_VIBRATION", bbtPrefs.getBoolean("vibracion", true) ? "1" : "0", true);
+            Os.setenv("BBT_VIBRATION_LEVEL", String.valueOf(bbtPrefs.getInt("vibracion_nivel", 100)), true);
             Os.setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", true);
             // Audio con OpenSL ES: con AAudio y auriculares Bluetooth, todo el audio y los vídeos
             // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.
@@ -559,6 +578,29 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         String r = tecladoResultado;
         if (r != null) tecladoResultado = null;
         return r;
+    }
+
+    // ---- Vibración del juego sin mando: el motor del teléfono (amplitud 0-255; 0 = parar) ----
+    private android.os.Vibrator vibrador;
+
+    public void vibrar(int amplitud) {
+        if (vibrador == null) {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                android.os.VibratorManager vm =
+                        (android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+                vibrador = vm != null ? vm.getDefaultVibrator() : null;
+            } else {
+                vibrador = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            }
+        }
+        if (vibrador == null || !vibrador.hasVibrator()) return;
+        if (amplitud <= 0) {
+            vibrador.cancel();
+            return;
+        }
+        int a = vibrador.hasAmplitudeControl() ? Math.min(255, Math.max(1, amplitud))
+                : android.os.VibrationEffect.DEFAULT_AMPLITUDE;
+        vibrador.vibrate(android.os.VibrationEffect.createOneShot(1000, a));
     }
 
     private View buildAchievementCard(String label, String gamerscore) {

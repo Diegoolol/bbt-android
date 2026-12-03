@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Conquista desbloqueada!</string>
     <string name="logros_titulo">Conquistas</string>
     <string name="ajustes">Configurações</string>
-    <string name="noticias_defecto" formatted="true">Port de BBT para Android feito por Curved - v%1$s. Confira o repositório oficial para atualizações.</string>
+    <string name="noticias_defecto" formatted="true">Port de BBT para Android feito por Curved - v%1$s. Confira o repositório para atualizações.</string>
+    <string-array name="consejos">
+        <item>Mantenha o ícone do app pressionado para abrir as configurações.</item>
+        <item>Mude a opacidade e o tamanho dos botões em Configurações &gt; Controles.</item>
+        <item>Arraste na metade direita da tela para mover a câmera.</item>
+        <item>Conecte um controle e os controles de toque se ocultarão sozinhos.</item>
+        <item>O botão da gema mostra suas estatísticas durante a partida.</item>
+        <item>As conquistas são salvas por jogador: mude seu nome em Configurações &gt; Jogador.</item>
+        <item>Na primeira vez, uma cena pode demorar um pouco: o jogo prepara os gráficos.</item>
+        <item>Cenas e telas de carregamento podem ser puladas com o botão Skip.</item>
+    </string-array>
 </resources>

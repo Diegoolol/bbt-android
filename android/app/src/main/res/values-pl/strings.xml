@@ -3,5 +3,15 @@
     <string name="logro_desbloqueado">Osiągnięcie odblokowane!</string>
     <string name="logros_titulo">Osiągnięcia</string>
     <string name="ajustes">Ustawienia</string>
-    <string name="noticias_defecto" formatted="true">Port BBT na Androida autorstwa Curved - v%1$s. Sprawdź oficjalne repozytorium, aby pobrać aktualizacje.</string>
+    <string name="noticias_defecto" formatted="true">Port BBT na Androida autorstwa Curved - v%1$s. Sprawdź repozytorium, aby pobrać aktualizacje.</string>
+    <string-array name="consejos">
+        <item>Przytrzymaj ikonę aplikacji, aby otworzyć ustawienia.</item>
+        <item>Przezroczystość i rozmiar przycisków zmienisz w Ustawienia &gt; Sterowanie.</item>
+        <item>Przeciągnij po prawej połowie ekranu, aby poruszać kamerą.</item>
+        <item>Podłącz kontroler, a sterowanie dotykowe ukryje się samo.</item>
+        <item>Przycisk z klejnotem pokazuje twoje statystyki podczas gry.</item>
+        <item>Osiągnięcia zapisują się dla każdego gracza: zmień nazwę w Ustawienia &gt; Gracz.</item>
+        <item>Za pierwszym razem scena może chwilę się ładować: gra przygotowuje grafikę.</item>
+        <item>Przerywniki i ekrany ładowania pominiesz przyciskiem Skip.</item>
+    </string-array>
 </resources>

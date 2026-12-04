@@ -1401,8 +1401,35 @@ REX_HOOK_RAW(sub_822062F8) {
   __imp__sub_822062F8(ctx, base);
 }
 // Vibración por evento: según el sonido que reproduce el juego. Tipos: 1 morir, 2 golpe recibido,
-// 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel, 8 barras. La intensidad sigue al volumen del sonido
+// 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel, 8 barras, 9 impulso, 10 aleteo,
+// 11 punto de control, 12 roca, 13 teletransporte. La intensidad sigue al volumen del sonido
 // (lo lejano vibra menos). La vibración la hace GameActivity.vibrarEvento(tipo, intensidad).
+#if defined(__ANDROID__)
+// Vibración de un evento en un mando: {motor grave, motor agudo (0-65535), duración en ms}.
+void BbtRumbleEvento(SDL_Gamepad* gp, uint8_t tipo, float fuerza) {
+  struct Efecto { float grave, agudo; uint32_t ms; };
+  static const Efecto efectos[14] = {
+      {0, 0, 0},                // 0 (sin uso)
+      {0.80f, 0.55f, 130},      // 1 morir
+      {0.55f, 0.30f, 70},       // 2 golpe recibido
+      {0.75f, 0.20f, 220},      // 3 explosión
+      {0.12f, 0.06f, 30},       // 4 aterrizar
+      {0.00f, 0.40f, 60},       // 5 recoger
+      {0.95f, 0.65f, 190},      // 6 explotar con Y
+      {0.55f, 0.65f, 420},      // 7 terminar el nivel
+      {0.08f, 0.15f, 30},       // 8 barras
+      {0.60f, 0.35f, 180},      // 9 impulso
+      {0.00f, 0.18f, 25},       // 10 aleteo
+      {0.20f, 0.45f, 120},      // 11 punto de control
+      {0.85f, 0.10f, 110},      // 12 roca
+      {0.35f, 0.35f, 160},      // 13 teletransporte
+  };
+  if (tipo >= 14 || !gp) return;
+  const Efecto& e = efectos[tipo];
+  const auto motor = [&](float v) { return Uint16(std::clamp(v * fuerza, 0.0f, 1.0f) * 65535.0f); };
+  SDL_RumbleGamepad(gp, motor(e.grave), motor(e.agudo), e.ms);
+}
+#endif
 void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
 #if defined(__ANDROID__)
   static uint8_t tipos[400];
@@ -1431,6 +1458,17 @@ void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
       t = 7;   // terminar el nivel
     else if (empieza("sfx_monkeybars_squeaky"))
       t = 8;   // agarrarse y moverse por una barra
+    else if (empieza("pickup_jetpack_launch") || empieza("sfx_lavablock_launchesplayer") ||
+             empieza("wep_fan_launch") || empieza("block_catapult_activate"))
+      t = 9;    // impulso
+    else if (empieza("sfx_player_wingflap") || empieza("pickup_whirlybird_trigger"))
+      t = 10;   // aleteo
+    else if (empieza("sfx_checkpoint_flag"))
+      t = 11;   // punto de control
+    else if (empieza("sfx_player_boulder_drop"))
+      t = 12;   // roca
+    else if (empieza("sfx_teleporter_enter") || empieza("sfx_teleporter_exit"))
+      t = 13;   // teletransporte
     else if (empieza("sfx_gem_green_collected") || empieza("sfx_gem_yellow_collected") || empieza("sfx_getcoin") ||
              empieza("pickup_yarnball") || empieza("pickup_gem_last"))
       t = 5;
@@ -1442,15 +1480,32 @@ void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
   // El mismo evento puede sonar varias veces seguidas: como mucho una vibración de cada tipo cada 80 ms.
   static int64_t ultimo[16];
   const int64_t ahora = bbt_input::bbt_live::AhoraMs();
-  if (ahora - ultimo[tipo] < (tipo == 7 ? 2000 : tipo == 8 ? 120 : 80)) return;
+  if (ahora - ultimo[tipo] < (tipo == 7 ? 2000 : (tipo == 8 || tipo == 10) ? 120 : 80)) return;
   ultimo[tipo] = ahora;
   const float intensidad = (volumen > 0.0 && volumen <= 1.5) ? float(std::min(volumen, 1.0)) : 1.0f;
+  static const bool activada = [] { const char* v = std::getenv("BBT_VIB_TOQUE"); return !v || *v != '0'; }();
+  static const float nivel = [] {
+    const char* v = std::getenv("BBT_VIB_NIVEL");
+    return std::clamp(v ? std::atoi(v) : 100, 0, 100) / 100.0f;
+  }();
+  static const bool tactil_mando = [] { const char* v = std::getenv("BBT_MP_TACTIL_MANDO"); return v && *v == '1'; }();
+  if (!activada) return;
+  bool hay_mando = false;
+  for (SDL_Gamepad* gp : bbt_input::g_gamepads)
+    if (gp) hay_mando = true;
+  // Destino: 1 teléfono, 2 mandos, 3 los dos (modo táctil + mandos).
+  const int destino = hay_mando ? (tactil_mando ? 3 : 2) : 1;
+  // Mandos: también por SDL, que con algunos mandos por cable (p. ej. Stadia por USB) llega a su motor
+  // aunque Android no exponga su vibrador.
+  if (destino & 2)
+    for (SDL_Gamepad* gp : bbt_input::g_gamepads)
+      if (gp) BbtRumbleEvento(gp, tipo, intensidad * nivel);
   JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
   jobject actividad = static_cast<jobject>(SDL_GetAndroidActivity());
   if (!env || !actividad) return;
   jclass clase = env->GetObjectClass(actividad);
-  jmethodID metodo = env->GetMethodID(clase, "vibrarEvento", "(IF)V");
-  if (metodo) env->CallVoidMethod(actividad, metodo, jint(tipo), jfloat(intensidad));
+  jmethodID metodo = env->GetMethodID(clase, "vibrarEvento", "(IFI)V");
+  if (metodo) env->CallVoidMethod(actividad, metodo, jint(tipo), jfloat(intensidad), jint(destino));
   if (env->ExceptionCheck()) env->ExceptionClear();
   env->DeleteLocalRef(clase);
   env->DeleteLocalRef(actividad);

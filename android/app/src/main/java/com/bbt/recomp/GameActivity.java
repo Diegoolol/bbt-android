@@ -65,6 +65,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             Os.setenv("BBT_VIBRATION", bbtPrefs.getBoolean("vibracion", true) ? "1" : "0", true);
             Os.setenv("BBT_VIBRATION_LEVEL", String.valueOf(bbtPrefs.getInt("vibracion_nivel", 100)), true);
             Os.setenv("BBT_MP_TACTIL_MANDO", bbtPrefs.getBoolean("mp_tactil_mando", false) ? "1" : "0", true);
+            Os.setenv("BBT_VIB_TOQUE", bbtPrefs.getBoolean("vibracion_toque", true) ? "1" : "0", true);
+            Os.setenv("BBT_VIB_NIVEL", String.valueOf(bbtPrefs.getInt("vibracion_toque_nivel", 100)), true);
             Os.setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", true);
             // Audio con OpenSL ES: con AAudio y auriculares Bluetooth, todo el audio y los vídeos
             // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.
@@ -670,54 +672,68 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     }
 
     // ---- Vibración por evento del juego (detectado por su sonido): ver BbtVibrarSonido ----
-    // 1 morir, 2 golpe recibido, 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel, 8 barras.
-    public void vibrarEvento(int tipo, float volumen) {
+    // 1 morir, 2 golpe recibido, 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel,
+    // 8 barras, 9 impulso, 10 aleteo, 11 punto de control, 12 roca, 13 teletransporte.
+    // Destino: 1 teléfono, 2 mandos conectados, 3 los dos.
+    public void vibrarEvento(int tipo, float volumen, int destino) {
         android.content.SharedPreferences p = getSharedPreferences("bbt", MODE_PRIVATE);
         if (!p.getBoolean("vibracion_toque", true)) return;
         final float nivel = p.getInt("vibracion_toque_nivel", 100) / 100f * Math.max(0.3f, Math.min(1f, volumen));
-        android.os.Vibrator v;
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            android.os.VibratorManager vm = (android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
-            v = vm != null ? vm.getDefaultVibrator() : null;
-        } else {
-            v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+        android.os.VibrationEffect efecto;
+        switch (tipo) {
+            case 1:  efecto = onda(new long[] {90}, new int[] {220}, nivel); break;
+            case 2:  efecto = onda(new long[] {50}, new int[] {150}, nivel); break;
+            case 3:  efecto = onda(new long[] {60, 60, 80}, new int[] {170, 100, 40}, nivel); break;
+            case 4:  efecto = onda(new long[] {15}, new int[] {45}, nivel); break;
+            case 5:  efecto = onda(new long[] {18, 50, 18}, new int[] {80, 0, 80}, nivel); break;
+            case 6:  efecto = onda(new long[] {70, 60, 60}, new int[] {230, 140, 60}, nivel); break;
+            case 7:  efecto = onda(new long[] {40, 70, 40, 70, 40, 70, 140}, new int[] {90, 0, 130, 0, 170, 0, 210}, nivel); break;
+            case 8:  efecto = onda(new long[] {20}, new int[] {55}, nivel); break;
+            case 9:  efecto = onda(new long[] {30, 40, 70}, new int[] {80, 150, 200}, nivel); break;
+            case 10: efecto = onda(new long[] {15}, new int[] {50}, nivel); break;
+            case 11: efecto = onda(new long[] {25, 60, 25}, new int[] {100, 0, 140}, nivel); break;
+            case 12: efecto = onda(new long[] {80}, new int[] {200}, nivel); break;
+            case 13: efecto = onda(new long[] {35, 35, 35, 35}, new int[] {60, 130, 60, 130}, nivel); break;
+            default: return;
         }
-        if (v == null || !v.hasVibrator()) return;
         try {
-            switch (tipo) {
-                case 1:   // morir: golpe fuerte y seco
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {90}, new int[] {amp(220, nivel)}, -1));
-                    break;
-                case 6:   // explotar con Y: estallido fuerte que se apaga
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {70, 60, 60},
-                            new int[] {amp(230, nivel), amp(140, nivel), amp(60, nivel)}, -1));
-                    break;
-                case 2:   // golpe recibido: golpe medio
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {50}, new int[] {amp(150, nivel)}, -1));
-                    break;
-                case 3:   // explosión: retumbar que se apaga
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {60, 60, 80},
-                            new int[] {amp(170, nivel), amp(100, nivel), amp(40, nivel)}, -1));
-                    break;
-                case 4:   // aterrizar: toque muy suave
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {15}, new int[] {amp(45, nivel)}, -1));
-                    break;
-                case 8:   // barras: toque suave al agarrarse y al moverse por ellas
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {20}, new int[] {amp(55, nivel)}, -1));
-                    break;
-                case 7:   // terminar el nivel: tres pulsos que suben y uno final más largo
-                    v.vibrate(android.os.VibrationEffect.createWaveform(
-                            new long[] {40, 70, 40, 70, 40, 70, 140},
-                            new int[] {amp(90, nivel), 0, amp(130, nivel), 0, amp(170, nivel), 0, amp(210, nivel)}, -1));
-                    break;
-                case 5:   // recoger: doble toque ligero
-                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {18, 50, 18},
-                            new int[] {amp(80, nivel), 0, amp(80, nivel)}, -1));
-                    break;
+            if ((destino & 1) != 0) {
+                android.os.Vibrator v;
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    android.os.VibratorManager vm = (android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+                    v = vm != null ? vm.getDefaultVibrator() : null;
+                } else {
+                    v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                }
+                if (v != null && v.hasVibrator()) v.vibrate(efecto);
             }
+            if ((destino & 2) != 0) vibrarMandos(efecto);
         } catch (RuntimeException ignorada) {
             // Sin vibración en este dispositivo.
         }
+    }
+
+    /** Vibración en cada mando conectado, a través del sistema (su propio vibrador). */
+    private void vibrarMandos(android.os.VibrationEffect efecto) {
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d == null || (d.getSources() & android.view.InputDevice.SOURCE_GAMEPAD) != android.view.InputDevice.SOURCE_GAMEPAD)
+                continue;
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                android.os.VibratorManager vm = d.getVibratorManager();
+                if (vm.getVibratorIds().length > 0)
+                    vm.vibrate(android.os.CombinedVibration.createParallel(efecto));
+            } else {
+                android.os.Vibrator v = d.getVibrator();
+                if (v != null && v.hasVibrator()) v.vibrate(efecto);
+            }
+        }
+    }
+
+    private static android.os.VibrationEffect onda(long[] tiempos, int[] fuerzas, float nivel) {
+        int[] a = new int[fuerzas.length];
+        for (int i = 0; i < a.length; i++) a[i] = fuerzas[i] == 0 ? 0 : amp(fuerzas[i], nivel);
+        return android.os.VibrationEffect.createWaveform(tiempos, a, -1);
     }
 
     private static int amp(int base, float nivel) {

@@ -322,4 +322,7 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
 - Ghidra en PowerPC: las direcciones se construyen con lis + addi/subi/ori; si la mitad baja pasa de 0x7FFF, Ghidra
   muestra subi. Scripts en C:\Users\Diego\ghidra_scripts (BuscarTipo2, BuscarReferencia, BuscarReferenciaRango,
   VerTabla).
-
+- Vibración en el mando: GameActivity.vibrarMandos (vibrador de cada InputDevice de tipo mando) y, además,
+  SDL_RumbleGamepad (BbtRumbleEvento). El mando de Stadia no expone vibrador en Android (ni por Bluetooth
+  ni por USB), así que no vibra; con mandos que Android hace vibrar (PS4/PS5, Xbox recientes) debería funcionar.
+  Eventos 9-13: impulso, aleteo, punto de control, roca y teletransporte.

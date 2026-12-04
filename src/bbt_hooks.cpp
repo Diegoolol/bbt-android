@@ -1402,7 +1402,7 @@ REX_HOOK_RAW(sub_822062F8) {
 }
 // Vibración por evento: según el sonido que reproduce el juego. Tipos: 1 morir, 2 golpe recibido,
 // 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel, 8 barras, 9 impulso, 10 aleteo,
-// 11 punto de control, 12 roca, 13 teletransporte. La intensidad sigue al volumen del sonido
+// 11 punto de control, 12 roca, 13 teletransporte, 14 redoble de la explosión, 15 salto. La intensidad sigue al volumen del sonido
 // (lo lejano vibra menos). La vibración la hace GameActivity.vibrarEvento(tipo, intensidad).
 #if defined(__ANDROID__)
 // Vibración de un evento en un mando: {motor grave, motor agudo (0-65535), duración en ms}.
@@ -1447,6 +1447,10 @@ void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
       t = 2;
     else if (empieza("sfx_suicidepop"))
       t = 6;
+    else if (empieza("sfx_suicide_drums"))
+      t = 14;   // redoble: empieza la explosión con Y (no suena al entrar en una puerta)
+    else if (empieza("sfx_player_jump"))
+      t = 15;   // salto real
     else if (empieza("wep_grenade_explode") || empieza("BulletExplode") || empieza("wep_frog_explode") ||
              empieza("wep_forceball_explode") || empieza("wep_paperplane_explode") || empieza("sfx_frisbee_explode") ||
              empieza("npc_duck_explode") || empieza("block_horse_explosion") || empieza("sfx_block_regular_explode") ||
@@ -1480,7 +1484,7 @@ void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
   // El mismo evento puede sonar varias veces seguidas: como mucho una vibración de cada tipo cada 80 ms.
   static int64_t ultimo[16];
   const int64_t ahora = bbt_input::bbt_live::AhoraMs();
-  if (ahora - ultimo[tipo] < (tipo == 7 ? 2000 : (tipo == 8 || tipo == 10) ? 120 : 80)) return;
+  if (ahora - ultimo[tipo] < (tipo == 7 ? 2000 : tipo == 14 ? 500 : (tipo == 8 || tipo == 10) ? 120 : 80)) return;
   ultimo[tipo] = ahora;
   const float intensidad = (volumen > 0.0 && volumen <= 1.5) ? float(std::min(volumen, 1.0)) : 1.0f;
   static const bool activada = [] { const char* v = std::getenv("BBT_VIB_TOQUE"); return !v || *v != '0'; }();

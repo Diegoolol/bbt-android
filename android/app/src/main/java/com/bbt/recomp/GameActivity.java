@@ -706,7 +706,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
     // ---- Vibración por evento del juego (detectado por su sonido): ver BbtVibrarSonido ----
     // 1 morir, 2 golpe recibido, 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel,
-    // 8 barras, 9 impulso, 10 aleteo, 11 punto de control, 12 roca, 13 teletransporte.
+    // 8 barras, 9 impulso, 10 aleteo, 11 punto de control, 12 roca, 13 teletransporte,
+    // 14 redoble de la explosión con Y, 15 salto.
     // Destino: 1 teléfono, 2 mandos conectados, 3 los dos.
     public void vibrarEvento(int tipo, float volumen, int destino) {
         android.content.SharedPreferences p = getSharedPreferences("bbt", MODE_PRIVATE);
@@ -727,6 +728,20 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             case 11: efecto = onda(new long[] {25, 60, 25}, new int[] {100, 0, 140}, nivel); break;
             case 12: efecto = onda(new long[] {80}, new int[] {200}, nivel); break;
             case 13: efecto = onda(new long[] {35, 35, 35, 35}, new int[] {60, 130, 60, 130}, nivel); break;
+            case 14:  // redoble: empieza la explosión con Y
+                if ((destino & 1) != 0 && touch != null) touch.empezarExplosion();
+                if ((destino & 2) != 0) {
+                    try {
+                        vibrarMandos(onda(new long[] {300, 300, 300, 300}, new int[] {30, 55, 80, 105}, nivel));
+                    } catch (RuntimeException ignorada) {
+                    }
+                }
+                return;
+            case 15:  // salto real: un clic
+                efecto = android.os.Build.VERSION.SDK_INT >= 29
+                        ? android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK)
+                        : onda(new long[] {14}, new int[] {110}, nivel);
+                break;
             default: return;
         }
         try {

@@ -615,19 +615,16 @@ public class TouchControlsView extends View {
                 efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.7f);
             return;
         }
-        if ((nuevos & Y) != 0) yDesde = ahora;
         if ((soltados & Y) != 0) yDesde = 0;
 
         boolean clic = false;
-        if ((nuevos & A) != 0) {
-            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 1f);
-        } else if ((nuevos & X) != 0) {
+        if ((nuevos & X) != 0) {   // A no: el salto vibra por su sonido (vibrarEvento 15)
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.55f);
         } else if ((nuevos & B) != 0) {   // B: un golpe, más que A y X pero sin ser brusco
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_THUD, android.os.VibrationEffect.EFFECT_HEAVY_CLICK, 0.6f);
         } else if ((nuevos & RT) != 0) {   // RT: un clic al pulsar (se mantiene mucho para agarrarse)
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.65f);
-        } else if ((nuevos & (START | LB)) != 0) {
+        } else if ((nuevos & (START | LB | Y)) != 0) {   // Y: toque; la explosión la empieza el redoble
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 1f);
         }
         if (clic) {
@@ -767,5 +764,15 @@ public class TouchControlsView extends View {
         flecha.moveTo(cx - punta, cy); flecha.lineTo(cx - base, cy - mitad); flecha.lineTo(cx - base, cy + mitad); flecha.close();
         flecha.moveTo(cx + punta, cy); flecha.lineTo(cx + base, cy - mitad); flecha.lineTo(cx + base, cy + mitad); flecha.close();
         c.drawPath(flecha, fill);
+    }
+
+    /** El juego ha empezado la explosión con Y (suena el redoble): vibración creciente si la Y sigue pulsada. */
+    public void empezarExplosion() {
+        post(() -> {
+            if (!vibrarAlTocar || (ultimosVibrados & Y) == 0) return;
+            yDesde = android.os.SystemClock.uptimeMillis();
+            mantenido = 0;
+            actualizarMantenido(ultimosVibrados);
+        });
     }
 }

@@ -71,4 +71,9 @@
     <string name="lz_movimiento">移动</string>
     <string name="lz_joystick">摇杆</string>
     <string name="lz_cruceta">十字键</string>
+    <string name="lz_renderizador">渲染器</string>
+    <string name="lz_emulado">模拟</string>
+    <string name="lz_nativo">原生（实验性）</string>
+    <string name="lz_al_iniciar">在游戏启动时生效</string>
+    <string name="lz_cargando">加载中…</string>
 </resources>

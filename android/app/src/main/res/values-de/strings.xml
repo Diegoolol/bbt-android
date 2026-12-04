@@ -71,4 +71,9 @@
     <string name="lz_movimiento">Bewegung</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Steuerkreuz</string>
+    <string name="lz_renderizador">Renderer</string>
+    <string name="lz_emulado">Emuliert</string>
+    <string name="lz_nativo">Nativ (experimentell)</string>
+    <string name="lz_al_iniciar">Wird beim Spielstart angewendet</string>
+    <string name="lz_cargando">Wird geladen…</string>
 </resources>

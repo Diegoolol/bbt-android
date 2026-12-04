@@ -71,4 +71,9 @@
     <string name="lz_movimiento">Movimento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Direcional</string>
+    <string name="lz_renderizador">Renderizador</string>
+    <string name="lz_emulado">Emulado</string>
+    <string name="lz_nativo">Nativo (experimental)</string>
+    <string name="lz_al_iniciar">Aplicado ao iniciar o jogo</string>
+    <string name="lz_cargando">Carregando…</string>
 </resources>

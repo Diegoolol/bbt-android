@@ -326,3 +326,20 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   SDL_RumbleGamepad (BbtRumbleEvento). El mando de Stadia no expone vibrador en Android (ni por Bluetooth
   ni por USB), así que no vibra; con mandos que Android hace vibrar (PS4/PS5, Xbox recientes) debería funcionar.
   Eventos 9-13: impulso, aleteo, punto de control, roca y teletransporte.
+
+### Renderizador nativo (rama renderizador-nativo)
+- Adaptado de BattleBlockRecomp-NX (GPL-3.0) en src/native_nx: NativeGraphicsSystem sustituye la emulación de
+  la GPU (sin EDRAM). Se conecta en BbtApp::OnPreSetup si nx_renderer == "native" (por defecto "xenos").
+- Parches del runtime en patches/sdk-nativo (tools/sdk_nativo.sh aplicar|estado): funciones de Vulkan,
+  timestampPeriod, observador de vértices del intérprete, gpu_implicit_lod_sampling (desactivado). Todos añaden
+  cosas: la rama principal compila igual con ellos. ring_progress y g_host_presents, propios (src/native_nx/compat).
+- Quitado: shaders precompilados para la Switch (UseEmbeddedReplacement) y el camino rápido de texturas
+  (textures_plain/level0), que dependían del runtime de TheSimpsonsGameRecomp.
+- Android: texturas DXT descomprimidas en la CPU (kDXT1ToRGBA8...); texturas nuevas de menos de 2 MB subidas en
+  el momento (bbt_nx_stream_min_kb), si no parpadeaban; plugin rexgpu-xenos con símbolos visibles en esta rama.
+- Resultado en Pixel 8 Pro: 60 fps en las puertas de nivel (antes 31-44), ~5-7 ms de CPU por fotograma.
+- Ajustes > Pantalla > Renderizador (emulado o nativo, a 60 fps con nx_min_frame_vblanks=1). Su caché de
+  pipelines va en assets/shader_cache/driver del APK personal.
+- Lanzador: horizontal desde el manifiesto y giro instantáneo (ROTATION_ANIMATION_JUMPCUT); el retraso al abrir
+  desde una pantalla de inicio vertical es el giro del sistema. Pendiente: pantalla de carga que lo cubra.
+

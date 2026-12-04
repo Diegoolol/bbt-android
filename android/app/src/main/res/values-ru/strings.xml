@@ -71,4 +71,9 @@
     <string name="lz_movimiento">Движение</string>
     <string name="lz_joystick">Джойстик</string>
     <string name="lz_cruceta">Крестовина</string>
+    <string name="lz_renderizador">Рендерер</string>
+    <string name="lz_emulado">Эмуляция</string>
+    <string name="lz_nativo">Нативный (экспериментальный)</string>
+    <string name="lz_al_iniciar">Применяется при запуске игры</string>
+    <string name="lz_cargando">Загрузка…</string>
 </resources>

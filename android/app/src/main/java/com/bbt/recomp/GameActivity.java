@@ -92,6 +92,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         }
         instalarCacheShaders();
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
+        // BBT: giro de pantalla instantáneo (sin animación): durante la animación de rotación del
+        // sistema la pantalla no atiende toques, y al abrir desde una pantalla de inicio vertical se notaba.
+        android.view.WindowManager.LayoutParams bbtVentana = getWindow().getAttributes();
+        bbtVentana.rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT;
+        getWindow().setAttributes(bbtVentana);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         applyPowerSavings();
 
@@ -621,6 +626,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         if (archivos == null || archivos.length == 0) return;
         destino.mkdirs();
         for (String nombre : archivos) {
+            if (nombre.equals("driver")) continue;   // subcarpeta (caché del renderizador nativo)
             java.io.File f = new java.io.File(destino, nombre);
             long tamApk = -1;
             try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("shader_cache/" + nombre)) {
@@ -638,6 +644,33 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             } catch (java.io.IOException e) {
                 android.util.Log.w("BBT", "No se pudo instalar la caché " + nombre, e);
             }
+        }
+        // Caché de pipelines del renderizador nativo (su nombre incluye la GPU y el controlador: en otro
+        // teléfono no se usa). Misma regla: solo si en el teléfono no existe o es más pequeña.
+        try {
+            String[] driver = getAssets().list("shader_cache/driver");
+            java.io.File dDriver = new java.io.File(getExternalFilesDir(null), "data/bbt/cache/shaders/driver");
+            if (driver != null && driver.length > 0) {
+                dDriver.mkdirs();
+                for (String nombre : driver) {
+                    java.io.File f = new java.io.File(dDriver, nombre);
+                    long tamApk = -1;
+                    try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("shader_cache/driver/" + nombre)) {
+                        tamApk = afd.getLength();
+                    } catch (java.io.IOException comprimido) {
+                    }
+                    if (f.exists() && (tamApk < 0 || f.length() >= tamApk)) continue;
+                    try (java.io.InputStream in = getAssets().open("shader_cache/driver/" + nombre);
+                         java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        android.util.Log.i("BBT", "Caché del renderizador nativo instalada: " + nombre);
+                    }
+                }
+            }
+        } catch (java.io.IOException e) {
+            android.util.Log.w("BBT", "No se pudo instalar la caché del renderizador nativo", e);
         }
     }
 
@@ -858,6 +891,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     protected String[] getArguments() {
         ArrayList<String> args = new ArrayList<>();
         args.add("--game_data_root=" + MainActivity.gameDir(this).getAbsolutePath());
+        // Renderizador nativo (Ajustes > Pantalla), a 60 fps. args.txt se lee después y puede cambiarlo.
+        if (getSharedPreferences("bbt", MODE_PRIVATE).getInt("renderizador", 0) == 1) {
+            args.add("--nx_renderer=native");
+            args.add("--nx_min_frame_vblanks=1");
+        }
         args.add("--kernel.license_mask=1");
         args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
         args.add("--license_mask=1");   // nombre en el SDK de nfsmw-android

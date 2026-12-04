@@ -71,4 +71,9 @@
     <string name="lz_movimiento">移動</string>
     <string name="lz_joystick">ジョイスティック</string>
     <string name="lz_cruceta">十字キー</string>
+    <string name="lz_renderizador">レンダラー</string>
+    <string name="lz_emulado">エミュレート</string>
+    <string name="lz_nativo">ネイティブ（試験的）</string>
+    <string name="lz_al_iniciar">ゲーム起動時に適用されます</string>
+    <string name="lz_cargando">読み込み中…</string>
 </resources>

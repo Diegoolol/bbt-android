@@ -71,4 +71,9 @@
     <string name="lz_movimiento">이동</string>
     <string name="lz_joystick">조이스틱</string>
     <string name="lz_cruceta">방향 패드</string>
+    <string name="lz_renderizador">렌더러</string>
+    <string name="lz_emulado">에뮬레이션</string>
+    <string name="lz_nativo">네이티브(실험적)</string>
+    <string name="lz_al_iniciar">게임을 시작할 때 적용됩니다</string>
+    <string name="lz_cargando">불러오는 중…</string>
 </resources>

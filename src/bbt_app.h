@@ -1,6 +1,9 @@
 #pragma once
 #include <rex/rex_app.h>
 #include <rex/logging.h>
+#if BBT_NATIVE_RENDERER
+#include "native_nx/native_system.h"
+#endif
 
 class BbtApp : public rex::ReXApp {
  public:
@@ -11,7 +14,15 @@ class BbtApp : public rex::ReXApp {
   }
 
   void OnPreSetup(rex::RuntimeConfig& config) override {
-    // Primer APK: renderizador Xenos (emulación de la GPU). El nativo vendrá después.
+#if BBT_NATIVE_RENDERER
+    // Renderizador nativo experimental (de BattleBlockRecomp-NX), si está activado.
+    if (battleblock::native::Enabled()) {
+      REXLOG_INFO("BBT: renderizador nativo (experimental)");
+      config.graphics = battleblock::native::CreateGraphicsSystem();
+      return;
+    }
+#endif
+    // Renderizador Xenos (emulación de la GPU de la Xbox 360).
     config.gpu_plugin = "xenos";
   }
 

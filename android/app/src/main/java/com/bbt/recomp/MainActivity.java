@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
         alp.topMargin = (int) (10 * d);
         tarjeta.addView(ajustes, alp);
 
-        FrameLayout.LayoutParams klp = new FrameLayout.LayoutParams((int) (ancho * 0.36f), WRAP,
+        FrameLayout.LayoutParams klp = new FrameLayout.LayoutParams((int) (ancho * 0.26f), WRAP,
                 Gravity.BOTTOM | Gravity.START);
         klp.leftMargin = (int) (ancho * 0.04f);
         klp.bottomMargin = (int) (alto * 0.07f);
@@ -405,7 +405,7 @@ public class MainActivity extends Activity {
                 medium, 11, 0xFFB0B4BA);
         FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams((int) (ancho * 0.40f), WRAP,
                 Gravity.BOTTOM | Gravity.START);
-        llp.leftMargin = (int) (ancho * 0.43f);   // a la derecha de la tarjeta (4% + 36% + 3%)
+        llp.leftMargin = (int) (ancho * 0.33f);   // a la derecha de la tarjeta (4% + 26% + 3%)
         llp.bottomMargin = (int) (alto * 0.07f);
         raiz.addView(legal, llp);
 
@@ -520,6 +520,9 @@ public class MainActivity extends Activity {
                         deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
                 panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
+                panelAjustes.addView(fila(t(R.string.lz_movimiento), null,
+                        pildora(t(prefs.getInt("movimiento", 0) == 1 ? R.string.lz_cruceta : R.string.lz_joystick),
+                                v -> elegirMovimiento())));
                 panelAjustes.addView(fila(t(R.string.lz_joystick_fijo), t(R.string.lz_joystick_fijo_sub),
                         interruptor("joystick_fijo", false)));
                 panelAjustes.addView(fila(t(R.string.lz_camara), null,
@@ -773,5 +776,15 @@ public class MainActivity extends Activity {
             }
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("ruta_juego", ruta).apply();
         }
+    }
+
+    private void elegirMovimiento() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_movimiento))
+                .setItems(new String[] {t(R.string.lz_joystick), t(R.string.lz_cruceta)}, (di, cual) -> {
+                    prefs.edit().putInt("movimiento", cual).apply();
+                    dibujarPanel();
+                })
+                .show();
     }
 }

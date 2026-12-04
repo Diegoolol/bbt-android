@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">Backup importado</string>
     <string name="lz_confirmar_importar" formatted="false">O jogo salvo atual será substituído (antes será feita uma cópia). Continuar?</string>
     <string name="lz_error" formatted="false">Algo deu errado</string>
+    <string name="lz_movimiento">Movimento</string>
+    <string name="lz_joystick">Joystick</string>
+    <string name="lz_cruceta">Direcional</string>
 </resources>

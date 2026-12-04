@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">Backup imported</string>
     <string name="lz_confirmar_importar" formatted="false">The current save will be replaced (a backup of it will be made first). Continue?</string>
     <string name="lz_error" formatted="false">Something went wrong</string>
+    <string name="lz_movimiento">Movement</string>
+    <string name="lz_joystick">Joystick</string>
+    <string name="lz_cruceta">D-pad</string>
 </resources>

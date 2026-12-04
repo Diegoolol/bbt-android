@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">バックアップを読み込みました</string>
     <string name="lz_confirmar_importar" formatted="false">現在のセーブは置き換えられます（先にコピーを作成します）。続行しますか？</string>
     <string name="lz_error" formatted="false">問題が発生しました</string>
+    <string name="lz_movimiento">移動</string>
+    <string name="lz_joystick">ジョイスティック</string>
+    <string name="lz_cruceta">十字キー</string>
 </resources>

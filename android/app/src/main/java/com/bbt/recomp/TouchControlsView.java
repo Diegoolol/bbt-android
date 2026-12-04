@@ -157,12 +157,12 @@ public class TouchControlsView extends View {
     }
 
     private final Btn[] btns = {
-        new Btn("A", A, 1f, -0.30f, 0.82f, 0.078f, 0),
-        new Btn("X", X, 1f, -0.44f, 0.68f, 0.078f, 0),
-        new Btn("B", B, 1f, -0.16f, 0.68f, 0.078f, 0),
-        new Btn("Y", Y, 1f, -0.30f, 0.54f, 0.078f, 0),
-        new Btn("RT", RT, 1f, -0.40f, 0.24f, 0.09f, 0),
-        new Btn("LT", LT, 0f, 0.40f, 0.24f, 0.09f, 0),
+        new Btn("A", A, 1f, -0.30f, 0.82f, 0.070f, 0),
+        new Btn("X", X, 1f, -0.44f, 0.68f, 0.070f, 0),
+        new Btn("B", B, 1f, -0.16f, 0.68f, 0.070f, 0),
+        new Btn("Y", Y, 1f, -0.30f, 0.54f, 0.070f, 0),
+        new Btn("RT", RT, 1f, -0.40f, 0.24f, 0.08f, 0),
+        new Btn("LT", LT, 0f, 0.40f, 0.24f, 0.08f, 0),
         new Btn("Stats", LB, 0.5f, -0.13f, 0.09f, 0.055f, R.drawable.ic_btn_stats),
         new Btn("Pausa", START, 0.5f, 0f, 0.90f, 0.055f, R.drawable.ic_btn_start),
     };
@@ -185,6 +185,8 @@ public class TouchControlsView extends View {
     private boolean ocultarConMando = true;
     private boolean tactilMando = false;   // multijugador local: la pantalla es el jugador 1
     private boolean joystickFijo = false, mostrarFps = false;
+    private boolean cruceta = false;        // Ajustes > Controles > Movimiento
+    private int crucetaX = 0, crucetaY = 0; // dirección pulsada en la cruceta (-1, 0, 1; Y hacia arriba)
     private float camaraSens = 1f;
     private int fpsX10 = 0;
     private android.graphics.Paint fpsTexto, fpsFondo;
@@ -273,6 +275,7 @@ public class TouchControlsView extends View {
         IDLE_MS = bbtPrefs.getInt("controles_desvanecer", 12) * 1000L;
         tactilMando = bbtPrefs.getBoolean("mp_tactil_mando", false);
         joystickFijo = bbtPrefs.getBoolean("joystick_fijo", false);
+        cruceta = bbtPrefs.getInt("movimiento", 0) == 1;
         camaraSens = bbtPrefs.getInt("camara_sensibilidad", 100) / 100f;
         mostrarFps = false;   // el contador lo muestra GameActivity, fuera de la capa táctil
         if (mostrarFps) post(tickFps);
@@ -330,7 +333,7 @@ public class TouchControlsView extends View {
             if (b.icon != 0 && b.drawable == null) b.drawable = getContext().getDrawable(b.icon).mutate();
         }
         placeStart();
-        stickR = h * 0.17f * escala;
+        stickR = h * 0.16f * escala;
         outline.setStrokeWidth(h * (CARDBOARD ? 0.009f : 0.006f));
         left.homeX = h * 0.42f;
         left.homeY = h * 0.70f;
@@ -377,7 +380,7 @@ public class TouchControlsView extends View {
             float x = e.getX(idx), y = e.getY(idx);
             int id = e.getPointerId(idx);
             if (hit(x, y) == null) {
-                if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) { start(left, id, x, y); if (joystickFijo) { left.baseX = left.homeX; left.baseY = left.homeY; } }
+                if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) { start(left, id, x, y); if (joystickFijo || cruceta) { left.baseX = left.homeX; left.baseY = left.homeY; } }
                 else if (cameraEnabled && right.pointer == -1 && x > w * 0.5f) start(right, id, x, y);
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
@@ -385,7 +388,7 @@ public class TouchControlsView extends View {
             left.rest();
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
             int id = e.getPointerId(idx);
-            if (id == left.pointer) { left.pointer = -1; left.rest(); }
+            if (id == left.pointer) { left.pointer = -1; left.rest(); crucetaX = crucetaY = 0; }
             if (id == right.pointer) right.pointer = -1;
         }
 
@@ -395,7 +398,7 @@ public class TouchControlsView extends View {
             if (lifting && i == idx) continue;
             int id = e.getPointerId(i);
             float x = e.getX(i), y = e.getY(i);
-            if (id == left.pointer) { float[] v = move(left, x, y); lx = v[0]; ly = v[1]; }
+            if (id == left.pointer) { float[] v = cruceta ? moverCruceta(x, y) : move(left, x, y); lx = v[0]; ly = v[1]; }
             else if (id == right.pointer) {
                 float[] v = move(right, x, y);
                 rx = Math.max(-1f, Math.min(1f, v[0] * camaraSens));
@@ -470,16 +473,16 @@ public class TouchControlsView extends View {
         return true;
     }
 
-    /** LT/RT: etiqueta rectangular con los mismos grises planos que el resto de botones. */
+    /** LT/RT: píldora con los mismos grises planos que el resto de botones. */
     private void drawTriggerTag(Canvas c, Btn b, boolean on) {
-        final float w = b.r * 2.0f, h = b.r * 1.3f, rad = b.r * 0.28f;
+        final float w = b.r * 2.6f, h = b.r * 1.3f, rr = h / 2f;
         rect.set(b.cx - w / 2, b.cy - h / 2, b.cx + w / 2, b.cy + h / 2);
         fill.setColor(on ? FILL_DOWN : FILL);
         fill.setAlpha(on ? FILL_ALPHA_DOWN : FILL_ALPHA);
-        c.drawRoundRect(rect, rad, rad, fill);
+        c.drawRoundRect(rect, rr, rr, fill);
         outline.setColor(EDGE);
         outline.setAlpha(EDGE_ALPHA);
-        c.drawRoundRect(rect, rad, rad, outline);
+        c.drawRoundRect(rect, rr, rr, outline);
         float size = b.r * 0.78f;
         text.setTextSize(size);
         text.setColor(Color.WHITE);
@@ -487,7 +490,9 @@ public class TouchControlsView extends View {
         c.drawText(b.label, b.cx, b.cy + size * 0.35f, text);
     }
 
+
     private void drawLeftStick(Canvas c) {
+        if (cruceta) { dibujarCruceta(c); return; }
         boolean active = left.pointer != -1;
         flatCircle(c, left.baseX, left.baseY, stickR, false, 0.7f);
         flatCircle(c, left.knobX, left.knobY, stickR * 0.45f, active, 1f);
@@ -620,8 +625,8 @@ public class TouchControlsView extends View {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.55f);
         } else if ((nuevos & B) != 0) {   // B: un golpe, más que A y X pero sin ser brusco
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_THUD, android.os.VibrationEffect.EFFECT_HEAVY_CLICK, 0.6f);
-        } else if ((nuevos & RT) != 0) {   // RT: un toque suave (se mantiene mucho para agarrarse)
-            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 0.6f);
+        } else if ((nuevos & RT) != 0) {   // RT: un clic al pulsar (se mantiene mucho para agarrarse)
+            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.65f);
         } else if ((nuevos & (START | LB)) != 0) {
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 1f);
         }
@@ -657,12 +662,12 @@ public class TouchControlsView extends View {
                     tiempos[i] = 100;
                     amps[i] = amplitud((int) (15 + 70 * f));
                 }
-                tiempos[pasos] = 160;
-                amps[pasos] = amplitud(140);
+                tiempos[pasos] = 1;   // el golpe final lo da el sonido de la explosión (vibrarEvento 6)
+                amps[pasos] = 0;
                 v.vibrate(android.os.VibrationEffect.createWaveform(tiempos, amps, -1));
             } else {
                 // Continua mientras se mantenga: RT suave, LT algo más notoria.
-                int a = amplitud(quiero == 2 ? 30 : 12);
+                int a = amplitud(quiero == 2 ? 18 : 12);
                 v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {1000}, new int[] {a}, 0));
             }
         } catch (RuntimeException ignorada) {
@@ -703,5 +708,64 @@ public class TouchControlsView extends View {
         float x = 12 * d, y = 12 * d, w = fpsTexto.measureText(t) + 16 * d, h = 22 * d;
         c.drawRoundRect(x, y, x + w, y + h, h / 2, h / 2, fpsFondo);
         c.drawText(t, x + 8 * d, y + h / 2 + fpsTexto.getTextSize() * 0.35f, fpsTexto);
+    }
+
+
+    // ---- Cruceta (Ajustes > Controles > Movimiento) ----
+    // 4 direcciones (el juego no tiene movimientos diagonales): gana el eje con más desplazamiento, con
+    // una zona muerta en el centro. Se puede deslizar el pulgar sin levantarlo.
+    private float[] moverCruceta(float x, float y) {
+        float dx = x - left.homeX, dy = y - left.homeY;
+        if (Math.hypot(dx, dy) < stickR * 0.25f) {
+            crucetaX = crucetaY = 0;
+        } else if (Math.abs(dx) >= Math.abs(dy)) {   // 4 direcciones: gana el eje con más desplazamiento
+            crucetaX = dx > 0 ? 1 : -1;
+            crucetaY = 0;
+        } else {
+            crucetaX = 0;
+            crucetaY = dy < 0 ? 1 : -1;            // en pantalla, Y crece hacia abajo
+        }
+        return new float[] {crucetaX, crucetaY};
+    }
+
+    private void dibujarCruceta(Canvas c) {
+        final float cx = left.homeX, cy = left.homeY;
+        final float largo = stickR * 1.04f, ancho = stickR * 0.32f, rad = stickR * 0.065f;   // 10% más pequeña
+        final boolean activa = left.pointer != -1;
+        // Cruz: dos barras que se cruzan.
+        fill.setColor(FILL);
+        fill.setAlpha(FILL_ALPHA);
+        rect.set(cx - ancho, cy - largo, cx + ancho, cy + largo);
+        c.drawRoundRect(rect, rad, rad, fill);
+        rect.set(cx - largo, cy - ancho, cx + largo, cy + ancho);
+        c.drawRoundRect(rect, rad, rad, fill);
+        // Brazos pulsados, iluminados.
+        if (activa) {
+            fill.setColor(FILL_DOWN);
+            fill.setAlpha(FILL_ALPHA_DOWN);
+            if (crucetaY > 0) { rect.set(cx - ancho, cy - largo, cx + ancho, cy - ancho); c.drawRoundRect(rect, rad, rad, fill); }
+            if (crucetaY < 0) { rect.set(cx - ancho, cy + ancho, cx + ancho, cy + largo); c.drawRoundRect(rect, rad, rad, fill); }
+            if (crucetaX < 0) { rect.set(cx - largo, cy - ancho, cx - ancho, cy + ancho); c.drawRoundRect(rect, rad, rad, fill); }
+            if (crucetaX > 0) { rect.set(cx + ancho, cy - ancho, cx + largo, cy + ancho); c.drawRoundRect(rect, rad, rad, fill); }
+        }
+        // Contorno de la cruz.
+        Path cruz = new Path();
+        cruz.addRect(cx - ancho, cy - largo, cx + ancho, cy + largo, Path.Direction.CW);
+        Path horizontal = new Path();
+        horizontal.addRect(cx - largo, cy - ancho, cx + largo, cy + ancho, Path.Direction.CW);
+        cruz.op(horizontal, Path.Op.UNION);
+        outline.setColor(EDGE);
+        outline.setAlpha(EDGE_ALPHA);
+        c.drawPath(cruz, outline);
+        // Flechas.
+        fill.setColor(Color.WHITE);
+        fill.setAlpha(ICON_ALPHA);
+        final float punta = largo * 0.88f, base = largo * 0.60f, mitad = ancho * 0.38f;
+        Path flecha = new Path();
+        flecha.moveTo(cx, cy - punta); flecha.lineTo(cx + mitad, cy - base); flecha.lineTo(cx - mitad, cy - base); flecha.close();
+        flecha.moveTo(cx, cy + punta); flecha.lineTo(cx + mitad, cy + base); flecha.lineTo(cx - mitad, cy + base); flecha.close();
+        flecha.moveTo(cx - punta, cy); flecha.lineTo(cx - base, cy - mitad); flecha.lineTo(cx - base, cy + mitad); flecha.close();
+        flecha.moveTo(cx + punta, cy); flecha.lineTo(cx + base, cy - mitad); flecha.lineTo(cx + base, cy + mitad); flecha.close();
+        c.drawPath(flecha, fill);
     }
 }

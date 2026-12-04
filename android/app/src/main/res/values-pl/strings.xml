@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">Kopia zaimportowana</string>
     <string name="lz_confirmar_importar" formatted="false">Bieżący zapis zostanie zastąpiony (najpierw zostanie zrobiona kopia). Kontynuować?</string>
     <string name="lz_error" formatted="false">Coś poszło nie tak</string>
+    <string name="lz_movimiento">Ruch</string>
+    <string name="lz_joystick">Joystick</string>
+    <string name="lz_cruceta">Krzyżak</string>
 </resources>

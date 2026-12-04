@@ -1369,3 +1369,102 @@ extern "C" JNIEXPORT jint JNICALL Java_com_bbt_recomp_TouchControlsView_nativeGe
 #endif
 // ===== fin BBT =====
 
+// ===== BBT: sonidos del juego (para vibraciones por evento) =====
+// Tabla de nombres: 824F88B0 (308 punteros a "Sounds\\..."). Tabla de descriptores: 824F8D80, entradas de
+// 16 bytes {número, ?, variable del sonido cargado, puntero a su entrada en la tabla de nombres}.
+// sub_82206620(f1 = volumen, r3 = sistema de sonido, r4 = número) reproduce un sonido; 822062F8 y 82206A70
+// usan la misma tabla. Con --bbt_ui_diag se registra cada sonido con su nombre.
+std::string BbtNombreSonido(uint32_t id, uint8_t* base) {
+  if (id >= 400) return "";
+  const uint32_t desc = 0x824F8D80u + id * 16;
+  const uint32_t entrada = REX_LOAD_U32(desc + 12);
+  if (entrada < 0x824F88B0u || entrada > 0x824F8D7Cu) return "";
+  const uint32_t texto = REX_LOAD_U32(entrada);
+  if (texto < 0x82000000u || texto > 0x82600000u) return "";
+  std::string nombre;
+  for (uint32_t i = 0; i < 64; ++i) {
+    const char c = char(base[texto + i]);
+    if (!c) break;
+    nombre += c;
+  }
+  if (nombre.rfind("Sounds\\", 0) == 0) nombre = nombre.substr(7);
+  return nombre;
+}
+void BbtNotaSonido(uint32_t funcion, uint32_t lr, uint32_t r4, uint32_t r5, uint8_t* base) {
+  if (!REXCVAR_GET(bbt_ui_diag)) return;
+  std::string nombre = BbtNombreSonido(r4, base);
+  if (nombre.empty()) nombre = "(r5) " + BbtNombreSonido(r5, base);
+  REXLOG_INFO("BBT sonido: {} [sub_{:08X} r4={} r5={} desde {:08X}]", nombre, funcion, r4, r5, lr);
+}
+REX_HOOK_RAW(sub_822062F8) {
+  BbtNotaSonido(0x822062F8u, uint32_t(ctx.lr), ctx.r4.u32, ctx.r5.u32, base);
+  __imp__sub_822062F8(ctx, base);
+}
+// Vibración por evento: según el sonido que reproduce el juego. Tipos: 1 morir, 2 golpe recibido,
+// 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel, 8 barras. La intensidad sigue al volumen del sonido
+// (lo lejano vibra menos). La vibración la hace GameActivity.vibrarEvento(tipo, intensidad).
+void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
+#if defined(__ANDROID__)
+  static uint8_t tipos[400];
+  static bool tipos_listos[400];
+  if (id >= 400) return;
+  if (!tipos_listos[id]) {
+    const std::string n = BbtNombreSonido(id, base);
+    auto empieza = [&](const char* prefijo) { return n.rfind(prefijo, 0) == 0; };
+    uint8_t t = 0;
+    if (empieza("player_fall_over_death") || empieza("player_zap_death") || empieza("DeathDrown") ||
+        empieza("block_player_drown") || empieza("block_sawblade_kill") || empieza("sfx_player_stabbed_spikes"))
+      t = 1;
+    else if (empieza("PlayerSmacked") || empieza("player_clunk_hit") || empieza("PlayerStunned") ||
+             empieza("wep_bubblegun_hitplayer") || empieza("wep_fireball_playerhit"))
+      t = 2;
+    else if (empieza("sfx_suicidepop"))
+      t = 6;
+    else if (empieza("wep_grenade_explode") || empieza("BulletExplode") || empieza("wep_frog_explode") ||
+             empieza("wep_forceball_explode") || empieza("wep_paperplane_explode") || empieza("sfx_frisbee_explode") ||
+             empieza("npc_duck_explode") || empieza("block_horse_explosion") || empieza("sfx_block_regular_explode") ||
+             empieza("block_zap_blast"))
+      t = 3;
+    else if (empieza("PlayerLand"))
+      t = 4;
+    else if (empieza("block_exit") || empieza("menu_scene_clear") || empieza("sceneclear_audience"))
+      t = 7;   // terminar el nivel
+    else if (empieza("sfx_monkeybars_squeaky"))
+      t = 8;   // agarrarse y moverse por una barra
+    else if (empieza("sfx_gem_green_collected") || empieza("sfx_gem_yellow_collected") || empieza("sfx_getcoin") ||
+             empieza("pickup_yarnball") || empieza("pickup_gem_last"))
+      t = 5;
+    tipos[id] = t;
+    tipos_listos[id] = true;
+  }
+  const uint8_t tipo = tipos[id];
+  if (!tipo) return;
+  // El mismo evento puede sonar varias veces seguidas: como mucho una vibración de cada tipo cada 80 ms.
+  static int64_t ultimo[16];
+  const int64_t ahora = bbt_input::bbt_live::AhoraMs();
+  if (ahora - ultimo[tipo] < (tipo == 7 ? 2000 : tipo == 8 ? 120 : 80)) return;
+  ultimo[tipo] = ahora;
+  const float intensidad = (volumen > 0.0 && volumen <= 1.5) ? float(std::min(volumen, 1.0)) : 1.0f;
+  JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  jobject actividad = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (!env || !actividad) return;
+  jclass clase = env->GetObjectClass(actividad);
+  jmethodID metodo = env->GetMethodID(clase, "vibrarEvento", "(IF)V");
+  if (metodo) env->CallVoidMethod(actividad, metodo, jint(tipo), jfloat(intensidad));
+  if (env->ExceptionCheck()) env->ExceptionClear();
+  env->DeleteLocalRef(clase);
+  env->DeleteLocalRef(actividad);
+#else
+  (void)id; (void)volumen; (void)base;
+#endif
+}
+REX_HOOK_RAW(sub_82206620) {
+  BbtNotaSonido(0x82206620u, uint32_t(ctx.lr), ctx.r4.u32, ctx.r5.u32, base);
+  BbtVibrarSonido(ctx.r4.u32, ctx.f1.f64, base);
+  __imp__sub_82206620(ctx, base);
+}
+REX_HOOK_RAW(sub_82206A70) {
+  BbtNotaSonido(0x82206A70u, uint32_t(ctx.lr), ctx.r4.u32, ctx.r5.u32, base);
+  __imp__sub_82206A70(ctx, base);
+}
+// ===== fin BBT =====

@@ -669,6 +669,61 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         });
     }
 
+    // ---- Vibración por evento del juego (detectado por su sonido): ver BbtVibrarSonido ----
+    // 1 morir, 2 golpe recibido, 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel, 8 barras.
+    public void vibrarEvento(int tipo, float volumen) {
+        android.content.SharedPreferences p = getSharedPreferences("bbt", MODE_PRIVATE);
+        if (!p.getBoolean("vibracion_toque", true)) return;
+        final float nivel = p.getInt("vibracion_toque_nivel", 100) / 100f * Math.max(0.3f, Math.min(1f, volumen));
+        android.os.Vibrator v;
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            android.os.VibratorManager vm = (android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+            v = vm != null ? vm.getDefaultVibrator() : null;
+        } else {
+            v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+        }
+        if (v == null || !v.hasVibrator()) return;
+        try {
+            switch (tipo) {
+                case 1:   // morir: golpe fuerte y seco
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {90}, new int[] {amp(220, nivel)}, -1));
+                    break;
+                case 6:   // explotar con Y: estallido fuerte que se apaga
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {70, 60, 60},
+                            new int[] {amp(230, nivel), amp(140, nivel), amp(60, nivel)}, -1));
+                    break;
+                case 2:   // golpe recibido: golpe medio
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {50}, new int[] {amp(150, nivel)}, -1));
+                    break;
+                case 3:   // explosión: retumbar que se apaga
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {60, 60, 80},
+                            new int[] {amp(170, nivel), amp(100, nivel), amp(40, nivel)}, -1));
+                    break;
+                case 4:   // aterrizar: toque muy suave
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {15}, new int[] {amp(45, nivel)}, -1));
+                    break;
+                case 8:   // barras: toque suave al agarrarse y al moverse por ellas
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {20}, new int[] {amp(55, nivel)}, -1));
+                    break;
+                case 7:   // terminar el nivel: tres pulsos que suben y uno final más largo
+                    v.vibrate(android.os.VibrationEffect.createWaveform(
+                            new long[] {40, 70, 40, 70, 40, 70, 140},
+                            new int[] {amp(90, nivel), 0, amp(130, nivel), 0, amp(170, nivel), 0, amp(210, nivel)}, -1));
+                    break;
+                case 5:   // recoger: doble toque ligero
+                    v.vibrate(android.os.VibrationEffect.createWaveform(new long[] {18, 50, 18},
+                            new int[] {amp(80, nivel), 0, amp(80, nivel)}, -1));
+                    break;
+            }
+        } catch (RuntimeException ignorada) {
+            // Sin vibración en este dispositivo.
+        }
+    }
+
+    private static int amp(int base, float nivel) {
+        return Math.max(1, Math.min(255, Math.round(base * nivel)));
+    }
+
     private View buildAchievementCard(String label, String gamerscore) {
         final float d = getResources().getDisplayMetrics().density;
         final android.graphics.Typeface bold = getResources().getFont(R.font.montserrat_bold);

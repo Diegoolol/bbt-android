@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">备份已导入</string>
     <string name="lz_confirmar_importar" formatted="false">当前存档将被替换（会先备份）。继续吗？</string>
     <string name="lz_error" formatted="false">出现问题</string>
+    <string name="lz_movimiento">移动</string>
+    <string name="lz_joystick">摇杆</string>
+    <string name="lz_cruceta">十字键</string>
 </resources>

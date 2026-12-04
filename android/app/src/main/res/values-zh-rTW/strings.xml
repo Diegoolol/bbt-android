@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">備份已匯入</string>
     <string name="lz_confirmar_importar" formatted="false">目前的存檔將被取代（會先備份）。要繼續嗎？</string>
     <string name="lz_error" formatted="false">發生問題</string>
+    <string name="lz_movimiento">移動</string>
+    <string name="lz_joystick">搖桿</string>
+    <string name="lz_cruceta">十字鍵</string>
 </resources>

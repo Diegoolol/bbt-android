@@ -310,3 +310,16 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
 5. Rendimiento: límite de 30 fps, caída en las puertas de nivel, renderizador nativo de BBT-NX.
 6. Multijugador en línea.
 
+### Sonidos del juego y vibración por evento (v1.6)
+- Tabla de nombres: 824F88B0-824F8D7C (308 punteros a "Sounds\\<nombre>", sin extensión; los archivos son .xma2).
+- Tabla de descriptores: 824F8D80, entradas de 16 bytes {número, ?, variable del sonido cargado, puntero a su
+  entrada en la tabla de nombres}.
+- sub_82206620(f1 = volumen, r3 = sistema de sonido, r4 = número) reproduce un sonido (encontrada desde
+  Function_821FBAE8 y con el script BuscarReferenciaRango.java). BbtNombreSonido traduce número -> nombre.
+- Con --bbt_ui_diag se registra cada sonido ("BBT sonido: ..."). BbtVibrarSonido clasifica por prefijo del nombre
+  y llama a GameActivity.vibrarEvento(tipo, volumen): 1 morir, 2 golpe recibido, 3 explosión, 4 aterrizar,
+  5 recoger, 6 explotar con Y (sfx_suicidepop), 7 terminar el nivel, 8 barras (sfx_monkeybars_squeaky).
+- Ghidra en PowerPC: las direcciones se construyen con lis + addi/subi/ori; si la mitad baja pasa de 0x7FFF, Ghidra
+  muestra subi. Scripts en C:\Users\Diego\ghidra_scripts (BuscarTipo2, BuscarReferencia, BuscarReferenciaRango,
+  VerTabla).
+

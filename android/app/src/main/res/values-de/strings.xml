@@ -68,4 +68,7 @@
     <string name="lz_copia_importada" formatted="false">Sicherung importiert</string>
     <string name="lz_confirmar_importar" formatted="false">Der aktuelle Spielstand wird ersetzt (vorher wird eine Kopie erstellt). Fortfahren?</string>
     <string name="lz_error" formatted="false">Etwas ist schiefgelaufen</string>
+    <string name="lz_movimiento">Bewegung</string>
+    <string name="lz_joystick">Joystick</string>
+    <string name="lz_cruceta">Steuerkreuz</string>
 </resources>

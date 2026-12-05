@@ -342,4 +342,9 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   pipelines va en assets/shader_cache/driver del APK personal.
 - Lanzador: horizontal desde el manifiesto y giro instantáneo (ROTATION_ANIMATION_JUMPCUT); el retraso al abrir
   desde una pantalla de inicio vertical es el giro del sistema. Pendiente: pantalla de carga que lo cubra.
-
+- GPU sin dynamic rendering (Adreno 6xx: el renderizador no arrancaba y mostraba el color de prueba): render
+  passes clásicos (GetRenderPassClasico/GetFramebufferClasico, LOAD/STORE, layout GENERAL) en BeginPass,
+  EndPass y la creación de pipelines. Automático si la GPU no lo admite; --bbt_nx_render_pass=true lo fuerza
+  (probado en el Pixel). Pendiente de probar en un Snapdragon 7 Gen 1 / 695.
+- GameActivity elimina los argumentos repetidos (ajustes + args.txt), quedándose con el último: el runtime
+  rechazaba los repetidos y no aplicaba ninguno.

@@ -938,6 +938,16 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 }
             }
         }
+        // BBT: si una opción aparece varias veces (por los ajustes y por args.txt), queda solo la última. El
+        // analizador del runtime rechaza las repetidas y, entonces, no aplica ninguna.
+        java.util.LinkedHashMap<String, String> unicos = new java.util.LinkedHashMap<>();
+        for (String a : args) {
+            String clave = a.contains("=") ? a.substring(0, a.indexOf('=')) : a;
+            unicos.remove(clave);
+            unicos.put(clave, a);
+        }
+        args.clear();
+        args.addAll(unicos.values());
         android.util.Log.i("BBT", "Argumentos: " + args);
         return args.toArray(new String[0]);
     }

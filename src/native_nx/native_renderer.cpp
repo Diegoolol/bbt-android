@@ -12,6 +12,7 @@
 // everything about EDRAM, fragment shader interlock and tessellation is gone.
 
 #include "native_renderer.h"
+#include <map>
 
 #include <algorithm>
 #include <cmath>
@@ -109,6 +110,10 @@ REXCVAR_DEFINE_BOOL(nx_msaa, false, "Switch",
 REXCVAR_DEFINE_BOOL(nx_async_pipelines, true, "Switch",
                     "Native renderer: compile new pipelines on a worker thread and skip the "
                     "draws that need them until they are ready, instead of stalling the frame");
+
+// BBT: forzar render passes clásicos aunque la GPU admita dynamic rendering (para probar ese camino).
+REXCVAR_DEFINE_BOOL(bbt_nx_render_pass, false, "BBT",
+                    "Renderizador nativo: usar render passes clásicos en lugar de dynamic rendering");
 
 namespace battleblock::native {
 namespace shaders {
@@ -1761,12 +1766,101 @@ struct Renderer::Impl {
   std::atomic<uint32_t> pipelines_completed_count{0};
   bool pipeline_stop = false;
 
+  // --- BBT: render passes clásicos, para GPU sin dynamic rendering ---------------
+  // Equivalen a lo que hace BeginPass con dynamic rendering: LOAD/STORE y layout GENERAL siempre.
+  bool classic = false;
+  std::mutex classic_mutex;
+  std::map<std::array<uint32_t, 6>, VkRenderPass> classic_passes;
+  std::map<std::array<uint64_t, 8>, VkFramebuffer> classic_framebuffers;
+
+  VkRenderPass GetRenderPassClasico(const VkFormat colors[4], uint32_t color_count, VkFormat depth) {
+    std::array<uint32_t, 6> clave = {uint32_t(colors[0]), uint32_t(colors[1]), uint32_t(colors[2]),
+                                      uint32_t(colors[3]), uint32_t(depth), color_count};
+    std::lock_guard<std::mutex> lock(classic_mutex);
+    auto encontrado = classic_passes.find(clave);
+    if (encontrado != classic_passes.end()) return encontrado->second;
+    auto descripcion = [](VkFormat formato, bool profundidad) {
+      VkAttachmentDescription a = {};
+      a.format = formato;
+      a.samples = VK_SAMPLE_COUNT_1_BIT;
+      a.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+      a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      a.stencilLoadOp = profundidad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+      a.stencilStoreOp = profundidad ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
+      a.initialLayout = VK_IMAGE_LAYOUT_GENERAL;
+      a.finalLayout = VK_IMAGE_LAYOUT_GENERAL;
+      return a;
+    };
+    VkAttachmentDescription adjuntos[5] = {};
+    VkAttachmentReference refs[4] = {};
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < color_count && i < 4; ++i) {
+      if (colors[i] != VK_FORMAT_UNDEFINED) {
+        adjuntos[n] = descripcion(colors[i], false);
+        refs[i] = {n++, VK_IMAGE_LAYOUT_GENERAL};
+      } else {
+        refs[i] = {VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_GENERAL};
+      }
+    }
+    VkAttachmentReference ref_profundidad = {VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_GENERAL};
+    if (depth != VK_FORMAT_UNDEFINED) {
+      adjuntos[n] = descripcion(depth, true);
+      ref_profundidad = {n++, VK_IMAGE_LAYOUT_GENERAL};
+    }
+    VkSubpassDescription subpaso = {};
+    subpaso.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    subpaso.colorAttachmentCount = color_count;
+    subpaso.pColorAttachments = color_count ? refs : nullptr;
+    subpaso.pDepthStencilAttachment = depth != VK_FORMAT_UNDEFINED ? &ref_profundidad : nullptr;
+    VkRenderPassCreateInfo ci = {};
+    ci.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    ci.attachmentCount = n;
+    ci.pAttachments = adjuntos;
+    ci.subpassCount = 1;
+    ci.pSubpasses = &subpaso;
+    VkRenderPass rp = VK_NULL_HANDLE;
+    if (dfn().vkCreateRenderPass(vk, &ci, nullptr, &rp) != VK_SUCCESS) {
+      REXLOG_ERROR("[native] BBT: no se pudo crear un render pass clásico");
+      rp = VK_NULL_HANDLE;
+    }
+    classic_passes[clave] = rp;
+    return rp;
+  }
+
+  VkFramebuffer GetFramebufferClasico(VkRenderPass rp, const VkImageView* vistas, uint32_t n, uint32_t ancho,
+                                      uint32_t alto) {
+    std::array<uint64_t, 8> clave = {};
+    clave[0] = uint64_t(reinterpret_cast<uintptr_t>(rp));
+    for (uint32_t i = 0; i < n && i < 5; ++i) clave[1 + i] = uint64_t(reinterpret_cast<uintptr_t>(vistas[i]));
+    clave[6] = ancho;
+    clave[7] = alto;
+    std::lock_guard<std::mutex> lock(classic_mutex);
+    auto encontrado = classic_framebuffers.find(clave);
+    if (encontrado != classic_framebuffers.end()) return encontrado->second;
+    VkFramebufferCreateInfo ci = {};
+    ci.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+    ci.renderPass = rp;
+    ci.attachmentCount = n;
+    ci.pAttachments = vistas;
+    ci.width = ancho;
+    ci.height = alto;
+    ci.layers = 1;
+    VkFramebuffer fb = VK_NULL_HANDLE;
+    if (dfn().vkCreateFramebuffer(vk, &ci, nullptr, &fb) != VK_SUCCESS) {
+      REXLOG_ERROR("[native] BBT: no se pudo crear un framebuffer clásico");
+      fb = VK_NULL_HANDLE;
+    }
+    classic_framebuffers[clave] = fb;
+    return fb;
+  }
+
   // --- Render targets ------------------------------------------------------------
 
   RenderTarget* GetRenderTarget(const RenderTargetKey& key, uint32_t min_height);
   void EndPass() {
     if (in_pass) {
-      dfn().vkCmdEndRendering(cmd());
+      if (classic) dfn().vkCmdEndRenderPass(cmd());
+      else dfn().vkCmdEndRendering(cmd());
       in_pass = false;
     }
   }
@@ -1801,9 +1895,11 @@ bool Renderer::Impl::Initialize() {
     return false;
   }
   const auto& properties = device->properties();
-  if (!properties.dynamicRendering) {
-    REXLOG_ERROR("[native] The native renderer needs dynamic rendering");
-    return false;
+  // BBT: sin dynamic rendering (Adreno 6xx, por ejemplo), render passes clásicos en lugar de no arrancar.
+  classic = !properties.dynamicRendering || REXCVAR_GET(bbt_nx_render_pass);
+  if (classic) {
+    REXLOG_INFO("[native] BBT: render passes clásicos ({})",
+                properties.dynamicRendering ? "forzados con bbt_nx_render_pass" : "la GPU no admite dynamic rendering");
   }
   specialize_signs = REXCVAR_GET(gpu_specialize_texture_signs);
   texture_variants = REXCVAR_GET(nx_texture_fast_path);
@@ -2896,6 +2992,13 @@ VkPipeline Renderer::Impl::CreatePipeline(const PipelineJob& job) {
   info.pColorBlendState = &blend;
   info.pDynamicState = &dynamic;
   info.layout = layout;
+  if (classic) {
+    VkFormat formatos[4] = {VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED};
+    for (uint32_t i = 0; i < attachment_count && i < 4; ++i) formatos[i] = VkFormat(color_formats[i]);
+    info.pNext = nullptr;
+    info.renderPass = GetRenderPassClasico(formatos, attachment_count, VkFormat(key.depth_format));
+    info.subpass = 0;
+  }
   VkPipeline pipeline = VK_NULL_HANDLE;
   if (dfn().vkCreateGraphicsPipelines(vk, driver_cache, 1, &info, nullptr, &pipeline) !=
       VK_SUCCESS) {
@@ -3086,7 +3189,33 @@ bool Renderer::Impl::BeginPass(const PassTargets& targets) {
   info.pDepthAttachment = targets.depth ? &depth : nullptr;
   info.pStencilAttachment =
       targets.depth && HasStencil(targets.depth->format) ? &depth : nullptr;
-  dfn().vkCmdBeginRendering(cmd(), &info);
+  if (classic) {
+    VkFormat formatos[4] = {VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED};
+    VkImageView vistas[5] = {};
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < color_count; ++i) {
+      if (RenderTarget* rt = targets.color[i]) {
+        formatos[i] = VkFormat(rt->format);
+        vistas[n++] = rt->view;
+      }
+    }
+    VkFormat formato_profundidad = VK_FORMAT_UNDEFINED;
+    if (targets.depth) {
+      formato_profundidad = VkFormat(targets.depth->format);
+      vistas[n++] = targets.depth->view;
+    }
+    VkRenderPass rp = GetRenderPassClasico(formatos, color_count, formato_profundidad);
+    VkFramebuffer fb = GetFramebufferClasico(rp, vistas, n, width, height);
+    if (rp == VK_NULL_HANDLE || fb == VK_NULL_HANDLE) return false;
+    VkRenderPassBeginInfo comienzo = {};
+    comienzo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+    comienzo.renderPass = rp;
+    comienzo.framebuffer = fb;
+    comienzo.renderArea.extent = {width, height};
+    dfn().vkCmdBeginRenderPass(cmd(), &comienzo, VK_SUBPASS_CONTENTS_INLINE);
+  } else {
+    dfn().vkCmdBeginRendering(cmd(), &info);
+  }
   in_pass = true;
   pass_extent = {width, height};
   ++stats().render_passes;

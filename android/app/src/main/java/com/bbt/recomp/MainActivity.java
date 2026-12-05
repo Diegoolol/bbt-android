@@ -536,6 +536,10 @@ public class MainActivity extends Activity {
                         deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
                 panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
+                panelAjustes.addView(fila(t(R.string.lz_disposicion), null,
+                        pildora(t(prefs.getInt("disposicion", 0) == 1 ? R.string.lz_clasica : R.string.lz_abanico),
+                                v -> elegirDisposicion())));
+                panelAjustes.addView(fila(t(R.string.lz_mostrar_guia), null, interruptor("guia_mostrar", true)));
                 panelAjustes.addView(fila(t(R.string.lz_movimiento), null,
                         pildora(t(prefs.getInt("movimiento", 0) == 1 ? R.string.lz_cruceta : R.string.lz_joystick),
                                 v -> elegirMovimiento())));
@@ -842,5 +846,15 @@ public class MainActivity extends Activity {
         ruedaJugar.setVisibility(listo ? View.GONE : View.VISIBLE);
         botonJugar.setEnabled(listo);
         botonJugar.setClickable(listo);
+    }
+
+    private void elegirDisposicion() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_disposicion))
+                .setItems(new String[] {t(R.string.lz_abanico), t(R.string.lz_clasica)}, (di, cual) -> {
+                    prefs.edit().putInt("disposicion", cual).apply();
+                    dibujarPanel();
+                })
+                .show();
     }
 }

@@ -76,4 +76,17 @@
     <string name="lz_nativo">原生（实验性）</string>
     <string name="lz_al_iniciar">在游戏启动时生效</string>
     <string name="lz_cargando">加载中…</string>
+    <string name="lz_disposicion">按钮布局</string>
+    <string name="lz_abanico">扇形</string>
+    <string name="lz_clasica">经典（手柄）</string>
+    <string name="lz_guia_mover">移动</string>
+    <string name="lz_guia_saltar">跳跃</string>
+    <string name="lz_guia_atacar">攻击</string>
+    <string name="lz_guia_empujar">推</string>
+    <string name="lz_guia_explotar">爆炸</string>
+    <string name="lz_guia_agarrar">抓取</string>
+    <string name="lz_guia_ayuda">求助</string>
+    <string name="lz_guia_camara">在此拖动以移动镜头</string>
+    <string name="lz_guia_continuar">轻触继续</string>
+    <string name="lz_mostrar_guia">显示操作指南</string>
 </resources>

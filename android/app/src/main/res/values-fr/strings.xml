@@ -76,4 +76,17 @@
     <string name="lz_nativo">Natif (expérimental)</string>
     <string name="lz_al_iniciar">S\'applique au lancement du jeu</string>
     <string name="lz_cargando">Chargement…</string>
+    <string name="lz_disposicion">Disposition des boutons</string>
+    <string name="lz_abanico">Éventail</string>
+    <string name="lz_clasica">Classique (manette)</string>
+    <string name="lz_guia_mover">Bouger</string>
+    <string name="lz_guia_saltar">Sauter</string>
+    <string name="lz_guia_atacar">Attaquer</string>
+    <string name="lz_guia_empujar">Pousser</string>
+    <string name="lz_guia_explotar">Exploser</string>
+    <string name="lz_guia_agarrar">Attraper</string>
+    <string name="lz_guia_ayuda">Aide</string>
+    <string name="lz_guia_camara">Glisse ici pour déplacer la caméra</string>
+    <string name="lz_guia_continuar">Touchez pour continuer</string>
+    <string name="lz_mostrar_guia">Afficher le guide des commandes</string>
 </resources>

@@ -76,4 +76,17 @@
     <string name="lz_nativo">Native (experimental)</string>
     <string name="lz_al_iniciar">Applied when the game starts</string>
     <string name="lz_cargando">Loading…</string>
+    <string name="lz_disposicion">Button layout</string>
+    <string name="lz_abanico">Fan</string>
+    <string name="lz_clasica">Classic (controller)</string>
+    <string name="lz_guia_mover">Move</string>
+    <string name="lz_guia_saltar">Jump</string>
+    <string name="lz_guia_atacar">Attack</string>
+    <string name="lz_guia_empujar">Shove</string>
+    <string name="lz_guia_explotar">Explode</string>
+    <string name="lz_guia_agarrar">Grab</string>
+    <string name="lz_guia_ayuda">Help</string>
+    <string name="lz_guia_camara">Drag here to move the camera</string>
+    <string name="lz_guia_continuar">Tap to continue</string>
+    <string name="lz_mostrar_guia">Show the controls guide</string>
 </resources>

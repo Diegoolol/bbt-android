@@ -76,4 +76,17 @@
     <string name="lz_nativo">Nativo (experimental)</string>
     <string name="lz_al_iniciar">Aplicado ao iniciar o jogo</string>
     <string name="lz_cargando">Carregando…</string>
+    <string name="lz_disposicion">Disposição dos botões</string>
+    <string name="lz_abanico">Leque</string>
+    <string name="lz_clasica">Clássica (controle)</string>
+    <string name="lz_guia_mover">Mover</string>
+    <string name="lz_guia_saltar">Pular</string>
+    <string name="lz_guia_atacar">Atacar</string>
+    <string name="lz_guia_empujar">Empurrar</string>
+    <string name="lz_guia_explotar">Explodir</string>
+    <string name="lz_guia_agarrar">Agarrar</string>
+    <string name="lz_guia_ayuda">Ajuda</string>
+    <string name="lz_guia_camara">Arraste aqui para mover a câmera</string>
+    <string name="lz_guia_continuar">Toque para continuar</string>
+    <string name="lz_mostrar_guia">Mostrar o guia de controles</string>
 </resources>

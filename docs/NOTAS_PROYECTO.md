@@ -348,3 +348,11 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   (probado en el Pixel). Pendiente de probar en un Snapdragon 7 Gen 1 / 695.
 - GameActivity elimina los argumentos repetidos (ajustes + args.txt), quedándose con el último: el runtime
   rechazaba los repetidos y no aplicaba ninguno.
+
+### Compilar con el renderizador nativo (rama principal desde la fusión)
+- La rama principal incluye src/native_nx. Antes de compilar en otra máquina (o tras reinstalar el runtime):
+  tools/sdk_nativo.sh aplicar   (tools/sdk_nativo.sh estado para comprobarlo). Los parches solo añaden cosas.
+- El renderizador nativo es opcional: Ajustes > Pantalla > Renderizador (por defecto, el emulado).
+- Iconos de la partida (siluetas propias): assets/iconos_botones, fuera del repositorio y del APK público
+  (build_publica.sh los aparta como el fondo). Los iconos de menús y editor (ic_bbt_*.xml) van en todas las versiones.
+

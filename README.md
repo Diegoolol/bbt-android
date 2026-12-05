@@ -79,3 +79,10 @@ Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.reco
 
 El código de este repositorio se distribuye bajo la **GNU General Public License v3.0**
 (ver [`LICENSE`](LICENSE)), la misma licencia del SDK en el que se basa.
+
+## Renderizador nativo (experimental)
+El renderizador nativo opcional (Ajustes > Pantalla > Renderizador) está adaptado del de
+[BattleBlockRecomp-NX](https://github.com/andresarevalo1/BattleBlockRecomp-NX) (GPL-3.0), con cambios para Android:
+texturas DXT descomprimidas en la CPU, subida inmediata de las texturas pequeñas y render passes clásicos para las GPU
+sin dynamic rendering.
+

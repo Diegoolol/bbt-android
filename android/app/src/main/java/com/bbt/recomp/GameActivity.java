@@ -92,6 +92,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         }
         instalarCacheShaders();
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
+        // BBT: giro de pantalla instantáneo (sin animación): durante la animación de rotación del
+        // sistema la pantalla no atiende toques, y al abrir desde una pantalla de inicio vertical se notaba.
+        android.view.WindowManager.LayoutParams bbtVentana = getWindow().getAttributes();
+        bbtVentana.rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT;
+        getWindow().setAttributes(bbtVentana);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         applyPowerSavings();
 
@@ -621,6 +626,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         if (archivos == null || archivos.length == 0) return;
         destino.mkdirs();
         for (String nombre : archivos) {
+            if (nombre.equals("driver")) continue;   // subcarpeta (caché del renderizador nativo)
             java.io.File f = new java.io.File(destino, nombre);
             long tamApk = -1;
             try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("shader_cache/" + nombre)) {
@@ -638,6 +644,33 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             } catch (java.io.IOException e) {
                 android.util.Log.w("BBT", "No se pudo instalar la caché " + nombre, e);
             }
+        }
+        // Caché de pipelines del renderizador nativo (su nombre incluye la GPU y el controlador: en otro
+        // teléfono no se usa). Misma regla: solo si en el teléfono no existe o es más pequeña.
+        try {
+            String[] driver = getAssets().list("shader_cache/driver");
+            java.io.File dDriver = new java.io.File(getExternalFilesDir(null), "data/bbt/cache/shaders/driver");
+            if (driver != null && driver.length > 0) {
+                dDriver.mkdirs();
+                for (String nombre : driver) {
+                    java.io.File f = new java.io.File(dDriver, nombre);
+                    long tamApk = -1;
+                    try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("shader_cache/driver/" + nombre)) {
+                        tamApk = afd.getLength();
+                    } catch (java.io.IOException comprimido) {
+                    }
+                    if (f.exists() && (tamApk < 0 || f.length() >= tamApk)) continue;
+                    try (java.io.InputStream in = getAssets().open("shader_cache/driver/" + nombre);
+                         java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        android.util.Log.i("BBT", "Caché del renderizador nativo instalada: " + nombre);
+                    }
+                }
+            }
+        } catch (java.io.IOException e) {
+            android.util.Log.w("BBT", "No se pudo instalar la caché del renderizador nativo", e);
         }
     }
 
@@ -673,7 +706,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
     // ---- Vibración por evento del juego (detectado por su sonido): ver BbtVibrarSonido ----
     // 1 morir, 2 golpe recibido, 3 explosión, 4 aterrizar, 5 recoger, 6 explotar con Y, 7 terminar el nivel,
-    // 8 barras, 9 impulso, 10 aleteo, 11 punto de control, 12 roca, 13 teletransporte.
+    // 8 barras, 9 impulso, 10 aleteo, 11 punto de control, 12 roca, 13 teletransporte,
+    // 14 redoble de la explosión con Y, 15 salto.
     // Destino: 1 teléfono, 2 mandos conectados, 3 los dos.
     public void vibrarEvento(int tipo, float volumen, int destino) {
         android.content.SharedPreferences p = getSharedPreferences("bbt", MODE_PRIVATE);
@@ -694,6 +728,20 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             case 11: efecto = onda(new long[] {25, 60, 25}, new int[] {100, 0, 140}, nivel); break;
             case 12: efecto = onda(new long[] {80}, new int[] {200}, nivel); break;
             case 13: efecto = onda(new long[] {35, 35, 35, 35}, new int[] {60, 130, 60, 130}, nivel); break;
+            case 14:  // redoble: empieza la explosión con Y
+                if ((destino & 1) != 0 && touch != null) touch.empezarExplosion();
+                if ((destino & 2) != 0) {
+                    try {
+                        vibrarMandos(onda(new long[] {300, 300, 300, 300}, new int[] {30, 55, 80, 105}, nivel));
+                    } catch (RuntimeException ignorada) {
+                    }
+                }
+                return;
+            case 15:  // salto real: un clic
+                efecto = android.os.Build.VERSION.SDK_INT >= 29
+                        ? android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK)
+                        : onda(new long[] {14}, new int[] {110}, nivel);
+                break;
             default: return;
         }
         try {
@@ -858,6 +906,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     protected String[] getArguments() {
         ArrayList<String> args = new ArrayList<>();
         args.add("--game_data_root=" + MainActivity.gameDir(this).getAbsolutePath());
+        // Renderizador nativo (Ajustes > Pantalla), a 60 fps. args.txt se lee después y puede cambiarlo.
+        if (getSharedPreferences("bbt", MODE_PRIVATE).getInt("renderizador", 0) == 1) {
+            args.add("--nx_renderer=native");
+            args.add("--nx_min_frame_vblanks=1");
+        }
         args.add("--kernel.license_mask=1");
         args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
         args.add("--license_mask=1");   // nombre en el SDK de nfsmw-android
@@ -885,6 +938,16 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 }
             }
         }
+        // BBT: si una opción aparece varias veces (por los ajustes y por args.txt), queda solo la última. El
+        // analizador del runtime rechaza las repetidas y, entonces, no aplica ninguna.
+        java.util.LinkedHashMap<String, String> unicos = new java.util.LinkedHashMap<>();
+        for (String a : args) {
+            String clave = a.contains("=") ? a.substring(0, a.indexOf('=')) : a;
+            unicos.remove(clave);
+            unicos.put(clave, a);
+        }
+        args.clear();
+        args.addAll(unicos.values());
         android.util.Log.i("BBT", "Argumentos: " + args);
         return args.toArray(new String[0]);
     }

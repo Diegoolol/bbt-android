@@ -71,4 +71,22 @@
     <string name="lz_movimiento">Ruch</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Krzyżak</string>
+    <string name="lz_renderizador">Renderer</string>
+    <string name="lz_emulado">Emulowany</string>
+    <string name="lz_nativo">Natywny (eksperymentalny)</string>
+    <string name="lz_al_iniciar">Stosowane przy uruchomieniu gry</string>
+    <string name="lz_cargando">Wczytywanie…</string>
+    <string name="lz_disposicion">Układ przycisków</string>
+    <string name="lz_abanico">Wachlarz</string>
+    <string name="lz_clasica">Klasyczny (pad)</string>
+    <string name="lz_guia_mover">Ruch</string>
+    <string name="lz_guia_saltar">Skok</string>
+    <string name="lz_guia_atacar">Atak</string>
+    <string name="lz_guia_empujar">Pchnięcie</string>
+    <string name="lz_guia_explotar">Wybuch</string>
+    <string name="lz_guia_agarrar">Chwyć</string>
+    <string name="lz_guia_ayuda">Pomoc</string>
+    <string name="lz_guia_camara">Przeciągnij tutaj, aby ruszać kamerą</string>
+    <string name="lz_guia_continuar">Dotknij, aby kontynuować</string>
+    <string name="lz_mostrar_guia">Pokaż przewodnik sterowania</string>
 </resources>

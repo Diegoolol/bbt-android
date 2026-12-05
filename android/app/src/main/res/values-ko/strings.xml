@@ -71,4 +71,22 @@
     <string name="lz_movimiento">이동</string>
     <string name="lz_joystick">조이스틱</string>
     <string name="lz_cruceta">방향 패드</string>
+    <string name="lz_renderizador">렌더러</string>
+    <string name="lz_emulado">에뮬레이션</string>
+    <string name="lz_nativo">네이티브(실험적)</string>
+    <string name="lz_al_iniciar">게임을 시작할 때 적용됩니다</string>
+    <string name="lz_cargando">불러오는 중…</string>
+    <string name="lz_disposicion">버튼 배치</string>
+    <string name="lz_abanico">부채꼴</string>
+    <string name="lz_clasica">클래식(컨트롤러)</string>
+    <string name="lz_guia_mover">이동</string>
+    <string name="lz_guia_saltar">점프</string>
+    <string name="lz_guia_atacar">공격</string>
+    <string name="lz_guia_empujar">밀치기</string>
+    <string name="lz_guia_explotar">폭발</string>
+    <string name="lz_guia_agarrar">잡기</string>
+    <string name="lz_guia_ayuda">도움</string>
+    <string name="lz_guia_camara">여기를 드래그해 카메라 이동</string>
+    <string name="lz_guia_continuar">탭하여 계속</string>
+    <string name="lz_mostrar_guia">조작 가이드 표시</string>
 </resources>

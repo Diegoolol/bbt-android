@@ -39,6 +39,13 @@ if(REXSDK_DIR)
 endif()
 
 set(BBT_SOURCES src/main.cpp src/bbt_hooks.cpp)
+# Renderizador nativo experimental (adaptado de BattleBlockRecomp-NX, GPL-3.0): sustituye la emulación
+# de la GPU de la Xbox 360. Se activa en tiempo de ejecución con --bbt_native_renderer=true.
+option(BBT_NATIVE_RENDERER "Compilar el renderizador nativo experimental" ON)
+if(BBT_NATIVE_RENDERER)
+    file(GLOB BBT_NATIVE_SOURCES CONFIGURE_DEPENDS src/native_nx/*.cpp src/native_nx/compat/src/*.cpp)
+    list(APPEND BBT_SOURCES ${BBT_NATIVE_SOURCES})
+endif()
 if(ANDROID)
     add_library(bbt SHARED ${BBT_SOURCES})
     set_target_properties(bbt PROPERTIES OUTPUT_NAME main)   # SDL carga libmain.so
@@ -46,6 +53,12 @@ else()
     add_executable(bbt ${BBT_SOURCES})
 endif()
 target_include_directories(bbt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+if(BBT_NATIVE_RENDERER)
+    target_compile_definitions(bbt PRIVATE BBT_NATIVE_RENDERER=1 BATTLEBLOCK_NATIVE_RENDERER=1 XXH_INLINE_ALL=1 BATTLEBLOCK_NX_RENDERER_DEFAULT="xenos")
+    target_include_directories(bbt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/native_nx/compat")
+    # Bibliotecas de terceros del runtime que usa el renderizador nativo.
+    target_include_directories(bbt PRIVATE "/home/diego/ref/nfsmw-android/sdk/thirdparty/xxHash" "/home/diego/ref/nfsmw-android/sdk/thirdparty/glslang")
+endif()
 
 rexglue_setup_target(bbt GPU_PLUGINS xenos)
 
@@ -67,3 +80,10 @@ foreach(ui_dependency imgui renderdoc)
         target_link_libraries(bbt PRIVATE ${ui_dependency})
     endif()
 endforeach()
+
+# Renderizador nativo: necesita funciones internas del plugin de la GPU (traductor de shaders, RegisterFile,
+# draw_util...). El plugin se compila con los símbolos ocultos; en esta rama, con visibilidad normal.
+if(BBT_NATIVE_RENDERER AND TARGET rexgpu-xenos)
+    set_target_properties(rexgpu-xenos PROPERTIES CXX_VISIBILITY_PRESET default VISIBILITY_INLINES_HIDDEN OFF)
+    target_link_libraries(bbt PRIVATE rexgpu-xenos)
+endif()

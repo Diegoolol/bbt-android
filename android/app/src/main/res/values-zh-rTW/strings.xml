@@ -71,4 +71,22 @@
     <string name="lz_movimiento">移動</string>
     <string name="lz_joystick">搖桿</string>
     <string name="lz_cruceta">十字鍵</string>
+    <string name="lz_renderizador">渲染器</string>
+    <string name="lz_emulado">模擬</string>
+    <string name="lz_nativo">原生（實驗性）</string>
+    <string name="lz_al_iniciar">在遊戲啟動時生效</string>
+    <string name="lz_cargando">載入中…</string>
+    <string name="lz_disposicion">按鈕配置</string>
+    <string name="lz_abanico">扇形</string>
+    <string name="lz_clasica">經典（控制器）</string>
+    <string name="lz_guia_mover">移動</string>
+    <string name="lz_guia_saltar">跳躍</string>
+    <string name="lz_guia_atacar">攻擊</string>
+    <string name="lz_guia_empujar">推</string>
+    <string name="lz_guia_explotar">爆炸</string>
+    <string name="lz_guia_agarrar">抓取</string>
+    <string name="lz_guia_ayuda">求助</string>
+    <string name="lz_guia_camara">在此拖曳以移動鏡頭</string>
+    <string name="lz_guia_continuar">輕觸繼續</string>
+    <string name="lz_mostrar_guia">顯示操作指南</string>
 </resources>

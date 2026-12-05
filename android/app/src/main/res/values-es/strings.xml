@@ -71,4 +71,22 @@
     <string name="lz_movimiento">Movimiento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Cruceta</string>
+    <string name="lz_renderizador">Renderizador</string>
+    <string name="lz_emulado">Emulado</string>
+    <string name="lz_nativo">Nativo (experimental)</string>
+    <string name="lz_al_iniciar">Se aplica al iniciar el juego</string>
+    <string name="lz_cargando">Cargando…</string>
+    <string name="lz_disposicion">Disposición de los botones</string>
+    <string name="lz_abanico">Abanico</string>
+    <string name="lz_clasica">Clásica (mando)</string>
+    <string name="lz_guia_mover">Mover</string>
+    <string name="lz_guia_saltar">Saltar</string>
+    <string name="lz_guia_atacar">Atacar</string>
+    <string name="lz_guia_empujar">Empujar</string>
+    <string name="lz_guia_explotar">Explotar</string>
+    <string name="lz_guia_agarrar">Agarrar</string>
+    <string name="lz_guia_ayuda">Ayuda</string>
+    <string name="lz_guia_camara">Arrastra aquí para mover la cámara</string>
+    <string name="lz_guia_continuar">Toca para continuar</string>
+    <string name="lz_mostrar_guia">Mostrar la guía de controles</string>
 </resources>

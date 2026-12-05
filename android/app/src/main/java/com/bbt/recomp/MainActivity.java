@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     static final String NOTICIAS_URL = "https://raw.githubusercontent.com/Diegoolol/bbt-android/main/noticias/";
     static volatile String noticiaRed = null;
     private static boolean descargaIniciada = false;
+    static volatile boolean noticiaTerminada = false;   // la descarga ha terminado (bien o mal)
 
     private float d;
     private android.content.Context loc;   // recursos en el idioma del juego
@@ -80,6 +81,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        // BBT: giro de pantalla instantáneo (sin animación): durante la animación de rotación del
+        // sistema la pantalla no atiende toques, y al abrir desde una pantalla de inicio vertical se notaba.
+        android.view.WindowManager.LayoutParams bbtVentana = getWindow().getAttributes();
+        bbtVentana.rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT;
+        getWindow().setAttributes(bbtVentana);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
@@ -283,6 +289,7 @@ public class MainActivity extends Activity {
                 if (t.length() > 140) t = t.substring(0, 140);
                 if (!t.isEmpty()) noticiaRed = t;
             }
+            noticiaTerminada = true;
         }, "BBT noticias").start();
     }
 
@@ -373,6 +380,15 @@ public class MainActivity extends Activity {
         jugar.setFocusable(true);
         jugar.setClickable(true);
         jugar.setOnClickListener(v -> iniciarJuego());
+        // Mientras se descarga la noticia del repositorio: gris, con una rueda y "Cargando…".
+        ruedaJugar = new android.widget.ProgressBar(this);
+        ruedaJugar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFFB0B4BA));
+        jugar.addView(ruedaJugar, 0, new LinearLayout.LayoutParams((int) (22 * d), (int) (22 * d)));
+        botonJugar = jugar;
+        iconoJugar = play;
+        textoJugar = tj;
+        inicioCarga = android.os.SystemClock.uptimeMillis();
+        vigilarCarga.run();
         LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(MATCH, (int) (58 * d));
         jlp.topMargin = (int) (12 * d);
         tarjeta.addView(jugar, jlp);
@@ -520,6 +536,10 @@ public class MainActivity extends Activity {
                         deslizador("controles_tamano", 100, 70, 140, v -> v + "%")));
                 panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
+                panelAjustes.addView(fila(t(R.string.lz_disposicion), null,
+                        pildora(t(prefs.getInt("disposicion", 0) == 1 ? R.string.lz_clasica : R.string.lz_abanico),
+                                v -> elegirDisposicion())));
+                panelAjustes.addView(fila(t(R.string.lz_mostrar_guia), null, interruptor("guia_mostrar", true)));
                 panelAjustes.addView(fila(t(R.string.lz_movimiento), null,
                         pildora(t(prefs.getInt("movimiento", 0) == 1 ? R.string.lz_cruceta : R.string.lz_joystick),
                                 v -> elegirMovimiento())));
@@ -538,6 +558,9 @@ public class MainActivity extends Activity {
                 break;
             case 3:   // Pantalla
                 panelAjustes.addView(fila(t(R.string.lz_fps), null, interruptor("mostrar_fps", false)));
+                panelAjustes.addView(fila(t(R.string.lz_renderizador), t(R.string.lz_al_iniciar),
+                        pildora(t(prefs.getInt("renderizador", 0) == 1 ? R.string.lz_nativo : R.string.lz_emulado),
+                                v -> elegirRenderizador())));
                 break;
             case 4: {   // Datos
                 panelAjustes.addView(fila(t(R.string.lz_exportar), t(R.string.lz_exportar_sub),
@@ -783,6 +806,53 @@ public class MainActivity extends Activity {
                 .setTitle(t(R.string.lz_movimiento))
                 .setItems(new String[] {t(R.string.lz_joystick), t(R.string.lz_cruceta)}, (di, cual) -> {
                     prefs.edit().putInt("movimiento", cual).apply();
+                    dibujarPanel();
+                })
+                .show();
+    }
+
+    private void elegirRenderizador() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_renderizador))
+                .setItems(new String[] {t(R.string.lz_emulado), t(R.string.lz_nativo)}, (di, cual) -> {
+                    prefs.edit().putInt("renderizador", cual).apply();
+                    dibujarPanel();
+                })
+                .show();
+    }
+
+    // ---- Botón Jugar: gris mientras se descarga la noticia; verde al terminar (o a los 4 s como mucho) ----
+    private LinearLayout botonJugar;
+    private ImageView iconoJugar;
+    private TextView textoJugar;
+    private android.widget.ProgressBar ruedaJugar;
+    private long inicioCarga;
+
+    private final Runnable vigilarCarga = new Runnable() {
+        @Override
+        public void run() {
+            if (botonJugar == null) return;
+            boolean listo = noticiaTerminada || android.os.SystemClock.uptimeMillis() - inicioCarga > 4000;
+            estadoJugar(listo);
+            if (!listo) botonJugar.postDelayed(this, 100);
+        }
+    };
+
+    private void estadoJugar(boolean listo) {
+        botonJugar.setBackground(fondoRedondeado(listo ? VERDE : 0xFF3A3F47, 16, 0));
+        textoJugar.setText(t(listo ? R.string.lz_jugar : R.string.lz_cargando));
+        textoJugar.setTextColor(listo ? OSCURO : 0xFFB0B4BA);
+        iconoJugar.setVisibility(listo ? View.VISIBLE : View.GONE);
+        ruedaJugar.setVisibility(listo ? View.GONE : View.VISIBLE);
+        botonJugar.setEnabled(listo);
+        botonJugar.setClickable(listo);
+    }
+
+    private void elegirDisposicion() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_disposicion))
+                .setItems(new String[] {t(R.string.lz_abanico), t(R.string.lz_clasica)}, (di, cual) -> {
+                    prefs.edit().putInt("disposicion", cual).apply();
                     dibujarPanel();
                 })
                 .show();

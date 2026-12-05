@@ -37,6 +37,13 @@ public class TouchControlsView extends View {
         @Override public void run() {
             int c;
             try { c = nativeGetContext(); } catch (UnsatisfiedLinkError e) { c = CTX_GAME; }
+            boolean edAhora = false;
+            try { edAhora = nativeEnEditor(); } catch (UnsatisfiedLinkError e2) { }
+            if (c != ultimoCtxDibujado || edAhora != ultimoEdDibujado) {
+                ultimoCtxDibujado = c;
+                ultimoEdDibujado = edAhora;
+                postInvalidate();   // iconos según la pantalla
+            }
             // Margen de estabilidad: la nueva situación debe durar un tiempo antes de cambiar.
             // Pausa -> partida: 150 ms (reanudar rápido). Menú -> partida: 500 ms (transiciones).
             // Hacia cualquier otra situación: 300 ms (ignorar destellos breves).
@@ -142,6 +149,7 @@ public class TouchControlsView extends View {
         final String label; final int bit, icon; final float ax, ox, fy, fr;
         float cx, cy, r;
         float vis = 0f;   // aparición animada (0 = oculto, 1 = visible)
+        boolean modoAbanico;   // BBT: disposición con la que se dibuja (se mantiene mientras se desvanece)
         Drawable drawable;
         Btn(String label, int bit, float ax, float ox, float fy, float fr, int icon) {
             this.label = label; this.bit = bit; this.ax = ax; this.ox = ox;
@@ -165,7 +173,75 @@ public class TouchControlsView extends View {
         new Btn("LT", LT, 0f, 0.40f, 0.24f, 0.08f, 0),
         new Btn("Stats", LB, 0.5f, -0.13f, 0.09f, 0.055f, R.drawable.ic_btn_stats),
         new Btn("Pausa", START, 0.5f, 0f, 0.90f, 0.055f, R.drawable.ic_btn_start),
+        new Btn("Back", BACK, 0.5f, -0.13f, 0.09f, 0.055f, 0),   // BBT: consejos, solo al editar un nivel
     };
+
+    // ---- BBT: disposición en abanico e iconos, solo en la partida y la tienda ----
+    // {desplazamiento desde el borde derecho, alto, radio}, en proporción a la altura de la pantalla.
+    private static final java.util.Map<String, float[]> ABANICO = new java.util.HashMap<>();
+    static {
+        ABANICO.put("A", new float[] {-0.211f, 0.844f, 0.084f});    // saltar: centro del abanico
+        ABANICO.put("B", new float[] {-0.444f, 0.850f, 0.070f});    // atacar
+        ABANICO.put("X", new float[] {-0.375f, 0.680f, 0.070f});    // empujar
+        ABANICO.put("Y", new float[] {-0.211f, 0.611f, 0.070f});    // explotar
+        ABANICO.put("RT", new float[] {-0.511f, 0.556f, 0.060f});   // agarrar y lanzar
+        ABANICO.put("LT", new float[] {-0.250f, 0.422f, 0.052f});   // pedir ayuda
+    }
+    private final java.util.Map<String, android.graphics.Bitmap> iconosBotones = new java.util.HashMap<>();
+    private boolean iconosCargados = false;
+    private boolean disposicionClasica = false;   // Ajustes > Controles > Disposición: rombo del mando
+    private final Paint pIcono = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final android.graphics.RectF rIcono = new android.graphics.RectF();
+    private int anchoVista, altoVista;
+
+    /** Iconos de assets/iconos_botones (solo en el APK personal); sin ellos, los botones llevan su letra. */
+    private void cargarIconosBotones() {
+        iconosCargados = true;
+        disposicionClasica = getContext().getSharedPreferences("bbt", 0).getInt("disposicion", 0) == 1;
+        for (String n : new String[] {"A", "B", "X", "Y", "RT", "LT"}) {
+            try (java.io.InputStream in = getContext().getAssets().open("iconos_botones/" + n + ".png")) {
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
+                if (bm != null) iconosBotones.put(n, bm);
+            } catch (java.io.IOException sinIcono) {
+                // Sin icono: se dibuja la letra.
+            }
+        }
+    }
+
+    private boolean enPartidaOTienda() {
+        // Partida, tienda y prueba de niveles; mientras se edita un nivel, como en los menús.
+        return gameContext == CTX_GAME && !editandoNivel;
+    }
+
+    /** Abanico en la partida y la tienda; en el resto de pantallas, la posición de siempre. */
+    private boolean editandoNivel = false;   // editor de niveles, editando (no probando): como en los menús
+
+    private void aplicarDisposicion() {
+        if (!iconosCargados) cargarIconosBotones();
+        try {
+            editandoNivel = nativeEnEditor();
+        } catch (UnsatisfiedLinkError e) {
+            editandoNivel = false;
+        }
+        if (editandoNivel && gameContext == CTX_GAME) visibleBits |= BACK;
+        else visibleBits &= ~BACK;
+        if (anchoVista == 0) return;
+        boolean abanico = enPartidaOTienda();
+        for (Btn b : btns) {
+            float[] p = ABANICO.get(b.label);
+            if (p == null) continue;
+            if ((b.bit & visibleBits) != 0 || b.vis <= 0.01f) b.modoAbanico = abanico;
+            if (b.modoAbanico && !disposicionClasica) {
+                b.cx = anchoVista + altoVista * p[0];
+                b.cy = altoVista * p[1];
+                b.r = altoVista * p[2] * escala;
+            } else {
+                b.cx = anchoVista * b.ax + altoVista * b.ox;
+                b.cy = altoVista * b.fy;
+                b.r = altoVista * b.fr * escala;
+            }
+        }
+    }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -328,6 +404,8 @@ public class TouchControlsView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
+        anchoVista = w;
+        altoVista = h;
         for (Btn b : btns) {
             b.cx = w * b.ax + h * b.ox; b.cy = h * b.fy; b.r = h * b.fr * escala;
             if (b.icon != 0 && b.drawable == null) b.drawable = getContext().getDrawable(b.icon).mutate();
@@ -343,6 +421,7 @@ public class TouchControlsView extends View {
     private Btn hit(float x, float y) {
         Btn best = null; float bestD = Float.MAX_VALUE;
         for (Btn b : btns) {
+            if (b.bit == LB && editandoNivel && gameContext == CTX_GAME) continue;   // gema oculta al editar un nivel
             if ((b.bit & visibleBits) == 0) continue;
             float d = (float) Math.hypot(x - b.cx, y - b.cy);
             if (d < b.r * 1.3f && d < bestD) { best = b; bestD = d; }
@@ -363,6 +442,10 @@ public class TouchControlsView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (mostrandoGuia) {   // la guía se cierra con el primer toque, que no llega al juego
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) cerrarGuia();
+            return true;
+        }
         int action = e.getActionMasked(), idx = e.getActionIndex();
         int w = getWidth(), h = getHeight();
         if (padMode && (hidden || swallow)) {
@@ -468,9 +551,7 @@ public class TouchControlsView extends View {
 
     /** LT/RT se dibujan como etiquetas; el resto de botones, como círculos grises. */
     private boolean drawGameButton(Canvas c, Btn b, boolean on) {
-        if (!b.label.equals("LT") && !b.label.equals("RT")) return false;
-        drawTriggerTag(c, b, on);
-        return true;
+        return false;   // LT y RT: redondos como el resto (antes, en forma de píldora: drawTriggerTag)
     }
 
     /** LT/RT: píldora con los mismos grises planos que el resto de botones. */
@@ -504,10 +585,13 @@ public class TouchControlsView extends View {
         long ahora = android.os.SystemClock.uptimeMillis();
         long dt = ultimoDibujo == 0 ? 16 : Math.min(32, ahora - ultimoDibujo);
         ultimoDibujo = ahora;
+        aplicarDisposicion();
+        comprobarGuia();
+        if (mostrandoGuia) c.drawColor(0x9E000000);   // capa de la guía, por debajo de los botones
         float paso = dt / FADE_BTN_MS;
         boolean animando = false;
         for (Btn b : btns) {
-            float objetivo = (b.bit & visibleBits) != 0 ? 1f : 0f;
+            float objetivo = (b.bit & visibleBits) != 0 && !(b.bit == LB && editandoNivel && gameContext == CTX_GAME) ? 1f : 0f;
             if (b.vis != objetivo) {
                 b.vis = objetivo > b.vis ? Math.min(objetivo, b.vis + paso) : Math.max(objetivo, b.vis - paso);
                 if (b.vis != objetivo) animando = true;
@@ -544,6 +628,34 @@ public class TouchControlsView extends View {
         boolean on = (pressed & b.bit) != 0;
         if (GAME_STYLE && drawGameButton(c, b, on)) return;
         flatCircle(c, b.cx, b.cy, b.r, on, 1f);
+        android.graphics.Bitmap icono = b.modoAbanico ? iconosBotones.get(b.label) : null;
+        if (icono == null) {
+            Drawable vec = iconoVectorial(b);
+            if (vec != null) {
+                int m = (int) (b.r * 0.62f);
+                vec.setBounds((int) b.cx - m, (int) b.cy - m, (int) b.cx + m, (int) b.cy + m);
+                vec.setAlpha(on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+                vec.draw(c);
+                if (b.bit != START && b.bit != LB && b.bit != BACK) letraEsquina(c, b, on);
+                return;
+            }
+        }
+        if (icono != null) {
+            float m = b.r * 0.72f;
+            rIcono.set(b.cx - m, b.cy - m, b.cx + m, b.cy + m);
+            pIcono.setAlpha(on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+            c.drawBitmap(icono, null, rIcono, pIcono);
+            // Letra pequeña en la esquina, para relacionarla con los avisos del juego ("pulsa X").
+            float ts = b.r * 0.36f;
+            text.setTextSize(ts);
+            textEdge.setTextSize(ts);
+            text.setColor(Color.WHITE);
+            text.setAlpha(on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+            float lx = b.cx + b.r * 0.62f, ly = b.cy + b.r * 0.80f;
+            c.drawText(b.label, lx, ly, textEdge);
+            c.drawText(b.label, lx, ly, text);
+            return;
+        }
         int alpha = CARDBOARD ? (on ? 255 : 225) : (on ? ICON_ALPHA_DOWN : ICON_ALPHA);
         final boolean visible = (b.bit & visibleBits) != 0;
         final boolean skip = false;   // saltar ahora es un icono (ic_btn_saltar)
@@ -615,19 +727,16 @@ public class TouchControlsView extends View {
                 efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.7f);
             return;
         }
-        if ((nuevos & Y) != 0) yDesde = ahora;
         if ((soltados & Y) != 0) yDesde = 0;
 
         boolean clic = false;
-        if ((nuevos & A) != 0) {
-            clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 1f);
-        } else if ((nuevos & X) != 0) {
+        if ((nuevos & X) != 0) {   // A no: el salto vibra por su sonido (vibrarEvento 15)
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.55f);
         } else if ((nuevos & B) != 0) {   // B: un golpe, más que A y X pero sin ser brusco
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_THUD, android.os.VibrationEffect.EFFECT_HEAVY_CLICK, 0.6f);
         } else if ((nuevos & RT) != 0) {   // RT: un clic al pulsar (se mantiene mucho para agarrarse)
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, android.os.VibrationEffect.EFFECT_CLICK, 0.65f);
-        } else if ((nuevos & (START | LB)) != 0) {
+        } else if ((nuevos & (START | LB | Y)) != 0) {   // Y: toque; la explosión la empieza el redoble
             clic = efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 1f);
         }
         if (clic) {
@@ -768,4 +877,183 @@ public class TouchControlsView extends View {
         flecha.moveTo(cx + punta, cy); flecha.lineTo(cx + base, cy - mitad); flecha.lineTo(cx + base, cy + mitad); flecha.close();
         c.drawPath(flecha, fill);
     }
+
+    /** El juego ha empezado la explosión con Y (suena el redoble): vibración creciente si la Y sigue pulsada. */
+    public void empezarExplosion() {
+        post(() -> {
+            if (!vibrarAlTocar || (ultimosVibrados & Y) == 0) return;
+            yDesde = android.os.SystemClock.uptimeMillis();
+            mantenido = 0;
+            actualizarMantenido(ultimosVibrados);
+        });
+    }
+
+    // ---- BBT: guía de controles (la primera vez que se juega; Ajustes > Controles la vuelve a activar) ----
+    private boolean mostrandoGuia = false, guiaComprobada = false;
+    private final Paint pGuia = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF rGuia = new android.graphics.RectF();
+
+    private void comprobarGuia() {
+        if (guiaComprobada || !enPartidaOTienda() || (visibleBits & A) == 0) return;
+        guiaComprobada = true;
+        mostrandoGuia = getContext().getSharedPreferences("bbt", 0).getBoolean("guia_mostrar", true);
+    }
+
+    private void cerrarGuia() {
+        mostrandoGuia = false;
+        getContext().getSharedPreferences("bbt", 0).edit().putBoolean("guia_mostrar", false).apply();
+        invalidate();
+    }
+
+    @Override
+    public void draw(Canvas c) {
+        super.draw(c);
+        if (mostrandoGuia) dibujarGuia(c);
+    }
+
+    /** Dirección del texto de cada botón: 0 izquierda, 1 derecha, 2 abajo, 3 arriba. */
+    private int lado(String etiqueta) {
+        boolean abanico = !disposicionClasica;
+        switch (etiqueta) {
+            case "A": return 2;
+            case "B": return abanico ? 0 : 2;
+            case "X": return 0;
+            case "Y": return abanico ? 1 : 3;
+            case "RT": return 0;
+            default: return 1;   // LT
+        }
+    }
+
+    private void dibujarGuia(Canvas c) {
+        final float h = getHeight(), w = getWidth();
+        final float ts = h * 0.034f, sep = h * 0.02f;
+        pGuia.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        pGuia.setTextSize(ts);
+        pGuia.setColor(0xFF6CC88C);
+        java.util.Map<String, Integer> textos = new java.util.HashMap<>();
+        textos.put("A", R.string.lz_guia_saltar);
+        textos.put("B", R.string.lz_guia_atacar);
+        textos.put("X", R.string.lz_guia_empujar);
+        textos.put("Y", R.string.lz_guia_explotar);
+        textos.put("RT", R.string.lz_guia_agarrar);
+        textos.put("LT", R.string.lz_guia_ayuda);
+        for (Btn b : btns) {
+            Integer id = textos.get(b.label);
+            if (id == null || (b.bit & visibleBits) == 0) continue;
+            String s = getContext().getString(id);
+            switch (lado(b.label)) {
+                case 0:
+                    pGuia.setTextAlign(Paint.Align.RIGHT);
+                    c.drawText(s, b.cx - b.r - sep, b.cy + ts * 0.35f, pGuia);
+                    break;
+                case 1:
+                    pGuia.setTextAlign(Paint.Align.LEFT);
+                    c.drawText(s, b.cx + b.r + sep, b.cy + ts * 0.35f, pGuia);
+                    break;
+                case 2:
+                    pGuia.setTextAlign(Paint.Align.CENTER);
+                    c.drawText(s, b.cx, Math.min(h - sep * 0.5f, b.cy + b.r + sep + ts * 0.8f), pGuia);
+                    break;
+                default:
+                    pGuia.setTextAlign(Paint.Align.CENTER);
+                    c.drawText(s, b.cx, b.cy - b.r - sep, pGuia);
+                    break;
+            }
+        }
+        // Mover (junto al joystick) y la cámara.
+        pGuia.setTextAlign(Paint.Align.LEFT);
+        c.drawText(getContext().getString(R.string.lz_guia_mover), left.homeX + stickR + sep, left.homeY + ts * 0.35f, pGuia);
+        pGuia.setColor(0xFFC8CCD2);
+        pGuia.setTypeface(android.graphics.Typeface.DEFAULT);
+        pGuia.setTextAlign(Paint.Align.CENTER);
+        c.drawText(getContext().getString(R.string.lz_guia_camara), w * 0.58f, h * 0.36f, pGuia);
+        // Toca para continuar.
+        String sigue = getContext().getString(R.string.lz_guia_continuar);
+        pGuia.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        float ancho = pGuia.measureText(sigue) + ts * 2.4f, alto = ts * 2.1f, cy = h * 0.22f;
+        rGuia.set(w / 2 - ancho / 2, cy - alto / 2, w / 2 + ancho / 2, cy + alto / 2);
+        pGuia.setColor(0xFF6CC88C);
+        c.drawRoundRect(rGuia, alto / 2, alto / 2, pGuia);
+        pGuia.setColor(0xFF1E2124);
+        c.drawText(sigue, w / 2, cy + ts * 0.35f, pGuia);
+    }
+
+    // ---- BBT: iconos vectoriales de los menús y del editor (en todas las versiones) ----
+    private Drawable vAceptar, vVolver, vBorrar, vSubir, vColocar, vBorrarBloque, vAlejar, vAcercar, vBloque,
+            vBloqueAlt, vConsejos, vIzquierda, vDerecha, vControles;
+    private boolean vectoresCargados = false;
+    // Menús del editor donde X borra e Y sube (se reconocerán por su pantalla; de momento, desactivado).
+    private boolean menuEditorNiveles = false;
+
+    private Drawable vector(int id) {
+        Drawable d = getContext().getDrawable(id);
+        return d != null ? d.mutate() : null;
+    }
+
+    private void cargarVectores() {
+        vectoresCargados = true;
+        vAceptar = vector(R.drawable.ic_bbt_aceptar);
+        vVolver = vector(R.drawable.ic_bbt_volver);
+        vBorrar = vector(R.drawable.ic_bbt_borrar);
+        vSubir = vector(R.drawable.ic_bbt_subir);
+        vColocar = vector(R.drawable.ic_bbt_colocar);
+        vBorrarBloque = vector(R.drawable.ic_bbt_borrar_bloque);
+        vAlejar = vector(R.drawable.ic_bbt_alejar);
+        vAcercar = vector(R.drawable.ic_bbt_acercar);
+        vBloque = vector(R.drawable.ic_bbt_bloque);
+        vBloqueAlt = vector(R.drawable.ic_bbt_bloque_alt);
+        vConsejos = vector(R.drawable.ic_bbt_consejos);
+        vIzquierda = vector(R.drawable.ic_bbt_izquierda);
+        vDerecha = vector(R.drawable.ic_bbt_derecha);
+        vControles = vector(R.drawable.ic_bbt_controles);
+    }
+
+    /** Icono de cada botón según la pantalla; null = su letra (o el dibujo de siempre). */
+    private Drawable iconoVectorial(Btn b) {
+        if (!vectoresCargados) cargarVectores();
+        // Editando un nivel (en el editor y con la situación de juego).
+        if (editandoNivel && gameContext == CTX_GAME) {
+            if (b.bit == BACK) return vConsejos;
+            switch (b.label) {
+                case "A": return vColocar;
+                case "B": return vBorrarBloque;
+                case "X": return vAcercar;
+                case "Y": return vAlejar;
+                case "LT": return vBloqueAlt;
+                case "RT": return vBloque;
+                default: return null;
+            }
+        }
+        if (gameContext == CTX_GAME) return null;   // partida sin siluetas (APK público): letras
+        // Personalización del personaje: LT y RT cambian de opción.
+        if (gameContext == CTX_CUSTOM) {
+            if (b.label.equals("LT")) return vIzquierda;
+            if (b.label.equals("RT")) return vDerecha;
+        }
+        // Menús del editor: la LB muestra los botones.
+        if (editandoNivel && b.bit == LB) return vControles;
+        // Menús (y menús del editor, donde X borra e Y sube).
+        switch (b.label) {
+            case "A": return vAceptar;
+            case "B": return vVolver;
+            case "X": return editandoNivel ? vBorrar : null;
+            case "Y": return editandoNivel ? vSubir : null;
+            default: return null;
+        }
+    }
+
+    /** Letra pequeña en la esquina del icono, para relacionarla con los avisos del juego. */
+    private void letraEsquina(Canvas c, Btn b, boolean on) {
+        float ts = b.r * 0.36f;
+        text.setTextSize(ts);
+        textEdge.setTextSize(ts);
+        text.setColor(Color.WHITE);
+        text.setAlpha(on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+        float lx = b.cx + b.r * 0.62f, ly = b.cy + b.r * 0.80f;
+        c.drawText(b.label, lx, ly, textEdge);
+        c.drawText(b.label, lx, ly, text);
+    }
+
+    private int ultimoCtxDibujado = -1;
+    private boolean ultimoEdDibujado = false;
 }

@@ -71,4 +71,22 @@
     <string name="lz_movimiento">Bewegung</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Steuerkreuz</string>
+    <string name="lz_renderizador">Renderer</string>
+    <string name="lz_emulado">Emuliert</string>
+    <string name="lz_nativo">Nativ (experimentell)</string>
+    <string name="lz_al_iniciar">Wird beim Spielstart angewendet</string>
+    <string name="lz_cargando">Wird geladen…</string>
+    <string name="lz_disposicion">Tastenanordnung</string>
+    <string name="lz_abanico">Fächer</string>
+    <string name="lz_clasica">Klassisch (Controller)</string>
+    <string name="lz_guia_mover">Bewegen</string>
+    <string name="lz_guia_saltar">Springen</string>
+    <string name="lz_guia_atacar">Angreifen</string>
+    <string name="lz_guia_empujar">Schubsen</string>
+    <string name="lz_guia_explotar">Explodieren</string>
+    <string name="lz_guia_agarrar">Greifen</string>
+    <string name="lz_guia_ayuda">Hilfe</string>
+    <string name="lz_guia_camara">Hier ziehen, um die Kamera zu bewegen</string>
+    <string name="lz_guia_continuar">Tippen zum Fortfahren</string>
+    <string name="lz_mostrar_guia">Steuerungshilfe anzeigen</string>
 </resources>

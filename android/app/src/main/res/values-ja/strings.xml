@@ -71,4 +71,22 @@
     <string name="lz_movimiento">移動</string>
     <string name="lz_joystick">ジョイスティック</string>
     <string name="lz_cruceta">十字キー</string>
+    <string name="lz_renderizador">レンダラー</string>
+    <string name="lz_emulado">エミュレート</string>
+    <string name="lz_nativo">ネイティブ（試験的）</string>
+    <string name="lz_al_iniciar">ゲーム起動時に適用されます</string>
+    <string name="lz_cargando">読み込み中…</string>
+    <string name="lz_disposicion">ボタン配置</string>
+    <string name="lz_abanico">扇形</string>
+    <string name="lz_clasica">クラシック（コントローラー）</string>
+    <string name="lz_guia_mover">移動</string>
+    <string name="lz_guia_saltar">ジャンプ</string>
+    <string name="lz_guia_atacar">攻撃</string>
+    <string name="lz_guia_empujar">押す</string>
+    <string name="lz_guia_explotar">爆発</string>
+    <string name="lz_guia_agarrar">つかむ</string>
+    <string name="lz_guia_ayuda">助けを呼ぶ</string>
+    <string name="lz_guia_camara">ここをドラッグしてカメラを動かす</string>
+    <string name="lz_guia_continuar">タップして続ける</string>
+    <string name="lz_mostrar_guia">操作ガイドを表示</string>
 </resources>

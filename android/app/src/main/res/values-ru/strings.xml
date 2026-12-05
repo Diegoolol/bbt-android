@@ -71,4 +71,22 @@
     <string name="lz_movimiento">Движение</string>
     <string name="lz_joystick">Джойстик</string>
     <string name="lz_cruceta">Крестовина</string>
+    <string name="lz_renderizador">Рендерер</string>
+    <string name="lz_emulado">Эмуляция</string>
+    <string name="lz_nativo">Нативный (экспериментальный)</string>
+    <string name="lz_al_iniciar">Применяется при запуске игры</string>
+    <string name="lz_cargando">Загрузка…</string>
+    <string name="lz_disposicion">Расположение кнопок</string>
+    <string name="lz_abanico">Веер</string>
+    <string name="lz_clasica">Классическое (геймпад)</string>
+    <string name="lz_guia_mover">Движение</string>
+    <string name="lz_guia_saltar">Прыжок</string>
+    <string name="lz_guia_atacar">Атака</string>
+    <string name="lz_guia_empujar">Толчок</string>
+    <string name="lz_guia_explotar">Взрыв</string>
+    <string name="lz_guia_agarrar">Схватить</string>
+    <string name="lz_guia_ayuda">Помощь</string>
+    <string name="lz_guia_camara">Проведите здесь, чтобы двигать камеру</string>
+    <string name="lz_guia_continuar">Нажмите, чтобы продолжить</string>
+    <string name="lz_mostrar_guia">Показать подсказку по управлению</string>
 </resources>

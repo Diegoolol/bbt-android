@@ -10,7 +10,8 @@
         android:appCategory="game" android:isGame="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <profileable android:shell="true" />
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:name=".MainActivity" android:exported="true"
             android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

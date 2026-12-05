@@ -356,3 +356,12 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
 - Iconos de la partida (siluetas propias): assets/iconos_botones, fuera del repositorio y del APK público
   (build_publica.sh los aparta como el fondo). Los iconos de menús y editor (ic_bbt_*.xml) van en todas las versiones.
 
+### Pendientes (5 de diciembre de 2026)
+1. Stick derecho invisible también al editar un nivel (gira los objetos): que no choque con los botones del editor
+   y ajustar la sensibilidad para girar.
+2. Desfase del audio en un Snapdragon 8 Elite: comprobar si es la frecuencia de la pantalla (120 Hz o más) o el
+   búfer de audio, con el comando de diagnóstico (audio_<modelo>.txt).
+3. Revisar la guía de controles con la disposición actual (textos junto a cada botón).
+4. Pantalla de carga antes del lanzador (cubre el giro de pantalla del sistema).
+5. Probar el renderizador nativo en un Snapdragon 7 Gen 1 / 695 (render passes clásicos).
+

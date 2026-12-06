@@ -89,6 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Создание плейлиста…</string>
     <string name="lz_gen_hecha" formatted="true">Плейлист создан: %1$s. Откройте его в редакторе уровней</string>
     <string name="lz_gen_error" formatted="false">Не удалось создать плейлист. Проверьте папку игры (Данные > Папка игры).</string>
+    <string name="lz_teatro" formatted="false">Театр сообщества</string>
+    <string name="lz_teatro_sub" formatted="false">Играйте в свои плейлисты через «Playlists I created» (имитация Xbox Live; загрузка занимает несколько секунд)</string>
     <string name="lz_cabezas" formatted="false">Свои головы</string>
     <string name="lz_cabezas_sub" formatted="false">Свои картинки на головах и лицах заключённых</string>
     <string name="lz_cab_nativo" formatted="false">Ваши картинки видны только с нативным рендерером (Экран > Рендерер)</string>

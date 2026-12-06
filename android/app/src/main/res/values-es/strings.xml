@@ -89,6 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Generando la playlist…</string>
     <string name="lz_gen_hecha" formatted="true">Playlist creada: %1$s. Ábrela en el editor de niveles</string>
     <string name="lz_gen_error" formatted="false">No se pudo generar la playlist. Revisa la carpeta del juego (Datos > Carpeta del juego).</string>
+    <string name="lz_teatro" formatted="false">Teatro de la comunidad</string>
+    <string name="lz_teatro_sub" formatted="false">Juega tus playlists desde «Playlists I created» (simula Xbox Live; la carga tarda unos segundos)</string>
     <string name="lz_cabezas" formatted="false">Cabezas personalizadas</string>
     <string name="lz_cabezas_sub" formatted="false">Pon tus propias imágenes en las cabezas y caras de los prisioneros</string>
     <string name="lz_cab_nativo" formatted="false">Tus imágenes solo se ven con el renderizador nativo (Pantalla > Renderizador)</string>

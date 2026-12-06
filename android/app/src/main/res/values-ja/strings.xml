@@ -89,6 +89,8 @@
     <string name="lz_gen_creando" formatted="false">プレイリストを作成中…</string>
     <string name="lz_gen_hecha" formatted="true">プレイリストを作成しました：%1$s。レベルエディターで開いてください</string>
     <string name="lz_gen_error" formatted="false">プレイリストを作成できませんでした。ゲームフォルダを確認してください（データ > ゲームフォルダ）。</string>
+    <string name="lz_teatro" formatted="false">コミュニティシアター</string>
+    <string name="lz_teatro_sub" formatted="false">「Playlists I created」から自分のプレイリストを遊べます（Xbox Live を模擬。読み込みに数秒かかります）</string>
     <string name="lz_cabezas" formatted="false">カスタムヘッド</string>
     <string name="lz_cabezas_sub" formatted="false">囚人の頭と顔に自分の画像を使う</string>
     <string name="lz_cab_nativo" formatted="false">自分の画像はネイティブレンダラーでのみ表示されます（画面 > レンダラー）</string>

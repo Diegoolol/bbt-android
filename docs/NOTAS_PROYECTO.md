@@ -463,3 +463,13 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   atraviesa desde abajo y aguanta encima, la lava rebota 6 arriba y 7 de lado. Se usa con 1 de margen salvo la subida.
 - Pendiente: niveles de piezas en vertical/zigzag o con salas grandes; ver si el teatro de la comunidad puede listar
   playlists locales.
+
+### Teatro de la comunidad (en investigación)
+- Al entrar (arena > co-op/versus > Community Theater, o los niveles de aventura de otros) el juego comprueba la
+  sesión antes de llamar a nada de red y muestra su aviso (textos 720/721 y 726/727, "You must sign in to Xbox LIVE
+  to access user-created content"). El SDK responde siempre sesión local (signin_state() = 1) y niega todos los
+  privilegios (XamUserCheckPrivilege -> 0).
+- Experimento: con el archivo files/simular_live, GameActivity pone BBT_SIMULAR_LIVE=1 y el runtime responde estado 2
+  (Live) y concede los privilegios, registrando cuáles pide el juego (parche de xam_user.cpp en CMakeLists.txt con
+  bbt_live_decl.inc; el runtime es librexruntime.so y no puede llamar a libmain). Sin el archivo no cambia nada. Siguiente paso: ver en el log
+  qué pide el juego al pasar la comprobación y si se le puede responder con playlists locales.

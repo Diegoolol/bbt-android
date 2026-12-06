@@ -222,6 +222,19 @@ bbt_patch_sdk_source_auto("src/system/xam/content_manager.cpp"
     "    if (XSUCCEEDED(ReadContentHeaderFile(rex::path_to_utf8(file_info.name), xuid, title_id,"
     "    if (X_ERROR_SUCCESS == (ReadContentHeaderFile(rex::path_to_utf8(file_info.name), xuid, title_id,")
 
+# Experimento (teatro de la comunidad): con BBT_SIMULAR_LIVE=1, sesión de Xbox Live simulada y privilegios
+# concedidos. Las funciones BbtSigninState y BbtPrivilegio van dentro del propio xam_user.cpp (bbt_live_decl.inc).
+bbt_patch_sdk_source_auto("src/kernel/xam/xam_user.cpp"
+    "(^|/)xam/xam_user\\.cpp$"
+    "u32 XamUserGetSigninState_entry(u32 user_index) {"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_live_decl.inc\"\nu32 XamUserGetSigninState_entry(u32 user_index) {"
+    "      signin_state = user_profile->signin_state()"
+    "      signin_state = BbtSigninState(user_profile->signin_state())"
+    "  info->signin_state = user_profile->signin_state()"
+    "  info->signin_state = BbtSigninState(user_profile->signin_state())"
+    "games should hopefully not try to do stuff.\n  *out_value = 0"
+    "games should hopefully not try to do stuff.\n  *out_value = BbtPrivilegio(mask, 0)")
+
 # Logros por jugador: achievements/<nombre>/58410A30.toml en lugar de un archivo para todos.
 bbt_patch_sdk_source_auto("src/system/kernel_state.cpp"
     "(^|/)system/kernel_state\\.cpp$"

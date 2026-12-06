@@ -580,6 +580,7 @@ public class MainActivity extends Activity {
                         pildora("›", v -> elegirPlaylistsImportar())));
                 panelAjustes.addView(fila(t(R.string.lz_gen), t(R.string.lz_gen_sub),
                         pildora("›", v -> elegirGenerar())));
+                panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("teatro_live", false)));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
                 if (!prefs.getString("ruta_juego", "").isEmpty())

@@ -41,6 +41,10 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             idiomaElegido = getSharedPreferences("bbt", MODE_PRIVATE).getInt("idioma", 0);
             String bbtNombre = getSharedPreferences("bbt", MODE_PRIVATE).getString("nombre", "");
             Os.setenv("BBT_USER_NAME", bbtNombre.isEmpty() ? "Curved" : bbtNombre, true);
+            // Teatro de la comunidad: con el interruptor de Datos (o el archivo files/simular_live), sesión de Xbox Live simulada.
+            boolean bbtLive = getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("teatro_live", false)
+                    || new File(base, "simular_live").exists();
+            Os.setenv("BBT_SIMULAR_LIVE", bbtLive ? "1" : "0", true);
             String bbtVersion = "";
             try {
                 bbtVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;

@@ -89,6 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Generowanie playlisty…</string>
     <string name="lz_gen_hecha" formatted="true">Utworzono playlistę: %1$s. Otwórz ją w edytorze poziomów</string>
     <string name="lz_gen_error" formatted="false">Nie udało się wygenerować playlisty. Sprawdź folder gry (Dane > Folder gry).</string>
+    <string name="lz_teatro" formatted="false">Teatr społeczności</string>
+    <string name="lz_teatro_sub" formatted="false">Graj w swoje playlisty z „Playlists I created” (symuluje Xbox Live; wczytywanie trwa kilka sekund)</string>
     <string name="lz_cabezas" formatted="false">Własne głowy</string>
     <string name="lz_cabezas_sub" formatted="false">Wstaw własne obrazy na głowy i twarze więźniów</string>
     <string name="lz_cab_nativo" formatted="false">Twoje obrazy widać tylko z natywnym rendererem (Ekran > Renderer)</string>

@@ -89,6 +89,8 @@
     <string name="lz_gen_creando" formatted="false">플레이리스트를 만드는 중…</string>
     <string name="lz_gen_hecha" formatted="true">플레이리스트를 만들었습니다: %1$s. 레벨 에디터에서 여세요</string>
     <string name="lz_gen_error" formatted="false">플레이리스트를 만들지 못했습니다. 게임 폴더를 확인하세요 (데이터 > 게임 폴더).</string>
+    <string name="lz_teatro" formatted="false">커뮤니티 극장</string>
+    <string name="lz_teatro_sub" formatted="false">「Playlists I created」에서 내 플레이리스트를 플레이합니다 (Xbox Live 모의, 로딩에 몇 초 걸림)</string>
     <string name="lz_cabezas" formatted="false">커스텀 머리</string>
     <string name="lz_cabezas_sub" formatted="false">죄수들의 머리와 얼굴에 내 이미지를 넣기</string>
     <string name="lz_cab_nativo" formatted="false">내 이미지는 네이티브 렌더러에서만 보입니다 (화면 > 렌더러)</string>

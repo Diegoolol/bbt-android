@@ -89,6 +89,8 @@
     <string name="lz_gen_creando" formatted="false">正在產生關卡列表…</string>
     <string name="lz_gen_hecha" formatted="true">已建立關卡列表：%1$s。請在關卡編輯器中開啟</string>
     <string name="lz_gen_error" formatted="false">無法產生關卡列表。請檢查遊戲資料夾（資料 > 遊戲資料夾）。</string>
+    <string name="lz_teatro" formatted="false">社群劇場</string>
+    <string name="lz_teatro_sub" formatted="false">從「Playlists I created」遊玩你的播放清單（模擬 Xbox Live，載入需要幾秒）</string>
     <string name="lz_cabezas" formatted="false">自訂頭像</string>
     <string name="lz_cabezas_sub" formatted="false">把你自己的圖片放到囚犯的頭和臉上</string>
     <string name="lz_cab_nativo" formatted="false">你的圖片只在原生渲染器下顯示（顯示 > 渲染器）</string>

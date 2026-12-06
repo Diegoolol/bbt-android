@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">Imported: %1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">Skipped (not valid): %1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">No valid playlist was found in that file</string>
+    <string name="lz_gen" formatted="false">Generate playlist</string>
+    <string name="lz_gen_sub" formatted="false">15 new levels for the editor, made from your game</string>
+    <string name="lz_gen_remix" formatted="false">Remix of official levels (single player)</string>
+    <string name="lz_gen_piezas_facil" formatted="false">Pieces of official levels: easy</string>
+    <string name="lz_gen_piezas_normal" formatted="false">Pieces of official levels: normal</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">Pieces of official levels: hard</string>
+    <string name="lz_gen_aleatoria" formatted="false">Simple random</string>
+    <string name="lz_gen_creando" formatted="false">Generating the playlist…</string>
+    <string name="lz_gen_hecha" formatted="true">Playlist created: %1$s. Open it in the level editor</string>
+    <string name="lz_gen_error" formatted="false">Couldn\'t generate the playlist. Check the game folder (Data > Game folder).</string>
     <string name="lz_cabezas" formatted="false">Custom heads</string>
     <string name="lz_cabezas_sub" formatted="false">Put your own images on the prisoners\' heads and faces</string>
     <string name="lz_cab_nativo" formatted="false">Your images only show with the native renderer (Display > Renderer)</string>

@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">Importiert: %1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">Übersprungen (ungültig): %1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">In dieser Datei wurde keine gültige Playlist gefunden</string>
+    <string name="lz_gen" formatted="false">Playlist erzeugen</string>
+    <string name="lz_gen_sub" formatted="false">15 neue Level für den Editor, aus deinem Spiel erstellt</string>
+    <string name="lz_gen_remix" formatted="false">Remix offizieller Level (Einzelspieler)</string>
+    <string name="lz_gen_piezas_facil" formatted="false">Teile offizieller Level: leicht</string>
+    <string name="lz_gen_piezas_normal" formatted="false">Teile offizieller Level: normal</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">Teile offizieller Level: schwer</string>
+    <string name="lz_gen_aleatoria" formatted="false">Einfach zufällig</string>
+    <string name="lz_gen_creando" formatted="false">Playlist wird erzeugt…</string>
+    <string name="lz_gen_hecha" formatted="true">Playlist erstellt: %1$s. Öffne sie im Level-Editor</string>
+    <string name="lz_gen_error" formatted="false">Die Playlist konnte nicht erzeugt werden. Prüfe den Spielordner (Daten > Spielordner).</string>
     <string name="lz_cabezas" formatted="false">Eigene Köpfe</string>
     <string name="lz_cabezas_sub" formatted="false">Eigene Bilder für Köpfe und Gesichter der Gefangenen</string>
     <string name="lz_cab_nativo" formatted="false">Deine Bilder erscheinen nur mit dem nativen Renderer (Anzeige > Renderer)</string>

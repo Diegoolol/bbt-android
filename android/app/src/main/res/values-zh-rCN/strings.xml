@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">已导入：%1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">已跳过（无效）：%1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">该文件中没有找到有效的关卡列表</string>
+    <string name="lz_gen" formatted="false">生成关卡列表</string>
+    <string name="lz_gen_sub" formatted="false">用你的游戏生成 15 个编辑器新关卡</string>
+    <string name="lz_gen_remix" formatted="false">官方关卡混编（单人）</string>
+    <string name="lz_gen_piezas_facil" formatted="false">官方关卡片段：简单</string>
+    <string name="lz_gen_piezas_normal" formatted="false">官方关卡片段：普通</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">官方关卡片段：困难</string>
+    <string name="lz_gen_aleatoria" formatted="false">简单随机</string>
+    <string name="lz_gen_creando" formatted="false">正在生成关卡列表…</string>
+    <string name="lz_gen_hecha" formatted="true">已创建关卡列表：%1$s。请在关卡编辑器中打开</string>
+    <string name="lz_gen_error" formatted="false">无法生成关卡列表。请检查游戏文件夹（数据 > 游戏文件夹）。</string>
     <string name="lz_cabezas" formatted="false">自定义头像</string>
     <string name="lz_cabezas_sub" formatted="false">把你自己的图片放到囚犯的头和脸上</string>
     <string name="lz_cab_nativo" formatted="false">你的图片只在原生渲染器下显示（显示 > 渲染器）</string>

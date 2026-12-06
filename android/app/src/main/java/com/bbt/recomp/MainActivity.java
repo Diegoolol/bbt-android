@@ -578,6 +578,8 @@ public class MainActivity extends Activity {
                         pildora("›", v -> elegirPlaylistsExportar())));
                 panelAjustes.addView(fila(t(R.string.lz_playlists_importar), t(R.string.lz_playlists_importar_sub),
                         pildora("›", v -> elegirPlaylistsImportar())));
+                panelAjustes.addView(fila(t(R.string.lz_gen), t(R.string.lz_gen_sub),
+                        pildora("›", v -> elegirGenerar())));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
                 if (!prefs.getString("ruta_juego", "").isEmpty())
@@ -853,6 +855,68 @@ public class MainActivity extends Activity {
             msg.append(t(R.string.lz_playlists_omitidas, String.join(", ", r.omitidas)));
         }
         aviso(msg.toString());
+    }
+
+    // ---- Generar playlists para el editor (la lógica está en Generador) ----
+    private static volatile boolean generando = false;
+
+    private void elegirGenerar() {
+        final Generador.Modo[] modos = {Generador.Modo.REMIX, Generador.Modo.PIEZAS_FACIL, Generador.Modo.PIEZAS_NORMAL,
+                Generador.Modo.PIEZAS_DIFICIL, Generador.Modo.ALEATORIA};
+        String[] opciones = {t(R.string.lz_gen_remix), t(R.string.lz_gen_piezas_facil), t(R.string.lz_gen_piezas_normal),
+                t(R.string.lz_gen_piezas_dificil), t(R.string.lz_gen_aleatoria)};
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_gen))
+                .setItems(opciones, (di, cual) -> generarPlaylist(modos[cual]))
+                .show();
+    }
+
+    /**
+     * Genera e instala la playlist en otro hilo (lee los niveles de la carpeta del juego). Mientras tanto, un diálogo
+     * de carga que no se puede cerrar tapa el lanzador, para no abrir el juego antes de que la playlist exista.
+     */
+    private void generarPlaylist(Generador.Modo modo) {
+        if (generando) return;
+        generando = true;
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_gen_creando));
+        final File juego = gameDir(this), raiz = raizPlaylists();
+        final long semilla = 1 + new java.util.Random().nextInt(99999);
+        new Thread(() -> {
+            String nombre;
+            try {
+                nombre = Generador.generarEInstalar(modo, juego, raiz, semilla);
+            } catch (Exception | OutOfMemoryError e) {
+                nombre = null;
+            }
+            final String n = nombre;
+            generando = false;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed() && carga.isShowing()) carga.dismiss();
+                aviso(n != null ? t(R.string.lz_gen_hecha, n) : t(R.string.lz_gen_error));
+            });
+        }, "generar").start();
+    }
+
+    /** Diálogo de espera: rueda de carga y un texto; no se cierra con atrás ni tocando fuera. */
+    private android.app.AlertDialog dialogoCarga(String mensaje) {
+        LinearLayout caja = new LinearLayout(this);
+        caja.setGravity(Gravity.CENTER_VERTICAL);
+        int p = (int) (20 * d);
+        caja.setPadding(p, p, p, p);
+        android.widget.ProgressBar rueda = new android.widget.ProgressBar(this);
+        rueda.setIndeterminate(true);
+        caja.addView(rueda, new LinearLayout.LayoutParams((int) (40 * d), (int) (40 * d)));
+        TextView txt = texto(mensaje, medium, 15, 0xFFF6F6F6);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.leftMargin = (int) (16 * d);
+        caja.addView(txt, lp);
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setView(caja)
+                .setCancelable(false)
+                .create();
+        dlg.setCanceledOnTouchOutside(false);
+        dlg.show();
+        return dlg;
     }
 
     /** Nombre del archivo elegido (da nombre a una playlist suelta, sin cabecera). */

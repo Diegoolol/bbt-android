@@ -445,3 +445,21 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   files/texturas_reemplazo/<HASH>_personalizada.png) o "Volver a la original". Se ven en la siguiente partida, solo
   con el renderizador nativo.
 - Pendiente: mostrar solo las desbloqueadas (buscar en el guardado cómo apunta el juego la forma y el número de cara).
+
+### Generar playlists para el editor (Datos > Generar playlist)
+- Generador.java (sin Android) arma 15 niveles y los instala con Playlists.importar (como un zip importado). Lee los
+  niveles oficiales de un jugador de la carpeta del juego (GameData/Playlists/Campaign1-8 y ChallengeSolo): la APK no
+  lleva niveles del juego. Se hizo y probó antes en Python (bbt_editor.py); la versión Java da las mismas piezas y el
+  mismo resultado del recorrido.
+- Formato de nivel: 16 bytes de cabecera (1 ancho, 2 alto, 4 estilo de bloques; el resto, cielo/fondo/colores, sin
+  descifrar) + cuadrícula fila a fila de arriba abajo. Códigos de bloque: tabla de
+  joshuabragg.github.io/Battle-Block-Theater-Level-Editor. Meta: 06 (funciona con fresas). #PlaylistInfo#: 0-7 a cero.
+- Adaptación al editor: gema -> fresa, gato con gema -> con fresa, bloques con gema -> con fresa; se quitan el estambre,
+  lo de la historia (puertas especiales, tienda, final, entrada secreta, sombrero dorado...), la "T" azul, las mochilas
+  y los carteles salvo flechas y rayo (comprobado en el menú del editor). Espejo con los pares izquierda/derecha.
+- Modos: Remix (oficiales completos, la mitad en espejo: los más divertidos), Piezas fácil/normal/difícil (trozos de
+  4-10 x 3-8 que se pueden cruzar, colocados en fila: salen niveles lineales) y Aleatoria simple.
+- Recorrido de un jugador (medido en el juego): 1 bloque de alto, sube 3, cruza fosos de 5, el agua mata, la nube se
+  atraviesa desde abajo y aguanta encima, la lava rebota 6 arriba y 7 de lado. Se usa con 1 de margen salvo la subida.
+- Pendiente: niveles de piezas en vertical/zigzag o con salas grandes; ver si el teatro de la comunidad puede listar
+  playlists locales.

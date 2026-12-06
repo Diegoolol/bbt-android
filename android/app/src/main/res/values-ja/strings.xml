@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">読み込み完了：%1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">スキップ（無効）：%1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">このファイルに有効なプレイリストが見つかりませんでした</string>
+    <string name="lz_gen" formatted="false">プレイリストを作成</string>
+    <string name="lz_gen_sub" formatted="false">ゲームのデータから作るエディター用の新しいレベル15個</string>
+    <string name="lz_gen_remix" formatted="false">公式レベルのリミックス（1人用）</string>
+    <string name="lz_gen_piezas_facil" formatted="false">公式レベルのパーツ：かんたん</string>
+    <string name="lz_gen_piezas_normal" formatted="false">公式レベルのパーツ：ふつう</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">公式レベルのパーツ：むずかしい</string>
+    <string name="lz_gen_aleatoria" formatted="false">シンプルなランダム</string>
+    <string name="lz_gen_creando" formatted="false">プレイリストを作成中…</string>
+    <string name="lz_gen_hecha" formatted="true">プレイリストを作成しました：%1$s。レベルエディターで開いてください</string>
+    <string name="lz_gen_error" formatted="false">プレイリストを作成できませんでした。ゲームフォルダを確認してください（データ > ゲームフォルダ）。</string>
     <string name="lz_cabezas" formatted="false">カスタムヘッド</string>
     <string name="lz_cabezas_sub" formatted="false">囚人の頭と顔に自分の画像を使う</string>
     <string name="lz_cab_nativo" formatted="false">自分の画像はネイティブレンダラーでのみ表示されます（画面 > レンダラー）</string>

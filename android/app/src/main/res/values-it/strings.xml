@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">Importate: %1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">Saltate (non valide): %1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">Nessuna playlist valida trovata in quel file</string>
+    <string name="lz_gen" formatted="false">Genera playlist</string>
+    <string name="lz_gen_sub" formatted="false">15 nuovi livelli per l\'editor, creati dal tuo gioco</string>
+    <string name="lz_gen_remix" formatted="false">Remix dei livelli ufficiali (giocatore singolo)</string>
+    <string name="lz_gen_piezas_facil" formatted="false">Pezzi di livelli ufficiali: facile</string>
+    <string name="lz_gen_piezas_normal" formatted="false">Pezzi di livelli ufficiali: normale</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">Pezzi di livelli ufficiali: difficile</string>
+    <string name="lz_gen_aleatoria" formatted="false">Casuale semplice</string>
+    <string name="lz_gen_creando" formatted="false">Generazione della playlist…</string>
+    <string name="lz_gen_hecha" formatted="true">Playlist creata: %1$s. Aprila nell\'editor dei livelli</string>
+    <string name="lz_gen_error" formatted="false">Impossibile generare la playlist. Controlla la cartella del gioco (Dati > Cartella del gioco).</string>
     <string name="lz_cabezas" formatted="false">Teste personalizzate</string>
     <string name="lz_cabezas_sub" formatted="false">Metti le tue immagini sulle teste e sui volti dei prigionieri</string>
     <string name="lz_cab_nativo" formatted="false">Le tue immagini si vedono solo con il renderer nativo (Schermo > Renderer)</string>

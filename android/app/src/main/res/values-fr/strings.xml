@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">Importées : %1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">Ignorées (non valides) : %1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">Aucune playlist valide n\'a été trouvée dans ce fichier</string>
+    <string name="lz_gen" formatted="false">Générer une playlist</string>
+    <string name="lz_gen_sub" formatted="false">15 nouveaux niveaux pour l\'éditeur, créés à partir de ton jeu</string>
+    <string name="lz_gen_remix" formatted="false">Remix de niveaux officiels (un joueur)</string>
+    <string name="lz_gen_piezas_facil" formatted="false">Morceaux de niveaux officiels : facile</string>
+    <string name="lz_gen_piezas_normal" formatted="false">Morceaux de niveaux officiels : normal</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">Morceaux de niveaux officiels : difficile</string>
+    <string name="lz_gen_aleatoria" formatted="false">Aléatoire simple</string>
+    <string name="lz_gen_creando" formatted="false">Génération de la playlist…</string>
+    <string name="lz_gen_hecha" formatted="true">Playlist créée : %1$s. Ouvre-la dans l\'éditeur de niveaux</string>
+    <string name="lz_gen_error" formatted="false">Impossible de générer la playlist. Vérifie le dossier du jeu (Données > Dossier du jeu).</string>
     <string name="lz_cabezas" formatted="false">Têtes personnalisées</string>
     <string name="lz_cabezas_sub" formatted="false">Mets tes propres images sur les têtes et visages des prisonniers</string>
     <string name="lz_cab_nativo" formatted="false">Tes images ne s\'affichent qu\'avec le moteur de rendu natif (Affichage > Moteur de rendu)</string>

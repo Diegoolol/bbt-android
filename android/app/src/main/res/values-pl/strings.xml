@@ -79,6 +79,16 @@
     <string name="lz_playlists_importadas" formatted="true">Zaimportowano: %1$s</string>
     <string name="lz_playlists_omitidas" formatted="true">Pominięto (nieprawidłowe): %1$s</string>
     <string name="lz_playlists_no_validas" formatted="false">W tym pliku nie znaleziono prawidłowej playlisty</string>
+    <string name="lz_gen" formatted="false">Generuj playlistę</string>
+    <string name="lz_gen_sub" formatted="false">15 nowych poziomów do edytora, stworzonych z twojej gry</string>
+    <string name="lz_gen_remix" formatted="false">Remiks oficjalnych poziomów (jeden gracz)</string>
+    <string name="lz_gen_piezas_facil" formatted="false">Fragmenty oficjalnych poziomów: łatwe</string>
+    <string name="lz_gen_piezas_normal" formatted="false">Fragmenty oficjalnych poziomów: normalne</string>
+    <string name="lz_gen_piezas_dificil" formatted="false">Fragmenty oficjalnych poziomów: trudne</string>
+    <string name="lz_gen_aleatoria" formatted="false">Prosta losowa</string>
+    <string name="lz_gen_creando" formatted="false">Generowanie playlisty…</string>
+    <string name="lz_gen_hecha" formatted="true">Utworzono playlistę: %1$s. Otwórz ją w edytorze poziomów</string>
+    <string name="lz_gen_error" formatted="false">Nie udało się wygenerować playlisty. Sprawdź folder gry (Dane > Folder gry).</string>
     <string name="lz_cabezas" formatted="false">Własne głowy</string>
     <string name="lz_cabezas_sub" formatted="false">Wstaw własne obrazy na głowy i twarze więźniów</string>
     <string name="lz_cab_nativo" formatted="false">Twoje obrazy widać tylko z natywnym rendererem (Ekran > Renderer)</string>

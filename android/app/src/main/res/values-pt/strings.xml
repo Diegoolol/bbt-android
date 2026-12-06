@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Não foi possível gerar a playlist. Verifique a pasta do jogo (Dados > Pasta do jogo).</string>
     <string name="lz_teatro" formatted="false">Teatro da comunidade</string>
     <string name="lz_teatro_sub" formatted="false">Jogue suas playlists em «Playlists I created» (simula o Xbox Live; o carregamento leva alguns segundos)</string>
+    <string name="lz_mods" formatted="false">Mods</string>
+    <string name="lz_mods_sub" formatted="false">Arquivos e texturas extras para o jogo, sem mexer na sua cópia</string>
+    <string name="lz_mods_ayuda" formatted="false">Os mods são aplicados ao iniciar o jogo. Se dois mods mudam o mesmo arquivo, vence o que está mais acima. Instale um mod a partir de um .zip com mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">Nenhum mod instalado.</string>
+    <string name="lz_mods_instalar" formatted="false">Instalar .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Instalando o mod…</string>
+    <string name="lz_mods_instalado" formatted="true">Mod instalado: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">O .zip não tem mod.json (na raiz ou dentro de uma única pasta).</string>
+    <string name="lz_mods_error_zip" formatted="false">Não foi possível instalar o mod: o arquivo não é um .zip válido.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Apagar o mod %1$s?</string>
+    <string name="lz_mods_borrar" formatted="false">Apagar</string>
+    <string name="lz_mods_de" formatted="true">por %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d arquivo(s) mudado(s) por um mod mais acima</string>
     <string name="lz_cabezas" formatted="false">Cabeças personalizadas</string>
     <string name="lz_cabezas_sub" formatted="false">Coloque suas próprias imagens nas cabeças e rostos dos prisioneiros</string>
     <string name="lz_cab_nativo" formatted="false">Suas imagens só aparecem com o renderizador nativo (Tela > Renderizador)</string>

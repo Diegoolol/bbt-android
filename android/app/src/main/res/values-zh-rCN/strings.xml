@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">无法生成关卡列表。请检查游戏文件夹（数据 > 游戏文件夹）。</string>
     <string name="lz_teatro" formatted="false">社区剧场</string>
     <string name="lz_teatro_sub" formatted="false">从“Playlists I created”游玩你的播放列表（模拟 Xbox Live，加载需要几秒）</string>
+    <string name="lz_mods" formatted="false">模组</string>
+    <string name="lz_mods_sub" formatted="false">为游戏添加额外的文件和纹理，不修改你的副本</string>
+    <string name="lz_mods_ayuda" formatted="false">模组在游戏启动时生效。如果两个模组修改同一个文件，列表中靠上的优先。可从包含 mod.json 的 .zip 安装模组。</string>
+    <string name="lz_mods_vacio" formatted="false">尚未安装模组。</string>
+    <string name="lz_mods_instalar" formatted="false">安装 .zip</string>
+    <string name="lz_mods_instalando" formatted="false">正在安装模组…</string>
+    <string name="lz_mods_instalado" formatted="true">模组已安装：%1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">该 .zip 中没有 mod.json（应在根目录或唯一的文件夹中）。</string>
+    <string name="lz_mods_error_zip" formatted="false">无法安装模组：该文件不是有效的 .zip。</string>
+    <string name="lz_mods_borrar_q" formatted="true">删除模组 %1$s？</string>
+    <string name="lz_mods_borrar" formatted="false">删除</string>
+    <string name="lz_mods_de" formatted="true">作者：%1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d 个文件被上方的模组修改</string>
     <string name="lz_cabezas" formatted="false">自定义头像</string>
     <string name="lz_cabezas_sub" formatted="false">把你自己的图片放到囚犯的头和脸上</string>
     <string name="lz_cab_nativo" formatted="false">你的图片只在原生渲染器下显示（显示 > 渲染器）</string>

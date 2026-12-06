@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">プレイリストを作成できませんでした。ゲームフォルダを確認してください（データ > ゲームフォルダ）。</string>
     <string name="lz_teatro" formatted="false">コミュニティシアター</string>
     <string name="lz_teatro_sub" formatted="false">「Playlists I created」から自分のプレイリストを遊べます（Xbox Live を模擬。読み込みに数秒かかります）</string>
+    <string name="lz_mods" formatted="false">MOD</string>
+    <string name="lz_mods_sub" formatted="false">ゲーム用の追加ファイルとテクスチャ（元のコピーは変更しません）</string>
+    <string name="lz_mods_ayuda" formatted="false">MODはゲーム起動時に適用されます。2つのMODが同じファイルを変更する場合は、リストの上にあるMODが優先されます。mod.jsonを含む.zipからMODをインストールできます。</string>
+    <string name="lz_mods_vacio" formatted="false">インストールされたMODはありません。</string>
+    <string name="lz_mods_instalar" formatted="false">.zipをインストール</string>
+    <string name="lz_mods_instalando" formatted="false">MODをインストール中…</string>
+    <string name="lz_mods_instalado" formatted="true">MODをインストールしました：%1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">.zipにmod.jsonがありません（ルートまたは1つのフォルダー内に必要です）。</string>
+    <string name="lz_mods_error_zip" formatted="false">MODをインストールできませんでした：有効な.zipではありません。</string>
+    <string name="lz_mods_borrar_q" formatted="true">MOD「%1$s」を削除しますか？</string>
+    <string name="lz_mods_borrar" formatted="false">削除</string>
+    <string name="lz_mods_de" formatted="true">作者：%1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d個のファイルが上のMODで変更されています</string>
     <string name="lz_cabezas" formatted="false">カスタムヘッド</string>
     <string name="lz_cabezas_sub" formatted="false">囚人の頭と顔に自分の画像を使う</string>
     <string name="lz_cab_nativo" formatted="false">自分の画像はネイティブレンダラーでのみ表示されます（画面 > レンダラー）</string>

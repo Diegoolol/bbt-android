@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Impossible de générer la playlist. Vérifie le dossier du jeu (Données > Dossier du jeu).</string>
     <string name="lz_teatro" formatted="false">Théâtre communautaire</string>
     <string name="lz_teatro_sub" formatted="false">Joue tes playlists depuis « Playlists I created » (simule Xbox Live ; le chargement prend quelques secondes)</string>
+    <string name="lz_mods" formatted="false">Mods</string>
+    <string name="lz_mods_sub" formatted="false">Fichiers et textures en plus pour le jeu, sans toucher à ta copie</string>
+    <string name="lz_mods_ayuda" formatted="false">Les mods sont appliqués au lancement du jeu. Si deux mods modifient le même fichier, celui placé plus haut gagne. Installe un mod depuis un .zip contenant mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">Aucun mod installé.</string>
+    <string name="lz_mods_instalar" formatted="false">Installer un .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Installation du mod…</string>
+    <string name="lz_mods_instalado" formatted="true">Mod installé : %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">Le .zip ne contient pas de mod.json (à la racine ou dans un seul dossier).</string>
+    <string name="lz_mods_error_zip" formatted="false">Impossible d\'installer le mod : le fichier n\'est pas un .zip valide.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Supprimer le mod %1$s ?</string>
+    <string name="lz_mods_borrar" formatted="false">Supprimer</string>
+    <string name="lz_mods_de" formatted="true">par %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d fichier(s) modifié(s) par un mod plus haut</string>
     <string name="lz_cabezas" formatted="false">Têtes personnalisées</string>
     <string name="lz_cabezas_sub" formatted="false">Mets tes propres images sur les têtes et visages des prisonniers</string>
     <string name="lz_cab_nativo" formatted="false">Tes images ne s\'affichent qu\'avec le moteur de rendu natif (Affichage > Moteur de rendu)</string>

@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">No se pudo generar la playlist. Revisa la carpeta del juego (Datos > Carpeta del juego).</string>
     <string name="lz_teatro" formatted="false">Teatro de la comunidad</string>
     <string name="lz_teatro_sub" formatted="false">Juega tus playlists desde «Playlists I created» (simula Xbox Live; la carga tarda unos segundos)</string>
+    <string name="lz_mods" formatted="false">Mods</string>
+    <string name="lz_mods_sub" formatted="false">Archivos y texturas extra para el juego, sin tocar tu copia</string>
+    <string name="lz_mods_ayuda" formatted="false">Los mods se aplican al iniciar el juego. Si dos mods cambian el mismo archivo, gana el de más arriba. Instala un mod desde un .zip que tenga mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">No hay mods instalados.</string>
+    <string name="lz_mods_instalar" formatted="false">Instalar .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Instalando el mod…</string>
+    <string name="lz_mods_instalado" formatted="true">Mod instalado: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">El .zip no tiene mod.json (en la raíz o dentro de una sola carpeta).</string>
+    <string name="lz_mods_error_zip" formatted="false">No se pudo instalar el mod: el archivo no es un .zip válido.</string>
+    <string name="lz_mods_borrar_q" formatted="true">¿Borrar el mod %1$s?</string>
+    <string name="lz_mods_borrar" formatted="false">Borrar</string>
+    <string name="lz_mods_de" formatted="true">por %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d archivo(s) los cambia un mod de más arriba</string>
     <string name="lz_cabezas" formatted="false">Cabezas personalizadas</string>
     <string name="lz_cabezas_sub" formatted="false">Pon tus propias imágenes en las cabezas y caras de los prisioneros</string>
     <string name="lz_cab_nativo" formatted="false">Tus imágenes solo se ven con el renderizador nativo (Pantalla > Renderizador)</string>

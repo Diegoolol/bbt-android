@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Не удалось создать плейлист. Проверьте папку игры (Данные > Папка игры).</string>
     <string name="lz_teatro" formatted="false">Театр сообщества</string>
     <string name="lz_teatro_sub" formatted="false">Играйте в свои плейлисты через «Playlists I created» (имитация Xbox Live; загрузка занимает несколько секунд)</string>
+    <string name="lz_mods" formatted="false">Моды</string>
+    <string name="lz_mods_sub" formatted="false">Дополнительные файлы и текстуры для игры, без изменения вашей копии</string>
+    <string name="lz_mods_ayuda" formatted="false">Моды применяются при запуске игры. Если два мода меняют один и тот же файл, побеждает тот, что выше в списке. Установите мод из .zip с файлом mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">Моды не установлены.</string>
+    <string name="lz_mods_instalar" formatted="false">Установить .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Установка мода…</string>
+    <string name="lz_mods_instalado" formatted="true">Мод установлен: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">В .zip нет mod.json (в корне или в единственной папке).</string>
+    <string name="lz_mods_error_zip" formatted="false">Не удалось установить мод: файл не является корректным .zip.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Удалить мод %1$s?</string>
+    <string name="lz_mods_borrar" formatted="false">Удалить</string>
+    <string name="lz_mods_de" formatted="true">автор: %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">Файлов, изменённых модом выше: %1$d</string>
     <string name="lz_cabezas" formatted="false">Свои головы</string>
     <string name="lz_cabezas_sub" formatted="false">Свои картинки на головах и лицах заключённых</string>
     <string name="lz_cab_nativo" formatted="false">Ваши картинки видны только с нативным рендерером (Экран > Рендерер)</string>

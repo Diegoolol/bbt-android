@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Nie udało się wygenerować playlisty. Sprawdź folder gry (Dane > Folder gry).</string>
     <string name="lz_teatro" formatted="false">Teatr społeczności</string>
     <string name="lz_teatro_sub" formatted="false">Graj w swoje playlisty z „Playlists I created” (symuluje Xbox Live; wczytywanie trwa kilka sekund)</string>
+    <string name="lz_mods" formatted="false">Mody</string>
+    <string name="lz_mods_sub" formatted="false">Dodatkowe pliki i tekstury do gry, bez zmieniania twojej kopii</string>
+    <string name="lz_mods_ayuda" formatted="false">Mody są stosowane przy uruchomieniu gry. Jeśli dwa mody zmieniają ten sam plik, wygrywa ten wyżej na liście. Zainstaluj mod z pliku .zip zawierającego mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">Brak zainstalowanych modów.</string>
+    <string name="lz_mods_instalar" formatted="false">Zainstaluj .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Instalowanie moda…</string>
+    <string name="lz_mods_instalado" formatted="true">Zainstalowano mod: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">Plik .zip nie zawiera mod.json (w katalogu głównym ani w jednym folderze).</string>
+    <string name="lz_mods_error_zip" formatted="false">Nie udało się zainstalować moda: plik nie jest prawidłowym archiwum .zip.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Usunąć mod %1$s?</string>
+    <string name="lz_mods_borrar" formatted="false">Usuń</string>
+    <string name="lz_mods_de" formatted="true">autor: %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">Pliki zmienione przez mod wyżej: %1$d</string>
     <string name="lz_cabezas" formatted="false">Własne głowy</string>
     <string name="lz_cabezas_sub" formatted="false">Wstaw własne obrazy na głowy i twarze więźniów</string>
     <string name="lz_cab_nativo" formatted="false">Twoje obrazy widać tylko z natywnym rendererem (Ekran > Renderer)</string>

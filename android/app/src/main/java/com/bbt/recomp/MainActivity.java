@@ -580,6 +580,7 @@ public class MainActivity extends Activity {
                         pildora("›", v -> elegirPlaylistsImportar())));
                 panelAjustes.addView(fila(t(R.string.lz_gen), t(R.string.lz_gen_sub),
                         pildora("›", v -> elegirGenerar())));
+                panelAjustes.addView(fila(t(R.string.lz_mods), t(R.string.lz_mods_sub), pildora("›", v -> mostrarMods())));
                 panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("teatro_live", false)));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
@@ -702,7 +703,7 @@ public class MainActivity extends Activity {
     }
 
     // ---- Datos: copia de seguridad y carpeta del juego ----
-    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4;
+    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4, PEDIR_MOD = 5;
     private static boolean volverAAjustes = false;
     private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements"};
 
@@ -937,6 +938,197 @@ public class MainActivity extends Activity {
     private static int cabezaAncho, cabezaAlto;
 
     /** Cabezas del juego (de LittleGuyAnims.baf) por grupo; las cambiadas, con borde verde. */
+    // ---- Mods por capas (Mods.java): lista, activar, ordenar, instalar desde .zip y borrar ----
+    // El runtime aplica los mods activos al iniciar el juego (files/mods_activos.txt, que escribe Mods.guardar).
+    private void mostrarMods() {
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        final int ancho = Math.max(dm.widthPixels, dm.heightPixels);
+        final int alto = Math.min(dm.widthPixels, dm.heightPixels);
+        final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+        FrameLayout raiz = fondoLanzador();
+
+        LinearLayout barra = new LinearLayout(this);
+        barra.setGravity(Gravity.CENTER_VERTICAL);
+        TextView volver = texto("←", bold, 16, 0xFFF6F6F6);
+        volver.setGravity(Gravity.CENTER);
+        volver.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
+        volver.setFocusable(true);
+        volver.setOnClickListener(v -> mostrarAjustes());
+        barra.addView(volver, new LinearLayout.LayoutParams((int) (34 * d), (int) (34 * d)));
+        TextView titulo = texto(t(R.string.lz_mods), bold, 20, 0xFFF6F6F6);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        tlp.leftMargin = (int) (12 * d);
+        barra.addView(titulo, tlp);
+        barra.addView(pildora(t(R.string.lz_mods_instalar), v -> elegirModZip()));
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), WRAP, Gravity.TOP | Gravity.START);
+        blp.leftMargin = (int) (ancho * 0.03f);
+        blp.topMargin = (int) (alto * 0.05f);
+        raiz.addView(barra, blp);
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding((int) (18 * d), (int) (10 * d), (int) (18 * d), (int) (14 * d));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackground(fondoRedondeado(PANEL, 18, BORDE));
+        scroll.addView(panel);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), (int) (alto * 0.76f),
+                Gravity.TOP | Gravity.START);
+        plp.leftMargin = (int) (ancho * 0.03f);
+        plp.topMargin = (int) (alto * 0.19f);
+        raiz.addView(scroll, plp);
+
+        TextView ayuda = texto(t(R.string.lz_mods_ayuda), medium, 12, 0xFF8A9098);
+        ayuda.setPadding(0, (int) (6 * d), 0, (int) (6 * d));
+        panel.addView(ayuda);
+
+        final File base = getExternalFilesDir(null);
+        final java.util.List<Mods.Mod> lista = Mods.listar(base);
+        if (lista.isEmpty()) {
+            TextView vacio = texto(t(R.string.lz_mods_vacio), medium, 13, 0xFFB0B4BA);
+            vacio.setPadding(0, (int) (12 * d), 0, 0);
+            panel.addView(vacio);
+        }
+        for (int i = 0; i < lista.size(); i++) {
+            final int pos = i;
+            final Mods.Mod m = lista.get(i);
+            StringBuilder sub = new StringBuilder();
+            if (!m.autor.isEmpty()) sub.append(t(R.string.lz_mods_de, m.autor));
+            if (!m.descripcion.isEmpty()) {
+                if (sub.length() > 0) sub.append(" · ");
+                sub.append(m.descripcion);
+            }
+            if (m.conflictos > 0) {
+                if (sub.length() > 0) sub.append('\n');
+                sub.append(t(R.string.lz_mods_conflicto, m.conflictos));
+            }
+            LinearLayout controles = new LinearLayout(this);
+            controles.setGravity(Gravity.CENTER_VERTICAL);
+            if (pos > 0) controles.addView(conMargen(pildora("↑", v -> moverMod(lista, pos, -1))));
+            if (pos < lista.size() - 1) controles.addView(conMargen(pildora("↓", v -> moverMod(lista, pos, 1))));
+            controles.addView(conMargen(pildora("✕", v -> confirmarBorrarMod(m))));
+            Switch sw = new Switch(this);
+            int[][] estados = {{android.R.attr.state_checked}, {}};
+            sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x806CC88C, 0xFF3A3F47}));
+            sw.setChecked(m.activo);
+            sw.setOnCheckedChangeListener((b, activo) -> {
+                m.activo = activo;
+                guardarMods(lista);
+            });
+            controles.addView(conMargen(sw));
+            String nombre = m.nombre + (m.version.isEmpty() ? "" : "  v" + m.version);
+            View f = fila(nombre, sub.length() > 0 ? sub.toString() : null, controles);
+            android.graphics.Bitmap portada = m.portada != null ? miniatura(m.portada, (int) (48 * d)) : null;
+            if (portada == null) {
+                panel.addView(f);
+            } else {
+                LinearLayout h = new LinearLayout(this);
+                h.setGravity(Gravity.CENTER_VERTICAL);
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                iv.setImageBitmap(portada);
+                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (44 * d), (int) (44 * d));
+                ilp.rightMargin = (int) (12 * d);
+                h.addView(iv, ilp);
+                h.addView(f, new LinearLayout.LayoutParams(0, WRAP, 1f));
+                panel.addView(h);
+            }
+        }
+        setContentView(raiz);
+    }
+
+    private View conMargen(View v) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = (int) (6 * d);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    private static android.graphics.Bitmap miniatura(File png, int lado) {
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(png.getPath(), o);
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+        int escala = 1;
+        while (o.outWidth / (escala * 2) >= lado && o.outHeight / (escala * 2) >= lado) escala *= 2;
+        android.graphics.BitmapFactory.Options o2 = new android.graphics.BitmapFactory.Options();
+        o2.inSampleSize = escala;
+        return android.graphics.BitmapFactory.decodeFile(png.getPath(), o2);
+    }
+
+    private void guardarMods(java.util.List<Mods.Mod> lista) {
+        try {
+            Mods.guardar(getExternalFilesDir(null), lista);
+        } catch (Exception e) {
+            aviso(e.getMessage() != null ? e.getMessage() : e.toString());
+        }
+        getWindow().getDecorView().post(this::mostrarMods);
+    }
+
+    private void moverMod(java.util.List<Mods.Mod> lista, int pos, int paso) {
+        int otro = pos + paso;
+        if (otro < 0 || otro >= lista.size()) return;
+        java.util.Collections.swap(lista, pos, otro);
+        guardarMods(lista);
+    }
+
+    private void confirmarBorrarMod(Mods.Mod m) {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setMessage(t(R.string.lz_mods_borrar_q, m.nombre))
+                .setPositiveButton(t(R.string.lz_mods_borrar), (di, b) -> {
+                    try {
+                        Mods.borrar(getExternalFilesDir(null), m.carpeta);
+                    } catch (Exception e) {
+                        aviso(e.getMessage() != null ? e.getMessage() : e.toString());
+                    }
+                    mostrarMods();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void elegirModZip() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES,
+                new String[] {"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+        startActivityForResult(i, PEDIR_MOD);
+    }
+
+    private void instalarMod(final Uri uri) {
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_mods_instalando));
+        final File base = getExternalFilesDir(null);
+        new Thread(() -> {
+            String nombreZip = "mod.zip";
+            try (android.database.Cursor c = getContentResolver().query(uri,
+                    new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst() && c.getString(0) != null) nombreZip = c.getString(0);
+            } catch (Exception ignorada) {
+            }
+            String mensaje;
+            try (java.io.InputStream entrada = getContentResolver().openInputStream(uri)) {
+                if (entrada == null) throw new java.io.IOException("sin datos");
+                String carpeta = Mods.instalar(entrada, nombreZip, base);
+                String nombre = carpeta;
+                for (Mods.Mod m : Mods.listar(base)) if (m.carpeta.equals(carpeta)) nombre = m.nombre;
+                mensaje = t(R.string.lz_mods_instalado, nombre);
+            } catch (Mods.ErrorMod e) {
+                mensaje = t("sin_ficha".equals(e.motivo) ? R.string.lz_mods_error_ficha : R.string.lz_mods_error_zip);
+            } catch (Exception | OutOfMemoryError e) {
+                mensaje = t(R.string.lz_mods_error_zip);
+            }
+            final String m = mensaje;
+            runOnUiThread(() -> {
+                carga.dismiss();
+                aviso(m);
+                mostrarMods();
+            });
+        }).start();
+    }
+
     private void mostrarCabezas() {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -1149,6 +1341,8 @@ public class MainActivity extends Activity {
             importarPlaylists(datos.getData());
         } else if (peticion == PEDIR_CABEZA) {
             ponerCabeza(datos.getData());
+        } else if (peticion == PEDIR_MOD) {
+            instalarMod(datos.getData());
         } else if (peticion == PEDIR_CARPETA) {
             String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));
             if (ruta == null || !new File(ruta, "default.xex").exists()) {

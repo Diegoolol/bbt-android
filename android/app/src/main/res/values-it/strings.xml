@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Impossibile generare la playlist. Controlla la cartella del gioco (Dati > Cartella del gioco).</string>
     <string name="lz_teatro" formatted="false">Teatro della comunità</string>
     <string name="lz_teatro_sub" formatted="false">Gioca le tue playlist da «Playlists I created» (simula Xbox Live; il caricamento richiede alcuni secondi)</string>
+    <string name="lz_mods" formatted="false">Mod</string>
+    <string name="lz_mods_sub" formatted="false">File e texture extra per il gioco, senza toccare la tua copia</string>
+    <string name="lz_mods_ayuda" formatted="false">I mod vengono applicati all\'avvio del gioco. Se due mod cambiano lo stesso file, vince quello più in alto. Installa un mod da uno .zip che contiene mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">Nessun mod installato.</string>
+    <string name="lz_mods_instalar" formatted="false">Installa .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Installazione del mod…</string>
+    <string name="lz_mods_instalado" formatted="true">Mod installato: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">Lo .zip non contiene mod.json (nella radice o in una sola cartella).</string>
+    <string name="lz_mods_error_zip" formatted="false">Impossibile installare il mod: il file non è uno .zip valido.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Eliminare il mod %1$s?</string>
+    <string name="lz_mods_borrar" formatted="false">Elimina</string>
+    <string name="lz_mods_de" formatted="true">di %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d file modificati da un mod più in alto</string>
     <string name="lz_cabezas" formatted="false">Teste personalizzate</string>
     <string name="lz_cabezas_sub" formatted="false">Metti le tue immagini sulle teste e sui volti dei prigionieri</string>
     <string name="lz_cab_nativo" formatted="false">Le tue immagini si vedono solo con il renderer nativo (Schermo > Renderer)</string>

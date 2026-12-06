@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">플레이리스트를 만들지 못했습니다. 게임 폴더를 확인하세요 (데이터 > 게임 폴더).</string>
     <string name="lz_teatro" formatted="false">커뮤니티 극장</string>
     <string name="lz_teatro_sub" formatted="false">「Playlists I created」에서 내 플레이리스트를 플레이합니다 (Xbox Live 모의, 로딩에 몇 초 걸림)</string>
+    <string name="lz_mods" formatted="false">모드</string>
+    <string name="lz_mods_sub" formatted="false">게임용 추가 파일과 텍스처 (원본 사본은 바꾸지 않음)</string>
+    <string name="lz_mods_ayuda" formatted="false">모드는 게임을 시작할 때 적용됩니다. 두 모드가 같은 파일을 바꾸면 목록에서 위에 있는 모드가 우선합니다. mod.json이 들어 있는 .zip으로 모드를 설치하세요.</string>
+    <string name="lz_mods_vacio" formatted="false">설치된 모드가 없습니다.</string>
+    <string name="lz_mods_instalar" formatted="false">.zip 설치</string>
+    <string name="lz_mods_instalando" formatted="false">모드 설치 중…</string>
+    <string name="lz_mods_instalado" formatted="true">모드 설치됨: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">.zip에 mod.json이 없습니다 (루트 또는 하나의 폴더 안에 있어야 합니다).</string>
+    <string name="lz_mods_error_zip" formatted="false">모드를 설치할 수 없습니다: 올바른 .zip 파일이 아닙니다.</string>
+    <string name="lz_mods_borrar_q" formatted="true">%1$s 모드를 삭제할까요?</string>
+    <string name="lz_mods_borrar" formatted="false">삭제</string>
+    <string name="lz_mods_de" formatted="true">제작: %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">위쪽 모드가 파일 %1$d개를 바꿉니다</string>
     <string name="lz_cabezas" formatted="false">커스텀 머리</string>
     <string name="lz_cabezas_sub" formatted="false">죄수들의 머리와 얼굴에 내 이미지를 넣기</string>
     <string name="lz_cab_nativo" formatted="false">내 이미지는 네이티브 렌더러에서만 보입니다 (화면 > 렌더러)</string>

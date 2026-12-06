@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Couldn\'t generate the playlist. Check the game folder (Data > Game folder).</string>
     <string name="lz_teatro" formatted="false">Community Theater</string>
     <string name="lz_teatro_sub" formatted="false">Play your playlists from “Playlists I created” (simulates Xbox Live; loading takes a few seconds)</string>
+    <string name="lz_mods" formatted="false">Mods</string>
+    <string name="lz_mods_sub" formatted="false">Extra files and textures for the game, without touching your copy</string>
+    <string name="lz_mods_ayuda" formatted="false">Mods are applied when the game starts. If two mods change the same file, the one higher in the list wins. Install a mod from a .zip that contains mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">No mods installed.</string>
+    <string name="lz_mods_instalar" formatted="false">Install .zip</string>
+    <string name="lz_mods_instalando" formatted="false">Installing the mod…</string>
+    <string name="lz_mods_instalado" formatted="true">Mod installed: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">The .zip has no mod.json (at the root or inside a single folder).</string>
+    <string name="lz_mods_error_zip" formatted="false">Could not install the mod: the file is not a valid .zip.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Delete the mod %1$s?</string>
+    <string name="lz_mods_borrar" formatted="false">Delete</string>
+    <string name="lz_mods_de" formatted="true">by %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d file(s) are changed by a mod higher in the list</string>
     <string name="lz_cabezas" formatted="false">Custom heads</string>
     <string name="lz_cabezas_sub" formatted="false">Put your own images on the prisoners\' heads and faces</string>
     <string name="lz_cab_nativo" formatted="false">Your images only show with the native renderer (Display > Renderer)</string>

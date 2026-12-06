@@ -91,6 +91,19 @@
     <string name="lz_gen_error" formatted="false">Die Playlist konnte nicht erzeugt werden. Prüfe den Spielordner (Daten > Spielordner).</string>
     <string name="lz_teatro" formatted="false">Community Theater</string>
     <string name="lz_teatro_sub" formatted="false">Spiele deine Playlists über „Playlists I created“ (simuliert Xbox Live; das Laden dauert einige Sekunden)</string>
+    <string name="lz_mods" formatted="false">Mods</string>
+    <string name="lz_mods_sub" formatted="false">Zusätzliche Dateien und Texturen für das Spiel, ohne deine Kopie zu verändern</string>
+    <string name="lz_mods_ayuda" formatted="false">Mods werden beim Spielstart angewendet. Ändern zwei Mods dieselbe Datei, gewinnt der weiter oben. Installiere einen Mod aus einer .zip mit mod.json.</string>
+    <string name="lz_mods_vacio" formatted="false">Keine Mods installiert.</string>
+    <string name="lz_mods_instalar" formatted="false">.zip installieren</string>
+    <string name="lz_mods_instalando" formatted="false">Mod wird installiert…</string>
+    <string name="lz_mods_instalado" formatted="true">Mod installiert: %1$s</string>
+    <string name="lz_mods_error_ficha" formatted="false">Die .zip enthält keine mod.json (im Stammverzeichnis oder in einem einzigen Ordner).</string>
+    <string name="lz_mods_error_zip" formatted="false">Der Mod konnte nicht installiert werden: Die Datei ist keine gültige .zip.</string>
+    <string name="lz_mods_borrar_q" formatted="true">Mod %1$s löschen?</string>
+    <string name="lz_mods_borrar" formatted="false">Löschen</string>
+    <string name="lz_mods_de" formatted="true">von %1$s</string>
+    <string name="lz_mods_conflicto" formatted="true">%1$d Datei(en) werden von einem Mod weiter oben geändert</string>
     <string name="lz_cabezas" formatted="false">Eigene Köpfe</string>
     <string name="lz_cabezas_sub" formatted="false">Eigene Bilder für Köpfe und Gesichter der Gefangenen</string>
     <string name="lz_cab_nativo" formatted="false">Deine Bilder erscheinen nur mit dem nativen Renderer (Anzeige > Renderer)</string>

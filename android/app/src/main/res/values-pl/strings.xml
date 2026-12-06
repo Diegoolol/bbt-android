@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Usuń</string>
     <string name="lz_mods_de" formatted="true">autor: %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">Pliki zmienione przez mod wyżej: %1$d</string>
+    <string name="lz_copia" formatted="false">Sprawdź kopię gry</string>
+    <string name="lz_copia_sub" formatted="false">Szuka brakujących lub niepełnych plików gry</string>
+    <string name="lz_copia_comprobando" formatted="false">Sprawdzanie kopii gry…</string>
+    <string name="lz_copia_ok" formatted="true">Kopia gry jest kompletna: sprawdzono %1$d plików.</string>
+    <string name="lz_copia_faltan" formatted="true">Brakuje plików gry: %1$d. Gra może się zawiesić lub nie mieć części zawartości. Skopiuj ponownie cały folder gry.</string>
+    <string name="lz_copia_distintos" formatted="true">Pliki o innym rozmiarze: %1$d. To może być inna wersja gry lub uszkodzona kopia.</string>
+    <string name="lz_copia_error" formatted="false">Nie udało się sprawdzić kopii.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Graj mimo to</string>
+    <string name="lz_copia_boton" formatted="false">Brak plików</string>
     <string name="lz_cabezas" formatted="false">Własne głowy</string>
     <string name="lz_cabezas_sub" formatted="false">Wstaw własne obrazy na głowy i twarze więźniów</string>
     <string name="lz_cab_nativo" formatted="false">Twoje obrazy widać tylko z natywnym rendererem (Ekran > Renderer)</string>

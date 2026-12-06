@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Elimina</string>
     <string name="lz_mods_de" formatted="true">di %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d file modificati da un mod più in alto</string>
+    <string name="lz_copia" formatted="false">Verifica copia del gioco</string>
+    <string name="lz_copia_sub" formatted="false">Cerca file del gioco mancanti o incompleti</string>
+    <string name="lz_copia_comprobando" formatted="false">Verifica della copia del gioco…</string>
+    <string name="lz_copia_ok" formatted="true">La copia del gioco è completa: %1$d file controllati.</string>
+    <string name="lz_copia_faltan" formatted="true">Mancano %1$d file del gioco. Il gioco può bloccarsi o restare senza contenuti. Copia di nuovo la cartella completa del gioco.</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d file hanno una dimensione diversa: forse un\'altra versione del gioco o una copia danneggiata.</string>
+    <string name="lz_copia_error" formatted="false">Impossibile verificare la copia.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Gioca comunque</string>
+    <string name="lz_copia_boton" formatted="false">File mancanti</string>
     <string name="lz_cabezas" formatted="false">Teste personalizzate</string>
     <string name="lz_cabezas_sub" formatted="false">Metti le tue immagini sulle teste e sui volti dei prigionieri</string>
     <string name="lz_cab_nativo" formatted="false">Le tue immagini si vedono solo con il renderer nativo (Schermo > Renderer)</string>

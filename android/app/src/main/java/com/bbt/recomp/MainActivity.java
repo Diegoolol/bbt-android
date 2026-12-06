@@ -384,7 +384,7 @@ public class MainActivity extends Activity {
         jugar.addView(tj, tjlp);
         jugar.setFocusable(true);
         jugar.setClickable(true);
-        jugar.setOnClickListener(v -> iniciarJuego());
+        jugar.setOnClickListener(v -> pulsarJugar());
         // Mientras se descarga la noticia del repositorio: gris, con una rueda y "Cargando…".
         ruedaJugar = new android.widget.ProgressBar(this);
         ruedaJugar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFFB0B4BA));
@@ -393,6 +393,7 @@ public class MainActivity extends Activity {
         iconoJugar = play;
         textoJugar = tj;
         inicioCarga = android.os.SystemClock.uptimeMillis();
+        comprobarCopiaEnSegundoPlano();
         vigilarCarga.run();
         LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(MATCH, (int) (58 * d));
         jlp.topMargin = (int) (12 * d);
@@ -581,6 +582,7 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_gen), t(R.string.lz_gen_sub),
                         pildora("›", v -> elegirGenerar())));
                 panelAjustes.addView(fila(t(R.string.lz_mods), t(R.string.lz_mods_sub), pildora("›", v -> mostrarMods())));
+                panelAjustes.addView(fila(t(R.string.lz_copia), t(R.string.lz_copia_sub), pildora("›", v -> comprobarCopiaAhora())));
                 panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("teatro_live", false)));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
@@ -1129,6 +1131,73 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    // ---- Comprobación de la copia del juego (Copia.java) ----
+    // Se hace mientras el botón Jugar dice "Cargando": si faltan archivos, el botón lo dice y al pulsarlo sale el aviso.
+    private volatile Copia.Resultado copiaResultado;
+
+    private void comprobarCopiaEnSegundoPlano() {
+        copiaResultado = null;
+        final File juego = gameDir(this);
+        new Thread(() -> copiaResultado = comprobarCopia(juego)).start();
+    }
+
+    private Copia.Resultado comprobarCopia(File juego) {
+        try (java.io.InputStream in = getAssets().open(Copia.ASSET)) {
+            return Copia.comprobar(in, juego);
+        } catch (Exception | OutOfMemoryError e) {
+            return Copia.Resultado.sinLista();
+        }
+    }
+
+    private void pulsarJugar() {
+        Copia.Resultado r = copiaResultado;
+        if (r != null && !r.faltan.isEmpty()) informeCopia(r, true);
+        else iniciarJuego();
+    }
+
+    private void comprobarCopiaAhora() {
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_copia_comprobando));
+        final File juego = gameDir(this);
+        new Thread(() -> {
+            final Copia.Resultado r = comprobarCopia(juego);
+            runOnUiThread(() -> {
+                carga.dismiss();
+                informeCopia(r, false);
+            });
+        }).start();
+    }
+
+    private void informeCopia(Copia.Resultado r, boolean alJugar) {
+        StringBuilder sb = new StringBuilder();
+        if (r.error) sb.append(t(R.string.lz_copia_error));
+        else if (r.faltan.isEmpty() && r.distintos.isEmpty()) sb.append(t(R.string.lz_copia_ok, r.total));
+        if (!r.faltan.isEmpty()) {
+            sb.append(t(R.string.lz_copia_faltan, r.faltan.size()));
+            listaCorta(sb, r.faltan, 8);
+        }
+        if (!r.distintos.isEmpty()) {
+            if (sb.length() > 0) sb.append("\n\n");
+            sb.append(t(R.string.lz_copia_distintos, r.distintos.size()));
+            listaCorta(sb, r.distintos, 5);
+        }
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this,
+                android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_copia))
+                .setMessage(sb.toString());
+        if (alJugar) {
+            b.setPositiveButton(t(R.string.lz_copia_jugar_igual), (di, w) -> iniciarJuego());
+            b.setNegativeButton(android.R.string.cancel, null);
+        } else {
+            b.setPositiveButton(android.R.string.ok, null);
+        }
+        b.show();
+    }
+
+    private static void listaCorta(StringBuilder sb, java.util.List<String> l, int max) {
+        for (int i = 0; i < l.size() && i < max; i++) sb.append("\n• ").append(l.get(i));
+        if (l.size() > max) sb.append("\n• …");
+    }
+
     private void mostrarCabezas() {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -1384,7 +1453,9 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (botonJugar == null) return;
-            boolean listo = noticiaTerminada || android.os.SystemClock.uptimeMillis() - inicioCarga > 4000;
+            // Listo cuando terminó la noticia (o a los 4 s) y la comprobación de la copia (o a los 10 s como mucho).
+            long pasado = android.os.SystemClock.uptimeMillis() - inicioCarga;
+            boolean listo = (noticiaTerminada || pasado > 4000) && (copiaResultado != null || pasado > 10000);
             estadoJugar(listo);
             if (!listo) botonJugar.postDelayed(this, 100);
         }
@@ -1398,6 +1469,11 @@ public class MainActivity extends Activity {
         ruedaJugar.setVisibility(listo ? View.GONE : View.VISIBLE);
         botonJugar.setEnabled(listo);
         botonJugar.setClickable(listo);
+        Copia.Resultado copia = copiaResultado;
+        if (listo && copia != null && !copia.faltan.isEmpty()) {   // faltan archivos: aviso en el botón
+            botonJugar.setBackground(fondoRedondeado(0xFFE8B04A, 16, 0));
+            textoJugar.setText(t(R.string.lz_copia_boton));
+        }
     }
 
     private void elegirDisposicion() {

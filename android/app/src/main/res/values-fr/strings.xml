@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Supprimer</string>
     <string name="lz_mods_de" formatted="true">par %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d fichier(s) modifié(s) par un mod plus haut</string>
+    <string name="lz_copia" formatted="false">Vérifier la copie du jeu</string>
+    <string name="lz_copia_sub" formatted="false">Cherche les fichiers du jeu manquants ou incomplets</string>
+    <string name="lz_copia_comprobando" formatted="false">Vérification de la copie du jeu…</string>
+    <string name="lz_copia_ok" formatted="true">La copie du jeu est complète : %1$d fichiers vérifiés.</string>
+    <string name="lz_copia_faltan" formatted="true">Il manque %1$d fichier(s) du jeu. Le jeu peut planter ou manquer de contenu. Copie à nouveau le dossier complet du jeu.</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d fichier(s) ont une taille différente : autre version du jeu ou copie endommagée.</string>
+    <string name="lz_copia_error" formatted="false">Impossible de vérifier la copie.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Jouer quand même</string>
+    <string name="lz_copia_boton" formatted="false">Fichiers manquants</string>
     <string name="lz_cabezas" formatted="false">Têtes personnalisées</string>
     <string name="lz_cabezas_sub" formatted="false">Mets tes propres images sur les têtes et visages des prisonniers</string>
     <string name="lz_cab_nativo" formatted="false">Tes images ne s\'affichent qu\'avec le moteur de rendu natif (Affichage > Moteur de rendu)</string>

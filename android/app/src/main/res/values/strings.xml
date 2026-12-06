@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Delete</string>
     <string name="lz_mods_de" formatted="true">by %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d file(s) are changed by a mod higher in the list</string>
+    <string name="lz_copia" formatted="false">Check game copy</string>
+    <string name="lz_copia_sub" formatted="false">Looks for game files that are missing or incomplete</string>
+    <string name="lz_copia_comprobando" formatted="false">Checking the game copy…</string>
+    <string name="lz_copia_ok" formatted="true">The game copy is complete: %1$d files checked.</string>
+    <string name="lz_copia_faltan" formatted="true">%1$d game file(s) are missing. The game may crash or lack content. Copy the whole game folder again.</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d file(s) have a different size: it may be another version of the game or a damaged copy.</string>
+    <string name="lz_copia_error" formatted="false">Could not check the copy.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Play anyway</string>
+    <string name="lz_copia_boton" formatted="false">Files missing</string>
     <string name="lz_cabezas" formatted="false">Custom heads</string>
     <string name="lz_cabezas_sub" formatted="false">Put your own images on the prisoners\' heads and faces</string>
     <string name="lz_cab_nativo" formatted="false">Your images only show with the native renderer (Display > Renderer)</string>

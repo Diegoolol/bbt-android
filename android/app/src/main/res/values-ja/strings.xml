@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">削除</string>
     <string name="lz_mods_de" formatted="true">作者：%1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d個のファイルが上のMODで変更されています</string>
+    <string name="lz_copia" formatted="false">ゲームのコピーを確認</string>
+    <string name="lz_copia_sub" formatted="false">不足または不完全なゲームファイルを探します</string>
+    <string name="lz_copia_comprobando" formatted="false">ゲームのコピーを確認中…</string>
+    <string name="lz_copia_ok" formatted="true">ゲームのコピーは完全です：%1$d個のファイルを確認しました。</string>
+    <string name="lz_copia_faltan" formatted="true">ゲームファイルが%1$d個不足しています。ゲームが停止したり内容が欠けたりする可能性があります。ゲームフォルダー全体をもう一度コピーしてください。</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d個のファイルのサイズが異なります：別のバージョンか、破損したコピーの可能性があります。</string>
+    <string name="lz_copia_error" formatted="false">コピーを確認できませんでした。</string>
+    <string name="lz_copia_jugar_igual" formatted="false">このままプレイ</string>
+    <string name="lz_copia_boton" formatted="false">ファイル不足</string>
     <string name="lz_cabezas" formatted="false">カスタムヘッド</string>
     <string name="lz_cabezas_sub" formatted="false">囚人の頭と顔に自分の画像を使う</string>
     <string name="lz_cab_nativo" formatted="false">自分の画像はネイティブレンダラーでのみ表示されます（画面 > レンダラー）</string>

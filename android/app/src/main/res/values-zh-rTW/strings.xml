@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">刪除</string>
     <string name="lz_mods_de" formatted="true">作者：%1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d 個檔案被上方的模組修改</string>
+    <string name="lz_copia" formatted="false">檢查遊戲副本</string>
+    <string name="lz_copia_sub" formatted="false">尋找缺少或不完整的遊戲檔案</string>
+    <string name="lz_copia_comprobando" formatted="false">正在檢查遊戲副本…</string>
+    <string name="lz_copia_ok" formatted="true">遊戲副本完整：已檢查 %1$d 個檔案。</string>
+    <string name="lz_copia_faltan" formatted="true">缺少 %1$d 個遊戲檔案。遊戲可能當機或缺少內容。請重新複製完整的遊戲資料夾。</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d 個檔案大小不同：可能是其他版本的遊戲或副本已損毀。</string>
+    <string name="lz_copia_error" formatted="false">無法檢查副本。</string>
+    <string name="lz_copia_jugar_igual" formatted="false">仍要開始遊戲</string>
+    <string name="lz_copia_boton" formatted="false">缺少檔案</string>
     <string name="lz_cabezas" formatted="false">自訂頭像</string>
     <string name="lz_cabezas_sub" formatted="false">把你自己的圖片放到囚犯的頭和臉上</string>
     <string name="lz_cab_nativo" formatted="false">你的圖片只在原生渲染器下顯示（顯示 > 渲染器）</string>

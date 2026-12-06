@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Löschen</string>
     <string name="lz_mods_de" formatted="true">von %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d Datei(en) werden von einem Mod weiter oben geändert</string>
+    <string name="lz_copia" formatted="false">Spielkopie prüfen</string>
+    <string name="lz_copia_sub" formatted="false">Sucht fehlende oder unvollständige Spieldateien</string>
+    <string name="lz_copia_comprobando" formatted="false">Spielkopie wird geprüft…</string>
+    <string name="lz_copia_ok" formatted="true">Die Spielkopie ist vollständig: %1$d Dateien geprüft.</string>
+    <string name="lz_copia_faltan" formatted="true">Es fehlen %1$d Spieldatei(en). Das Spiel kann abstürzen oder Inhalte können fehlen. Kopiere den ganzen Spielordner erneut.</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d Datei(en) haben eine andere Größe: vielleicht eine andere Spielversion oder eine beschädigte Kopie.</string>
+    <string name="lz_copia_error" formatted="false">Die Kopie konnte nicht geprüft werden.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Trotzdem spielen</string>
+    <string name="lz_copia_boton" formatted="false">Dateien fehlen</string>
     <string name="lz_cabezas" formatted="false">Eigene Köpfe</string>
     <string name="lz_cabezas_sub" formatted="false">Eigene Bilder für Köpfe und Gesichter der Gefangenen</string>
     <string name="lz_cab_nativo" formatted="false">Deine Bilder erscheinen nur mit dem nativen Renderer (Anzeige > Renderer)</string>

@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Borrar</string>
     <string name="lz_mods_de" formatted="true">por %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">%1$d archivo(s) los cambia un mod de más arriba</string>
+    <string name="lz_copia" formatted="false">Comprobar copia del juego</string>
+    <string name="lz_copia_sub" formatted="false">Busca archivos del juego que falten o estén incompletos</string>
+    <string name="lz_copia_comprobando" formatted="false">Comprobando la copia del juego…</string>
+    <string name="lz_copia_ok" formatted="true">La copia del juego está completa: %1$d archivos comprobados.</string>
+    <string name="lz_copia_faltan" formatted="true">Faltan %1$d archivo(s) del juego. Puede fallar o quedarse sin contenido. Vuelve a copiar la carpeta completa del juego.</string>
+    <string name="lz_copia_distintos" formatted="true">%1$d archivo(s) tienen otro tamaño: puede ser otra versión del juego o una copia dañada.</string>
+    <string name="lz_copia_error" formatted="false">No se pudo comprobar la copia.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Jugar igualmente</string>
+    <string name="lz_copia_boton" formatted="false">Faltan archivos</string>
     <string name="lz_cabezas" formatted="false">Cabezas personalizadas</string>
     <string name="lz_cabezas_sub" formatted="false">Pon tus propias imágenes en las cabezas y caras de los prisioneros</string>
     <string name="lz_cab_nativo" formatted="false">Tus imágenes solo se ven con el renderizador nativo (Pantalla > Renderizador)</string>

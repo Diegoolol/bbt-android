@@ -104,6 +104,15 @@
     <string name="lz_mods_borrar" formatted="false">Удалить</string>
     <string name="lz_mods_de" formatted="true">автор: %1$s</string>
     <string name="lz_mods_conflicto" formatted="true">Файлов, изменённых модом выше: %1$d</string>
+    <string name="lz_copia" formatted="false">Проверить копию игры</string>
+    <string name="lz_copia_sub" formatted="false">Ищет отсутствующие или неполные файлы игры</string>
+    <string name="lz_copia_comprobando" formatted="false">Проверка копии игры…</string>
+    <string name="lz_copia_ok" formatted="true">Копия игры полная: проверено файлов: %1$d.</string>
+    <string name="lz_copia_faltan" formatted="true">Не хватает файлов игры: %1$d. Игра может вылетать или остаться без части содержимого. Скопируйте папку игры целиком ещё раз.</string>
+    <string name="lz_copia_distintos" formatted="true">Файлов с другим размером: %1$d. Возможно, это другая версия игры или повреждённая копия.</string>
+    <string name="lz_copia_error" formatted="false">Не удалось проверить копию.</string>
+    <string name="lz_copia_jugar_igual" formatted="false">Всё равно играть</string>
+    <string name="lz_copia_boton" formatted="false">Не хватает файлов</string>
     <string name="lz_cabezas" formatted="false">Свои головы</string>
     <string name="lz_cabezas_sub" formatted="false">Свои картинки на головах и лицах заключённых</string>
     <string name="lz_cab_nativo" formatted="false">Ваши картинки видны только с нативным рендерером (Экран > Рендерер)</string>

@@ -235,6 +235,16 @@ bbt_patch_sdk_source_auto("src/kernel/xam/xam_user.cpp"
     "games should hopefully not try to do stuff.\n  *out_value = 0"
     "games should hopefully not try to do stuff.\n  *out_value = BbtPrivilegio(mask, 0)")
 
+# Mods por capas: después de indexar la carpeta del juego, los archivos de los mods activos ($HOME/mods_activos.txt)
+# sustituyen a los del juego o se añaden (bbt_mods_capas.inc). Sin ese archivo no cambia nada. Sin punto y coma en
+# los textos (el ';' original se conserva detrás).
+bbt_patch_sdk_source_multi(rexfilesystem "src/filesystem/devices/host_path_device.cpp"
+    "(^|/)devices/host_path_device\\.cpp$"
+    "#include <algorithm>\n#include <atomic>\n#include <chrono>"
+    "#include <algorithm>\n#include <atomic>\n#include <chrono>\n#include <cstdio>\n#include <cstdlib>\n#include <string>\n#include <vector>"
+    "  const double ms =\n      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - antes).count()"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_mods_capas.inc\"\n  const double ms =\n      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - antes).count()")
+
 # Logros por jugador: achievements/<nombre>/58410A30.toml en lugar de un archivo para todos.
 bbt_patch_sdk_source_auto("src/system/kernel_state.cpp"
     "(^|/)system/kernel_state\\.cpp$"

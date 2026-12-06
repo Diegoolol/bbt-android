@@ -552,8 +552,9 @@ std::string Home() {
   return home ? home : "/sdcard";
 }
 
-void Cargar() {
-  const std::string carpeta = Home() + "/texturas_reemplazo";
+// Carga los PNG de una carpeta (nombre = hash de la textura). Si un hash ya estaba, gana el de esta carpeta.
+size_t CargarCarpeta(const std::string& carpeta) {
+  size_t cargadas = 0;
   std::error_code ec;
   for (const auto& e : std::filesystem::directory_iterator(carpeta, ec)) {
     const std::string nombre = e.path().filename().string();
@@ -581,9 +582,31 @@ void Cargar() {
     im.alto = uint32_t(alto);
     im.rgba.assign(px, px + size_t(ancho) * size_t(alto) * 4);
     stbi_image_free(px);
+    ++cargadas;
   }
+  return cargadas;
+}
+
+// Mods por capas: la carpeta texturas de cada mod activo ($HOME/mods_activos.txt, el de más prioridad primero; nombre
+// dentro de $HOME/mods o ruta absoluta), de menos a más prioridad, y al final files/texturas_reemplazo, que gana a todos.
+void Cargar() {
+  std::vector<std::string> mods;
+  if (FILE* f = std::fopen((Home() + "/mods_activos.txt").c_str(), "r")) {
+    char linea[1024];
+    while (std::fgets(linea, sizeof(linea), f)) {
+      std::string l(linea);
+      while (!l.empty() && (l.back() == '\n' || l.back() == '\r' || l.back() == ' ')) l.pop_back();
+      if (l.empty() || l[0] == '#') continue;
+      mods.push_back(l[0] == '/' ? l : Home() + "/mods/" + l);
+    }
+    std::fclose(f);
+  }
+  size_t de_mods = 0;
+  for (auto it = mods.rbegin(); it != mods.rend(); ++it) de_mods += CargarCarpeta(*it + "/texturas");
+  const std::string carpeta = Home() + "/texturas_reemplazo";
+  CargarCarpeta(carpeta);
   if (!g_reemplazos.empty())
-    REXLOG_INFO("BBT: {} textura(s) de reemplazo en {}", g_reemplazos.size(), carpeta);
+    REXLOG_INFO("BBT: {} textura(s) de reemplazo en {} ({} desde mods)", g_reemplazos.size(), carpeta, de_mods);
 }
 
 void Volcar(uint64_t hash, const std::vector<uint8_t>& img, const LevelLayout& l, xenos::TextureFormat formato) {

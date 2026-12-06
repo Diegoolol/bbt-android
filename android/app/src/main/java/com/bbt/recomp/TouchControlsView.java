@@ -11,7 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /** Controles táctiles minimalistas: joystick izquierdo siempre visible (flotante al tocar),
- *  cámara por arrastre a la derecha, botones grises semitransparentes.
+ *  cámara por arrastre a la derecha (al editar un nivel, gira los objetos), botones grises semitransparentes.
  *  Con mando conectado alterna entre modo táctil y modo mando.
  *  Envía el estado a C++ (AddTouch en bbt_hooks.cpp). */
 public class TouchControlsView extends View {
@@ -127,7 +127,9 @@ public class TouchControlsView extends View {
         visibleBits = bits;
         stickVisible = stick;
         cameraEnabled = camera;
-        if ((pressed & hidden) != 0 || (!stick && left.pointer != -1)) releaseAll();
+        // El stick derecho también se suelta al salir de la partida (p. ej. al abrir un menú del editor
+        // mientras se gira un objeto): si no, el juego seguiría recibiendo el último giro.
+        if ((pressed & hidden) != 0 || (!stick && left.pointer != -1) || (!camera && right.pointer != -1)) releaseAll();
         placeStart();
         android.util.Log.i("BBT", "Situación del juego: " + c);
         invalidate();
@@ -308,6 +310,7 @@ public class TouchControlsView extends View {
         pressed = 0;
         left.pointer = right.pointer = -1;
         left.rest();
+        giroX = giroY = 0;
         vibrarNuevos(pressed);
         try { nativeSetTouchState(0, 0, 0, 0, 0); } catch (UnsatisfiedLinkError ignored) {}
         invalidate();
@@ -464,15 +467,19 @@ public class TouchControlsView extends View {
             int id = e.getPointerId(idx);
             if (hit(x, y) == null) {
                 if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) { start(left, id, x, y); if (joystickFijo || cruceta) { left.baseX = left.homeX; left.baseY = left.homeY; } }
-                else if (cameraEnabled && right.pointer == -1 && x > w * 0.5f) start(right, id, x, y);
+                // Al editar un nivel, el giro no empieza junto a los botones: un toque que no acierta
+                // del todo en uno no debe girar el objeto.
+                else if (cameraEnabled && right.pointer == -1 && x > w * 0.5f
+                        && !(editandoConGiro() && cercaDeBoton(x, y))) { start(right, id, x, y); giroX = giroY = 0; }
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
             left.pointer = right.pointer = -1;
             left.rest();
+            giroX = giroY = 0;
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
             int id = e.getPointerId(idx);
             if (id == left.pointer) { left.pointer = -1; left.rest(); crucetaX = crucetaY = 0; }
-            if (id == right.pointer) right.pointer = -1;
+            if (id == right.pointer) { right.pointer = -1; giroX = giroY = 0; }
         }
 
         int bits = 0; float lx = 0, ly = 0, rx = 0, ry = 0;
@@ -483,9 +490,14 @@ public class TouchControlsView extends View {
             float x = e.getX(i), y = e.getY(i);
             if (id == left.pointer) { float[] v = cruceta ? moverCruceta(x, y) : move(left, x, y); lx = v[0]; ly = v[1]; }
             else if (id == right.pointer) {
-                float[] v = move(right, x, y);
-                rx = Math.max(-1f, Math.min(1f, v[0] * camaraSens));
-                ry = Math.max(-1f, Math.min(1f, v[1] * camaraSens));
+                if (editandoConGiro()) {   // editor: giro de objetos (4 direcciones, a fondo)
+                    float[] v = moverGiro(x, y);
+                    rx = v[0]; ry = v[1];
+                } else {                   // partida: cámara (analógica, con su sensibilidad)
+                    float[] v = move(right, x, y);
+                    rx = Math.max(-1f, Math.min(1f, v[0] * camaraSens));
+                    ry = Math.max(-1f, Math.min(1f, v[1] * camaraSens));
+                }
             }
             else { Btn b = hit(x, y); if (b != null) bits |= b.bit; }
         }
@@ -617,7 +629,7 @@ public class TouchControlsView extends View {
         }
         if (mostrarFps) dibujarFps(c);
         if (animando) postInvalidateOnAnimation();
-        // El lado derecho (cámara) funciona arrastrando, sin joystick visible.
+        // El lado derecho (cámara; al editar un nivel, giro de objetos) funciona arrastrando, sin joystick visible.
     }
 
     private static final float FADE_BTN_MS = 150f;
@@ -876,6 +888,71 @@ public class TouchControlsView extends View {
         flecha.moveTo(cx - punta, cy); flecha.lineTo(cx - base, cy - mitad); flecha.lineTo(cx - base, cy + mitad); flecha.close();
         flecha.moveTo(cx + punta, cy); flecha.lineTo(cx + base, cy - mitad); flecha.lineTo(cx + base, cy + mitad); flecha.close();
         c.drawPath(flecha, fill);
+    }
+
+    // ---- BBT: stick derecho al editar un nivel (gira los objetos) ----
+    // Invisible, como la cámara en la partida, pero con otra respuesta: en vez de un valor analógico
+    // (que con poca sensibilidad puede no llegar al umbral del juego y con mucha gira sin querer), da el
+    // stick a fondo en 4 direcciones en cuanto el dedo recorre GIRO_UMBRAL, como un golpe de stick en el
+    // mando. Para volver a girar se regresa hacia el punto de partida (o se levanta el dedo) y se repite.
+    private static final float GIRO_MARGEN = 2.0f;       // sin giro a menos de 2 radios de un botón visible
+    private static final float GIRO_UMBRAL = 0.35f;      // recorrido para girar, en radios del joystick
+    private static final float GIRO_SOLTAR = 0.6f;       // vuelve al centro por debajo del 60% del umbral
+    private static final float GIRO_CAMBIO_EJE = 1.5f;   // cambia de eje si el otro es 1,5 veces mayor (~56°)
+    private static final float GIRO_SEGUIR = 0.6f;       // la base sigue al dedo a esta distancia (en radios)
+    private int giroX = 0, giroY = 0;                    // dirección del giro (-1, 0, 1; Y hacia arriba)
+
+    /** Editando un nivel (no probándolo): el stick derecho gira objetos en vez de mover la cámara. */
+    private boolean editandoConGiro() {
+        return editandoNivel && gameContext == CTX_GAME;
+    }
+
+    /** ¿Está el toque en la zona de algún botón visible (con margen)? Ahí no empieza el giro. */
+    private boolean cercaDeBoton(float x, float y) {
+        for (Btn b : btns) {
+            if ((b.bit & visibleBits) == 0) continue;
+            if (b.bit == LB && editandoNivel && gameContext == CTX_GAME) continue;   // gema oculta al editar
+            if (Math.hypot(x - b.cx, y - b.cy) < b.r * GIRO_MARGEN) return true;
+        }
+        return false;
+    }
+
+    private float[] moverGiro(float x, float y) {
+        float dx = x - right.baseX, dy = y - right.baseY;
+        float len = (float) Math.hypot(dx, dy);
+        // La base sigue al dedo si se aleja más de GIRO_SEGUIR radios: para volver al centro (y girar otra
+        // vez) basta con retroceder un poco, sin desandar todo el arrastre.
+        final float seguir = stickR * GIRO_SEGUIR;
+        if (len > seguir) {
+            right.baseX = x - dx / len * seguir;
+            right.baseY = y - dy / len * seguir;
+            dx = x - right.baseX;
+            dy = y - right.baseY;
+            len = seguir;
+        }
+        right.knobX = x;
+        right.knobY = y;
+        int nx = 0, ny = 0;
+        if (len >= stickR * GIRO_UMBRAL * GIRO_SOLTAR) {
+            final float ax = Math.abs(dx), ay = Math.abs(dy);
+            // Histéresis: se mantiene el eje actual hasta que el otro domine con claridad, para que un
+            // arrastre algo torcido no salte de una dirección a otra.
+            final boolean horizontal = giroX != 0 ? ay <= ax * GIRO_CAMBIO_EJE
+                                     : giroY != 0 ? ax > ay * GIRO_CAMBIO_EJE
+                                     : ax >= ay;
+            final int cx = horizontal ? (dx > 0 ? 1 : -1) : 0;
+            final int cy = horizontal ? 0 : (dy < 0 ? 1 : -1);   // en pantalla, Y crece hacia abajo
+            // La dirección en curso se mantiene hasta bajar de GIRO_SOLTAR; una dirección nueva (también
+            // al invertir de golpe) necesita el recorrido completo.
+            if ((cx == giroX && cy == giroY) || len >= stickR * GIRO_UMBRAL) { nx = cx; ny = cy; }
+        }
+        if ((nx != 0 || ny != 0) && (nx != giroX || ny != giroY) && vibrarAlTocar) {
+            // Un toque suave por cada giro, para notarlo sin mirar el stick (que no se ve).
+            efecto(android.os.VibrationEffect.Composition.PRIMITIVE_TICK, android.os.VibrationEffect.EFFECT_TICK, 0.8f);
+        }
+        giroX = nx;
+        giroY = ny;
+        return new float[] {nx, ny};
     }
 
     /** El juego ha empezado la explosión con Y (suena el redoble): vibración creciente si la Y sigue pulsada. */

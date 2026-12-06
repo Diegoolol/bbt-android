@@ -357,11 +357,25 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   (build_publica.sh los aparta como el fondo). Los iconos de menús y editor (ic_bbt_*.xml) van en todas las versiones.
 
 ### Pendientes (5 de diciembre de 2026)
-1. Stick derecho invisible también al editar un nivel (gira los objetos): que no choque con los botones del editor
-   y ajustar la sensibilidad para girar.
+1. ~~Stick derecho invisible también al editar un nivel (gira los objetos): que no choque con los botones del editor
+   y ajustar la sensibilidad para girar.~~ Hecho y probado en el teléfono (ver «Stick derecho al editar un nivel»).
 2. Desfase del audio en un Snapdragon 8 Elite: comprobar si es la frecuencia de la pantalla (120 Hz o más) o el
    búfer de audio, con el comando de diagnóstico (audio_<modelo>.txt).
 3. Revisar la guía de controles con la disposición actual (textos junto a cada botón).
 4. Pantalla de carga antes del lanzador (cubre el giro de pantalla del sistema).
 5. Probar el renderizador nativo en un Snapdragon 7 Gen 1 / 695 (render passes clásicos).
 
+### Stick derecho al editar un nivel (giro de objetos)
+- Editando un nivel (situación 0 + nativeEnEditor) el arrastre del lado derecho ya llegaba al juego, pero como la
+  cámara: analógico y multiplicado por camara_sensibilidad (al 50% no llega a fondo), y empezaba en cualquier hueco
+  de la mitad derecha, también en el centro del rombo A/B/X/Y y entre botones (zonas sin botón a menos de 1,3 radios).
+- Ahora (TouchControlsView, editandoConGiro/cercaDeBoton/moverGiro), solo al editar (al probar el nivel, cámara normal):
+  - No empieza a menos de 2 radios de un botón visible (GIRO_MARGEN). Queda ~73% de la mitad derecha (Pixel 8 Pro).
+  - Stick a fondo en 4 direcciones al recorrer 0,35 radios del joystick (GIRO_UMBRAL, ~75 px en el Pixel), sin
+    camara_sensibilidad. Vuelve al centro por debajo del 60% (GIRO_SOLTAR); una dirección nueva, también al invertir
+    de golpe, necesita el recorrido completo. Histéresis de eje 1,5 (GIRO_CAMBIO_EJE): un arrastre torcido no salta.
+  - La base sigue al dedo a 0,6 radios (GIRO_SEGUIR): tras un arrastre largo basta retroceder ~85 px para volver a girar.
+  - Toque de vibración (PRIMITIVE_TICK) en cada giro, si está activada la vibración al tocar.
+  - Se suelta al pasar a una situación sin cámara (p. ej. abrir un menú del editor con RT mientras se gira).
+- Por probar: si el juego gira con cada golpe (pasar por el centro) o apunta según la dirección mantenida, y si el
+  umbral resulta corto o largo. Los valores son constantes GIRO_* al principio de la sección.

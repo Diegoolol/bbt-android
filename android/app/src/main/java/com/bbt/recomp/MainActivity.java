@@ -608,11 +608,11 @@ public class MainActivity extends Activity {
     // ---- Mochila: objeto del hueco de la espalda que el runtime deja siempre visible en los jugadores ----
     // El runtime lee bbt_mochila.txt ($HOME) con el cuadro de kWingClip1/2 (-1 apagada). Se escribe en las dos
     // carpetas de datos de la app para no depender de cuál usa el runtime como $HOME.
-    private static final int[] MOCHILA_CUADROS = {-1, 0, 1, 2, 3, 4, 6, 7, 8};
+    private static final int[] MOCHILA_CUADROS = {-1, 0, 1, 2, 3, 4, 6, 7, 8, 9};
     private static final int[] MOCHILA_NOMBRES = {R.string.lz_mochila_apagada, R.string.lz_mochila_alas,
             R.string.lz_mochila_cohete, R.string.lz_mochila_helice, R.string.lz_mochila_copa_oro,
             R.string.lz_mochila_copa_plata, R.string.lz_mochila_gema, R.string.lz_mochila_sombrero,
-            R.string.lz_mochila_prisionero};
+            R.string.lz_mochila_prisionero, R.string.lz_mochila_personalizada};
 
     private int indiceMochila() {
         int c = prefs.getInt("mochila", -1);

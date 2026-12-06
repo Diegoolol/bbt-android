@@ -162,4 +162,5 @@
     <string name="lz_mochila_gema" formatted="false">Gem</string>
     <string name="lz_mochila_sombrero" formatted="false">Golden hat</string>
     <string name="lz_mochila_prisionero" formatted="false">Prisoner</string>
+    <string name="lz_mochila_personalizada" formatted="false">Custom (mod)</string>
 </resources>

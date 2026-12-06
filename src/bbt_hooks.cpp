@@ -744,7 +744,7 @@ REX_HOOK_RAW(sub_821AE160) {
 #include <string>
 #include <unordered_map>
 // Mochila siempre visible sin tocar ningún .baf: el hueco de la espalda (kWingClip1 reposo, kWingClip2 movimiento,
-// cuadros 0 alas, 1 mochila cohete, 2 hélice, 3/4 copas, 5 bola, 6 gema, 7 sombrero, 8 prisionero) existe en todos
+// cuadros 0 alas, 1 mochila cohete, 2 hélice, 3/4 copas, 5 bola, 6 gema, 7 sombrero, 8 prisionero, 9 propia de un mod) existe en todos
 // los personajes, y sub_82259DE0 lo OCULTA (sub_82170BA8 visible=0) cuando no llevan nada. Aquí, si es un jugador,
 // se deja visible con el cuadro elegido. Si el juego pone un objeto, lo muestra él y manda; al quitarlo vuelve la
 // mochila. En enemigos (kHeadClip cuadro 5) no se fuerza. Añadir capas a los sprites del cuerpo hacía desaparecer
@@ -767,7 +767,7 @@ int Cuadro() {
     int v;
     if (f >> v) g_cuadro = v;
   }
-  if (g_cuadro < 0 || g_cuadro > 8) g_cuadro = -1;
+  if (g_cuadro < 0 || g_cuadro > 9) g_cuadro = -1;
   REXLOG_INFO("BBT mochila: cuadro de la espalda = {} (-1 = apagada)", g_cuadro);
   return g_cuadro;
 }
@@ -853,6 +853,15 @@ REX_HOOK_RAW(sub_82170BA8) {
   if (c < 0 || !Personajes(inst, base)) return;
   auto it = g_cabeza.find(inst);
   if (it != g_cabeza.end() && it->second == 5) return;   // enemigo
+  if (c >= 9) {   // cuadro de un mod: solo si el hueco de la espalda lo tiene (+2 de su estado = cuántos cuadros)
+    static int avisos9 = 0;
+    if (clip >= REX_LOAD_U32(inst + 32)) return;
+    const uint32_t e = REX_LOAD_U32(inst + 36) + clip * 24;
+    if (REX_LOAD_U16(e) != clip) return;
+    const uint32_t n = REX_LOAD_U16(e + 2);
+    if (avisos9 < 4) { ++avisos9; REXLOG_INFO("BBT mochila: clip {} tiene {} cuadros", clip, n); }
+    if (static_cast<uint32_t>(c) >= n) return;
+  }
   ctx.r3.u64 = inst; ctx.r4.u64 = clip; ctx.r5.u64 = 1;
   __imp__sub_82170BA8(ctx, base);
   ctx.r3.u64 = inst; ctx.r4.u64 = clip; ctx.r5.u64 = static_cast<uint32_t>(c);

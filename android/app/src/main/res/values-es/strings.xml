@@ -151,4 +151,15 @@
     <string name="lz_guia_camara">Arrastra aquí para mover la cámara</string>
     <string name="lz_guia_continuar">Toca para continuar</string>
     <string name="lz_mostrar_guia">Mostrar la guía de controles</string>
+    <string name="lz_mochila" formatted="false">Mochila</string>
+    <string name="lz_mochila_sub" formatted="false">Algo que tu personaje lleva siempre en la espalda</string>
+    <string name="lz_mochila_apagada" formatted="false">Apagada</string>
+    <string name="lz_mochila_alas" formatted="false">Alas</string>
+    <string name="lz_mochila_cohete" formatted="false">Mochila cohete</string>
+    <string name="lz_mochila_helice" formatted="false">Hélice</string>
+    <string name="lz_mochila_copa_oro" formatted="false">Copa dorada</string>
+    <string name="lz_mochila_copa_plata" formatted="false">Copa plateada</string>
+    <string name="lz_mochila_gema" formatted="false">Gema</string>
+    <string name="lz_mochila_sombrero" formatted="false">Sombrero dorado</string>
+    <string name="lz_mochila_prisionero" formatted="false">Prisionero</string>
 </resources>

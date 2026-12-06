@@ -530,6 +530,8 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_logros), t(R.string.lz_logros_sub, logrosDesbloqueados(), TOTAL_LOGROS), null));
                 panelAjustes.addView(fila(t(R.string.lz_cabezas), t(R.string.lz_cabezas_sub),
                         pildora("›", v -> mostrarCabezas())));
+                panelAjustes.addView(fila(t(R.string.lz_mochila), t(R.string.lz_mochila_sub),
+                        pildora(t(MOCHILA_NOMBRES[indiceMochila()]), v -> elegirMochila())));
                 break;
             case 1: {   // Juego
                 int idi = Math.max(0, Math.min(IDIOMAS.length - 1, prefs.getInt("idioma", 0)));
@@ -603,6 +605,48 @@ public class MainActivity extends Activity {
     }
 
     // ---- Piezas de los ajustes ----
+    // ---- Mochila: objeto del hueco de la espalda que el runtime deja siempre visible en los jugadores ----
+    // El runtime lee bbt_mochila.txt ($HOME) con el cuadro de kWingClip1/2 (-1 apagada). Se escribe en las dos
+    // carpetas de datos de la app para no depender de cuál usa el runtime como $HOME.
+    private static final int[] MOCHILA_CUADROS = {-1, 0, 1, 2, 3, 4, 6, 7, 8};
+    private static final int[] MOCHILA_NOMBRES = {R.string.lz_mochila_apagada, R.string.lz_mochila_alas,
+            R.string.lz_mochila_cohete, R.string.lz_mochila_helice, R.string.lz_mochila_copa_oro,
+            R.string.lz_mochila_copa_plata, R.string.lz_mochila_gema, R.string.lz_mochila_sombrero,
+            R.string.lz_mochila_prisionero};
+
+    private int indiceMochila() {
+        int c = prefs.getInt("mochila", -1);
+        for (int i = 0; i < MOCHILA_CUADROS.length; i++) if (MOCHILA_CUADROS[i] == c) return i;
+        return 0;
+    }
+
+    static void guardarMochila(android.content.Context ctx, int cuadro) {
+        java.io.File[] carpetas = {ctx.getFilesDir(), ctx.getExternalFilesDir(null)};
+        for (java.io.File carpeta : carpetas) {
+            if (carpeta == null) continue;
+            try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(
+                    new java.io.File(carpeta, "bbt_mochila.txt")), java.nio.charset.StandardCharsets.UTF_8)) {
+                w.write(cuadro + "\n");
+            } catch (java.io.IOException e) {
+                android.util.Log.w("BBT", "no pude guardar bbt_mochila.txt en " + carpeta, e);
+            }
+        }
+    }
+
+    private void elegirMochila() {
+        String[] nombres = new String[MOCHILA_NOMBRES.length];
+        for (int i = 0; i < nombres.length; i++) nombres[i] = t(MOCHILA_NOMBRES[i]);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(t(R.string.lz_mochila))
+                .setSingleChoiceItems(nombres, indiceMochila(), (dlg, cual) -> {
+                    prefs.edit().putInt("mochila", MOCHILA_CUADROS[cual]).apply();
+                    guardarMochila(this, MOCHILA_CUADROS[cual]);
+                    dlg.dismiss();
+                    dibujarPanel();
+                })
+                .show();
+    }
+
     private View fila(String titulo, String sub, View control) {
         LinearLayout cont = new LinearLayout(this);
         cont.setOrientation(LinearLayout.VERTICAL);

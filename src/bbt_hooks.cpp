@@ -737,6 +737,131 @@ REX_HOOK_RAW(sub_821AE160) {
   __imp__sub_821AE160(ctx, base);
 }
 
+// ===== BBT: mochila por capas (mod), solo en los jugadores =====
+#include <cstdlib>
+#include <fstream>
+#include <mutex>
+#include <string>
+#include <unordered_map>
+// Mochila siempre visible sin tocar ningún .baf: el hueco de la espalda (kWingClip1 reposo, kWingClip2 movimiento,
+// cuadros 0 alas, 1 mochila cohete, 2 hélice, 3/4 copas, 5 bola, 6 gema, 7 sombrero, 8 prisionero) existe en todos
+// los personajes, y sub_82259DE0 lo OCULTA (sub_82170BA8 visible=0) cuando no llevan nada. Aquí, si es un jugador,
+// se deja visible con el cuadro elegido. Si el juego pone un objeto, lo muestra él y manda; al quitarlo vuelve la
+// mochila. En enemigos (kHeadClip cuadro 5) no se fuerza. Añadir capas a los sprites del cuerpo hacía desaparecer
+// personajes de fondo, adornos y miniaturas en los menús, por eso no se toca el .baf.
+// El cuadro sale de $HOME/bbt_mochila.txt (-1 = apagada, también si no existe; lo escribe el lanzador).
+namespace bbt_mochila {
+constexpr uint32_t kCabeza = 0x824FD270u, kAla1 = 0x824FD3FCu, kAla2 = 0x824FD400u;
+int g_cuadro = -2;
+int g_avisos = 0;
+std::mutex g_mutex;
+std::unordered_map<uint32_t, bool> g_bibliotecas;   // tabla de clips -> ¿es la de los personajes?
+std::unordered_map<uint32_t, uint32_t> g_cabeza;    // instancia -> último cuadro de la cabeza
+std::unordered_map<uint32_t, bool> g_forzada;       // instancia -> la espalda la estamos mostrando nosotros
+
+int Cuadro() {
+  if (g_cuadro != -2) return g_cuadro;
+  g_cuadro = -1;
+  if (const char* h = std::getenv("HOME")) {
+    std::ifstream f(std::string(h) + "/bbt_mochila.txt");
+    int v;
+    if (f >> v) g_cuadro = v;
+  }
+  if (g_cuadro < 0 || g_cuadro > 8) g_cuadro = -1;
+  REXLOG_INFO("BBT mochila: cuadro de la espalda = {} (-1 = apagada)", g_cuadro);
+  return g_cuadro;
+}
+
+uint32_t BuscarClip(uint32_t inst, const char* nombre, uint8_t* base) {
+  const uint32_t tabla = REX_LOAD_U32(inst + 72), n = REX_LOAD_U32(inst + 76);
+  if (!tabla || n == 0 || n > 4096) return 0;
+  for (uint32_t k = 0; k < n; ++k) {
+    const uint32_t e = tabla + k * 0x44;
+    uint32_t i = 0;
+    while (nombre[i] && REX_LOAD_U8(e + 4 + i) == static_cast<uint8_t>(nombre[i])) ++i;
+    if (!nombre[i] && REX_LOAD_U8(e + 4 + i) == 0) return REX_LOAD_U32(e);
+  }
+  return 0;
+}
+
+bool Personajes(uint32_t inst, uint8_t* base) {
+  const uint32_t tabla = REX_LOAD_U32(inst + 72);
+  if (!tabla) return false;
+  auto it = g_bibliotecas.find(tabla);
+  if (it != g_bibliotecas.end()) return it->second;
+  const uint32_t ala1 = REX_LOAD_U32(kAla1);
+  const bool si = ala1 && BuscarClip(inst, "kWingClip1", base) == ala1;
+  g_bibliotecas[tabla] = si;
+  if (g_bibliotecas.size() <= 16)
+    REXLOG_INFO("BBT mochila: biblioteca {:08X} ({} clips) -> {}", tabla, REX_LOAD_U32(inst + 76),
+                si ? "personajes" : "no se toca");
+  return si;
+}
+
+void Visible(uint32_t inst, uint32_t id, bool visible, uint8_t* base) {
+  if (!id || id >= REX_LOAD_U32(inst + 32)) return;
+  const uint32_t e = REX_LOAD_U32(inst + 36) + id * 24;
+  if (REX_LOAD_U16(e) != id) return;
+  REX_STORE_U8(e + 11, visible ? 1 : 0);
+}
+}  // namespace bbt_mochila
+
+REX_HOOK_RAW(sub_82170A80) {
+  const uint32_t inst = ctx.r3.u32, clip = ctx.r4.u32, cuadro = ctx.r5.u32;
+  {
+    // Con la espalda vacía, sub_82259DE0 la oculta y DESPUÉS elige un cuadro igualmente (el primero, las alas): si
+    // esa espalda la estamos mostrando nosotros, se cambia por el cuadro elegido antes de aplicarlo.
+    using namespace bbt_mochila;
+    static int avisos = 0;
+    const uint32_t ala1 = REX_LOAD_U32(kAla1), ala2 = REX_LOAD_U32(kAla2);
+    if (inst && ala1 && (clip == ala1 || clip == ala2) && g_cuadro >= 0 && cuadro != static_cast<uint32_t>(g_cuadro)) {
+      std::lock_guard<std::mutex> l(g_mutex);
+      auto it = g_forzada.find(inst);
+      if (it != g_forzada.end() && it->second) {
+        if (avisos < 6) {
+          ++avisos;
+          REXLOG_INFO("BBT mochila: el juego pedía el cuadro {} en la espalda vacía (clip {}) -> {}", cuadro, clip, g_cuadro);
+        }
+        ctx.r5.u64 = static_cast<uint32_t>(g_cuadro);
+      }
+    }
+  }
+  __imp__sub_82170A80(ctx, base);
+  using namespace bbt_mochila;
+  const uint32_t cabeza = REX_LOAD_U32(kCabeza);
+  if (!inst || !cabeza || clip != cabeza) return;
+  std::lock_guard<std::mutex> l(g_mutex);
+  g_cabeza[inst] = cuadro;
+  if (cuadro != 5) return;
+  auto it = g_forzada.find(inst);
+  if (it == g_forzada.end() || !it->second) return;
+  it->second = false;                                 // era un enemigo: quitarle la mochila que le pusimos
+  Visible(inst, REX_LOAD_U32(kAla1), false, base);
+  Visible(inst, REX_LOAD_U32(kAla2), false, base);
+  if (g_avisos < 20) { ++g_avisos; REXLOG_INFO("BBT mochila: instancia {:08X} es enemigo -> mochila quitada", inst); }
+}
+
+REX_HOOK_RAW(sub_82170BA8) {
+  const uint32_t inst = ctx.r3.u32, clip = ctx.r4.u32, vis = ctx.r5.u32;
+  __imp__sub_82170BA8(ctx, base);
+  using namespace bbt_mochila;
+  const uint32_t ala1 = REX_LOAD_U32(kAla1), ala2 = REX_LOAD_U32(kAla2);
+  if (!inst || !ala1 || (clip != ala1 && clip != ala2)) return;
+  std::lock_guard<std::mutex> l(g_mutex);
+  if (vis) { g_forzada[inst] = false; return; }       // el juego pone un objeto en la espalda: manda él
+  const int c = Cuadro();
+  if (c < 0 || !Personajes(inst, base)) return;
+  auto it = g_cabeza.find(inst);
+  if (it != g_cabeza.end() && it->second == 5) return;   // enemigo
+  ctx.r3.u64 = inst; ctx.r4.u64 = clip; ctx.r5.u64 = 1;
+  __imp__sub_82170BA8(ctx, base);
+  ctx.r3.u64 = inst; ctx.r4.u64 = clip; ctx.r5.u64 = static_cast<uint32_t>(c);
+  __imp__sub_82170A80(ctx, base);
+  g_forzada[inst] = true;
+  if (g_avisos < 20) { ++g_avisos; REXLOG_INFO("BBT mochila: instancia {:08X} clip {} -> mochila (cuadro {})", inst, clip, c); }
+}
+// ===== fin BBT mochila =====
+
 void BbtNotaPanel(uint32_t lr);   // definida más abajo
 REX_HOOK_RAW(sub_821AADA8) {
   const uint32_t lr = uint32_t(ctx.lr);

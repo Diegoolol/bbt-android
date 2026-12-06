@@ -151,4 +151,15 @@
     <string name="lz_guia_camara">Hier ziehen, um die Kamera zu bewegen</string>
     <string name="lz_guia_continuar">Tippen zum Fortfahren</string>
     <string name="lz_mostrar_guia">Steuerungshilfe anzeigen</string>
+    <string name="lz_mochila" formatted="false">Rucksack</string>
+    <string name="lz_mochila_sub" formatted="false">Etwas, das deine Figur immer auf dem Rücken trägt</string>
+    <string name="lz_mochila_apagada" formatted="false">Aus</string>
+    <string name="lz_mochila_alas" formatted="false">Flügel</string>
+    <string name="lz_mochila_cohete" formatted="false">Raketenrucksack</string>
+    <string name="lz_mochila_helice" formatted="false">Propeller</string>
+    <string name="lz_mochila_copa_oro" formatted="false">Goldener Pokal</string>
+    <string name="lz_mochila_copa_plata" formatted="false">Silberner Pokal</string>
+    <string name="lz_mochila_gema" formatted="false">Edelstein</string>
+    <string name="lz_mochila_sombrero" formatted="false">Goldener Hut</string>
+    <string name="lz_mochila_prisionero" formatted="false">Gefangener</string>
 </resources>

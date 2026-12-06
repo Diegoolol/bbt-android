@@ -298,7 +298,7 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   en línea (21, 24, 29, 30) desbloqueados en silencio al superar el título.
 - Caché de shaders del APK: instalarCacheShaders (GameActivity, antes de super.onCreate) la copia si la
   del teléfono no existe o es más pequeña. El juego usa 15 pipelines; la caché completa ocupa ~5 KB.
-- APK público: tools/build_publica.sh (aparta fondo y shader_cache, comprueba el APK y los devuelve).
+- APK público: tools/build_publica.sh (aparta fondo, shader_cache e iconos_botones, comprueba el APK y los devuelve).
 
 ### Pendiente
 1. Evitar el aviso de iniciar sesión del jugador 2.

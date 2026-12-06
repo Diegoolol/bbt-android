@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Sicherung importiert</string>
     <string name="lz_confirmar_importar" formatted="false">Der aktuelle Spielstand wird ersetzt (vorher wird eine Kopie erstellt). Fortfahren?</string>
     <string name="lz_error" formatted="false">Etwas ist schiefgelaufen</string>
+    <string name="lz_playlists_exportar" formatted="false">Editor-Playlists exportieren</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Deine Level nach Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Editor-Playlists importieren</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Werden hinzugefügt, ohne deine zu ersetzen</string>
+    <string name="lz_playlists_todas" formatted="true">Alle (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Level: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Es gibt noch keine Editor-Playlists</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlists gespeichert in %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Importiert: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Übersprungen (ungültig): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">In dieser Datei wurde keine gültige Playlist gefunden</string>
+    <string name="lz_cabezas" formatted="false">Eigene Köpfe</string>
+    <string name="lz_cabezas_sub" formatted="false">Eigene Bilder für Köpfe und Gesichter der Gefangenen</string>
+    <string name="lz_cab_nativo" formatted="false">Deine Bilder erscheinen nur mit dem nativen Renderer (Anzeige > Renderer)</string>
+    <string name="lz_cab_ayuda" formatted="false">Tippe auf einen Kopf, um dein Bild zu verwenden. Grüner Rand = geändert. Manche sind nur ein Teil des Gesichts (Augen, Mund…), der über die Kopfform gezeichnet wird: Sieh dir die Vorschau an und verwende ein Bild im selben Stil. Änderungen gelten beim nächsten Spielstart.</string>
+    <string name="lz_cab_cargando" formatted="false">Köpfe werden aus dem Spiel gelesen…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Die Köpfe konnten nicht gelesen werden. Prüfe, ob der Spielordner richtig gewählt ist (Daten > Spielordner).</string>
+    <string name="lz_cab_formas" formatted="false">Kopfformen</string>
+    <string name="lz_cab_circulo" formatted="false">Kreis-Gesichter</string>
+    <string name="lz_cab_triangulo" formatted="false">Dreieck-Gesichter</string>
+    <string name="lz_cab_cuadrado" formatted="false">Quadrat-Gesichter</string>
+    <string name="lz_cab_cilindro" formatted="false">Zylinder-Gesichter</string>
+    <string name="lz_cab_especiales" formatted="false">Spezielle Köpfe</string>
+    <string name="lz_cab_poner" formatted="false">Mein Bild verwenden</string>
+    <string name="lz_cab_quitar" formatted="false">Original wiederherstellen</string>
+    <string name="lz_cab_textura" formatted="true">Textur %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Bild gesetzt. Du siehst es beim nächsten Spielstart</string>
+    <string name="lz_cab_quitada" formatted="false">Original wiederhergestellt</string>
     <string name="lz_movimiento">Bewegung</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Steuerkreuz</string>

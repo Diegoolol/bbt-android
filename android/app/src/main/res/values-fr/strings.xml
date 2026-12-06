@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Sauvegarde importée</string>
     <string name="lz_confirmar_importar" formatted="false">La partie actuelle sera remplacée (une copie sera faite avant). Continuer ?</string>
     <string name="lz_error" formatted="false">Une erreur s\'est produite</string>
+    <string name="lz_playlists_exportar" formatted="false">Exporter les playlists de l\'éditeur</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Niveaux créés, dans Téléchargements/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Importer des playlists de l\'éditeur</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Ajoutées sans remplacer celles existantes</string>
+    <string name="lz_playlists_todas" formatted="true">Toutes (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Niveaux : %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Aucune playlist de l\'éditeur pour l\'instant</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlists enregistrées dans %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Importées : %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Ignorées (non valides) : %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">Aucune playlist valide n\'a été trouvée dans ce fichier</string>
+    <string name="lz_cabezas" formatted="false">Têtes personnalisées</string>
+    <string name="lz_cabezas_sub" formatted="false">Mets tes propres images sur les têtes et visages des prisonniers</string>
+    <string name="lz_cab_nativo" formatted="false">Tes images ne s\'affichent qu\'avec le moteur de rendu natif (Affichage > Moteur de rendu)</string>
+    <string name="lz_cab_ayuda" formatted="false">Touche une tête pour mettre ton image. Bordure verte = modifiée. Certaines ne sont qu\'une partie du visage (yeux, bouche…) dessinée par-dessus la forme : regarde la miniature et utilise une image du même style. Les changements s\'affichent au prochain lancement du jeu.</string>
+    <string name="lz_cab_cargando" formatted="false">Lecture des têtes du jeu…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Impossible de lire les têtes. Vérifie que le dossier du jeu est bien choisi (Données > Dossier du jeu).</string>
+    <string name="lz_cab_formas" formatted="false">Formes de tête</string>
+    <string name="lz_cab_circulo" formatted="false">Visages cercle</string>
+    <string name="lz_cab_triangulo" formatted="false">Visages triangle</string>
+    <string name="lz_cab_cuadrado" formatted="false">Visages carré</string>
+    <string name="lz_cab_cilindro" formatted="false">Visages cylindre</string>
+    <string name="lz_cab_especiales" formatted="false">Têtes spéciales</string>
+    <string name="lz_cab_poner" formatted="false">Mettre mon image</string>
+    <string name="lz_cab_quitar" formatted="false">Revenir à l\'original</string>
+    <string name="lz_cab_textura" formatted="true">Texture %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Image placée. Tu la verras au prochain lancement du jeu</string>
+    <string name="lz_cab_quitada" formatted="false">Original restauré</string>
     <string name="lz_movimiento">Déplacement</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Croix directionnelle</string>

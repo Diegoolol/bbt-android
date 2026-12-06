@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Backup importado</string>
     <string name="lz_confirmar_importar" formatted="false">O jogo salvo atual será substituído (antes será feita uma cópia). Continuar?</string>
     <string name="lz_error" formatted="false">Algo deu errado</string>
+    <string name="lz_playlists_exportar" formatted="false">Exportar playlists do editor</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Seus níveis, em Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Importar playlists do editor</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Adicionadas sem substituir as existentes</string>
+    <string name="lz_playlists_todas" formatted="true">Todas (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Níveis: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Ainda não há playlists do editor</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlists salvas em %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Importadas: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Ignoradas (inválidas): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">Nenhuma playlist válida foi encontrada nesse arquivo</string>
+    <string name="lz_cabezas" formatted="false">Cabeças personalizadas</string>
+    <string name="lz_cabezas_sub" formatted="false">Coloque suas próprias imagens nas cabeças e rostos dos prisioneiros</string>
+    <string name="lz_cab_nativo" formatted="false">Suas imagens só aparecem com o renderizador nativo (Tela > Renderizador)</string>
+    <string name="lz_cab_ayuda" formatted="false">Toque em uma cabeça para usar sua imagem. Borda verde = alterada. Algumas são só uma parte do rosto (olhos, boca…) desenhada por cima da forma: veja a miniatura e use uma imagem do mesmo estilo. As mudanças aparecem na próxima vez que abrir o jogo.</string>
+    <string name="lz_cab_cargando" formatted="false">Lendo as cabeças do jogo…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Não foi possível ler as cabeças. Verifique se a pasta do jogo está certa (Dados > Pasta do jogo).</string>
+    <string name="lz_cab_formas" formatted="false">Formas de cabeça</string>
+    <string name="lz_cab_circulo" formatted="false">Rostos de círculo</string>
+    <string name="lz_cab_triangulo" formatted="false">Rostos de triângulo</string>
+    <string name="lz_cab_cuadrado" formatted="false">Rostos de quadrado</string>
+    <string name="lz_cab_cilindro" formatted="false">Rostos de cilindro</string>
+    <string name="lz_cab_especiales" formatted="false">Cabeças especiais</string>
+    <string name="lz_cab_poner" formatted="false">Usar minha imagem</string>
+    <string name="lz_cab_quitar" formatted="false">Voltar ao original</string>
+    <string name="lz_cab_textura" formatted="true">Textura %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Imagem definida. Você a verá na próxima vez que abrir o jogo</string>
+    <string name="lz_cab_quitada" formatted="false">Original restaurada</string>
     <string name="lz_movimiento">Movimento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Direcional</string>

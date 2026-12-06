@@ -108,6 +108,11 @@ public class MainActivity extends Activity {
             setContentView(col);
             return;
         }
+        if (volverACabezas) {
+            volverACabezas = false;
+            mostrarCabezas();
+            return;
+        }
         if (volverAAjustes) {
             volverAAjustes = false;
             mostrarAjustes();
@@ -522,6 +527,8 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_nombre), t(R.string.lz_nombre_sub),
                         pildora(nombreJugador(), v -> editarNombre())));
                 panelAjustes.addView(fila(t(R.string.lz_logros), t(R.string.lz_logros_sub, logrosDesbloqueados(), TOTAL_LOGROS), null));
+                panelAjustes.addView(fila(t(R.string.lz_cabezas), t(R.string.lz_cabezas_sub),
+                        pildora("›", v -> mostrarCabezas())));
                 break;
             case 1: {   // Juego
                 int idi = Math.max(0, Math.min(IDIOMAS.length - 1, prefs.getInt("idioma", 0)));
@@ -567,6 +574,10 @@ public class MainActivity extends Activity {
                         pildora("›", v -> exportarCopia(true))));
                 panelAjustes.addView(fila(t(R.string.lz_importar), t(R.string.lz_importar_sub),
                         pildora("›", v -> confirmarImportar())));
+                panelAjustes.addView(fila(t(R.string.lz_playlists_exportar), t(R.string.lz_playlists_exportar_sub),
+                        pildora("›", v -> elegirPlaylistsExportar())));
+                panelAjustes.addView(fila(t(R.string.lz_playlists_importar), t(R.string.lz_playlists_importar_sub),
+                        pildora("›", v -> elegirPlaylistsImportar())));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
                 if (!prefs.getString("ruta_juego", "").isEmpty())
@@ -688,7 +699,7 @@ public class MainActivity extends Activity {
     }
 
     // ---- Datos: copia de seguridad y carpeta del juego ----
-    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2;
+    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4;
     private static boolean volverAAjustes = false;
     private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements"};
 
@@ -769,6 +780,284 @@ public class MainActivity extends Activity {
         aviso(t(archivos > 0 ? R.string.lz_copia_importada : R.string.lz_error));
     }
 
+    // ---- Playlists del editor de niveles (la lógica de archivos está en Playlists) ----
+    private File raizPlaylists() {
+        return new File(getExternalFilesDir(null), Playlists.RAIZ);
+    }
+
+    /** Lista de playlists para exportar: "Todas" y cada una con su número de niveles. */
+    private void elegirPlaylistsExportar() {
+        final java.util.List<Playlists.Playlist> lista = Playlists.listar(raizPlaylists());
+        if (lista.isEmpty()) {
+            aviso(t(R.string.lz_playlists_ninguna));
+            return;
+        }
+        String[] opciones = new String[lista.size() + 1];
+        opciones[0] = t(R.string.lz_playlists_todas, lista.size());
+        for (int i = 0; i < lista.size(); i++)
+            opciones[i + 1] = t(R.string.lz_playlists_item, lista.get(i).nombre, lista.get(i).niveles);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_playlists_exportar))
+                .setItems(opciones, (di, cual) -> exportarPlaylists(
+                        cual == 0 ? lista : java.util.Collections.singletonList(lista.get(cual - 1))))
+                .show();
+    }
+
+    /** Guarda las playlists en Descargas/BBT/playlists/<nombre>_<fecha>.zip. */
+    private void exportarPlaylists(java.util.List<Playlists.Playlist> cuales) {
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "BBT/playlists");
+        dir.mkdirs();
+        String fecha = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date());
+        String base = cuales.size() == 1 ? Playlists.nombreArchivo(cuales.get(0).nombre) : "playlists";
+        File zip = new File(dir, base + "_" + fecha + ".zip");
+        int hechas;
+        try {
+            hechas = Playlists.exportar(raizPlaylists(), cuales, new java.io.FileOutputStream(zip));
+        } catch (IOException e) {
+            hechas = 0;
+        }
+        if (hechas == 0) {
+            zip.delete();
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        aviso(t(R.string.lz_playlists_exportadas, zip.getAbsolutePath()));
+    }
+
+    private void elegirPlaylistsImportar() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/zip", "application/x-zip-compressed"});
+        volverAAjustes = true;
+        startActivityForResult(i, PEDIR_PLAYLISTS);
+    }
+
+    /** Añade las playlists del zip sin sustituir ninguna (si el nombre ya existe, "Nombre 2"). */
+    private void importarPlaylists(Uri uri) {
+        Playlists.Resultado r;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            r = Playlists.importar(in, nombreDocumento(uri), raizPlaylists());
+        } catch (Exception e) {
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        if (r.importadas.isEmpty() && r.omitidas.isEmpty()) {
+            aviso(t(R.string.lz_playlists_no_validas));
+            return;
+        }
+        StringBuilder msg = new StringBuilder();
+        if (!r.importadas.isEmpty()) msg.append(t(R.string.lz_playlists_importadas, String.join(", ", r.importadas)));
+        if (!r.omitidas.isEmpty()) {
+            if (msg.length() > 0) msg.append('\n');
+            msg.append(t(R.string.lz_playlists_omitidas, String.join(", ", r.omitidas)));
+        }
+        aviso(msg.toString());
+    }
+
+    /** Nombre del archivo elegido (da nombre a una playlist suelta, sin cabecera). */
+    private String nombreDocumento(Uri uri) {
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (Exception e) {
+            // Sin nombre: se usa el genérico.
+        }
+        return "Playlist.zip";
+    }
+
+    // ---- Cabezas personalizadas (la lógica de archivos está en Cabezas) ----
+    private static boolean volverACabezas = false;
+    private static String cabezaPendiente = null;   // hash de la ranura que espera una imagen
+    private static int cabezaAncho, cabezaAlto;
+
+    /** Cabezas del juego (de LittleGuyAnims.baf) por grupo; las cambiadas, con borde verde. */
+    private void mostrarCabezas() {
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        final int ancho = Math.max(dm.widthPixels, dm.heightPixels);
+        final int alto = Math.min(dm.widthPixels, dm.heightPixels);
+        final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+        FrameLayout raiz = fondoLanzador();
+
+        LinearLayout barra = new LinearLayout(this);
+        barra.setGravity(Gravity.CENTER_VERTICAL);
+        TextView volver = texto("←", bold, 16, 0xFFF6F6F6);
+        volver.setGravity(Gravity.CENTER);
+        volver.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
+        volver.setFocusable(true);
+        volver.setOnClickListener(v -> mostrarAjustes());
+        barra.addView(volver, new LinearLayout.LayoutParams((int) (34 * d), (int) (34 * d)));
+        TextView titulo = texto(t(R.string.lz_cabezas), bold, 20, 0xFFF6F6F6);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        tlp.leftMargin = (int) (12 * d);
+        barra.addView(titulo, tlp);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), WRAP, Gravity.TOP | Gravity.START);
+        blp.leftMargin = (int) (ancho * 0.03f);
+        blp.topMargin = (int) (alto * 0.05f);
+        raiz.addView(barra, blp);
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding((int) (18 * d), (int) (10 * d), (int) (18 * d), (int) (14 * d));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackground(fondoRedondeado(PANEL, 18, BORDE));
+        scroll.addView(panel);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), (int) (alto * 0.76f),
+                Gravity.TOP | Gravity.START);
+        plp.leftMargin = (int) (ancho * 0.03f);
+        plp.topMargin = (int) (alto * 0.19f);
+        raiz.addView(scroll, plp);
+
+        if (prefs.getInt("renderizador", 0) != 1) panel.addView(texto(t(R.string.lz_cab_nativo), medium, 12, 0xFFE8B04A));
+        TextView ayuda = texto(t(R.string.lz_cab_ayuda), medium, 12, 0xFF8A9098);
+        ayuda.setPadding(0, (int) (6 * d), 0, 0);
+        panel.addView(ayuda);
+        TextView estado = texto(t(R.string.lz_cab_cargando), medium, 13, 0xFFB0B4BA);
+        estado.setPadding(0, (int) (12 * d), 0, 0);
+        panel.addView(estado);
+        setContentView(raiz);
+
+        // El catálogo se lee del .baf del juego (unos 18 MB descomprimidos): en otro hilo, y una vez por sesión.
+        final File base = getExternalFilesDir(null);
+        final int anchoPanel = (int) (ancho * 0.94f) - (int) (36 * d);
+        new Thread(() -> {
+            java.util.List<Cabezas.Cabeza> lista = null;
+            try {
+                if (catalogoCabezas == null)
+                    catalogoCabezas = Cabezas.leer(new File(gameDir(this), Cabezas.ARCHIVO), base);
+                lista = catalogoCabezas;
+                for (Cabezas.Cabeza c : lista) c.reemplazo = Cabezas.reemplazo(base, c.hash);
+            } catch (Exception | OutOfMemoryError e) {
+                lista = null;
+            }
+            final java.util.List<Cabezas.Cabeza> l = lista;
+            runOnUiThread(() -> {
+                ViewGroup contenido = findViewById(android.R.id.content);
+                if (contenido == null || contenido.getChildAt(0) != raiz) return;   // ya se salió de esta pantalla
+                if (l == null || l.isEmpty()) {
+                    estado.setText(t(R.string.lz_cab_sin_juego));
+                    return;
+                }
+                panel.removeView(estado);
+                dibujarCabezas(panel, l, anchoPanel);
+            });
+        }, "cabezas").start();
+    }
+
+    private static java.util.List<Cabezas.Cabeza> catalogoCabezas;
+
+    /** Una sección por grupo (formas, caras de cada forma, especiales) con sus miniaturas. */
+    private void dibujarCabezas(LinearLayout panel, java.util.List<Cabezas.Cabeza> lista, int anchoPanel) {
+        final int[] titulos = {R.string.lz_cab_formas, R.string.lz_cab_circulo, R.string.lz_cab_triangulo,
+                R.string.lz_cab_cuadrado, R.string.lz_cab_cilindro, R.string.lz_cab_especiales};
+        final int lado = (int) (64 * d), hueco = (int) (8 * d);
+        final int columnas = Math.max(1, anchoPanel / (lado + hueco));
+        for (int g = 0; g < Cabezas.GRUPOS; g++) {
+            java.util.List<Cabezas.Cabeza> grupo = new java.util.ArrayList<>();
+            for (Cabezas.Cabeza c : lista) if (c.grupo == g) grupo.add(c);
+            if (grupo.isEmpty()) continue;
+            TextView tit = texto(t(titulos[g]), bold, 15, 0xFFF6F6F6);
+            tit.setPadding(0, (int) (16 * d), 0, 0);
+            panel.addView(tit);
+            LinearLayout filaImagenes = null;
+            for (int i = 0; i < grupo.size(); i++) {
+                if (i % columnas == 0) {
+                    filaImagenes = new LinearLayout(this);
+                    filaImagenes.setPadding(0, hueco, 0, 0);
+                    panel.addView(filaImagenes);
+                }
+                final Cabezas.Cabeza c = grupo.get(i);
+                ImageView img = new ImageView(this);
+                android.graphics.Bitmap bm = null;
+                if (c.reemplazo != null) bm = BitmapFactory.decodeFile(c.reemplazo.getAbsolutePath());
+                if (bm == null)
+                    bm = android.graphics.Bitmap.createBitmap(c.argb, c.ancho, c.alto, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(getResources(), bm);
+                bd.setFilterBitmap(false);   // píxeles nítidos al ampliar
+                img.setImageDrawable(bd);
+                img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                int p = (int) (4 * d);
+                img.setPadding(p, p, p, p);
+                img.setBackground(fondoRedondeado(0xFF2A2F36, 10, c.reemplazo != null ? VERDE : BORDE));
+                img.setFocusable(true);
+                img.setOnClickListener(v -> elegirCabeza(c));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(lado, lado);
+                lp.rightMargin = hueco;
+                filaImagenes.addView(img, lp);
+            }
+        }
+    }
+
+    private void elegirCabeza(Cabezas.Cabeza tx) {
+        java.util.List<String> opciones = new java.util.ArrayList<>();
+        opciones.add(t(R.string.lz_cab_poner));
+        if (tx.reemplazo != null) opciones.add(t(R.string.lz_cab_quitar));
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t(R.string.lz_cab_textura, tx.hash))
+                .setItems(opciones.toArray(new String[0]), (di, cual) -> {
+                    if (cual == 0) {
+                        cabezaPendiente = tx.hash;
+                        cabezaAncho = tx.ancho;
+                        cabezaAlto = tx.alto;
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("image/*");
+                        volverACabezas = true;
+                        startActivityForResult(i, PEDIR_CABEZA);
+                    } else {
+                        Cabezas.quitar(getExternalFilesDir(null), tx.hash);
+                        aviso(t(R.string.lz_cab_quitada));
+                        mostrarCabezas();
+                    }
+                })
+                .show();
+    }
+
+    /** Guarda la imagen elegida como reemplazo de la ranura: recortada al centro y escalada a su tamaño. */
+    private void ponerCabeza(Uri uri) {
+        final String hash = cabezaPendiente;
+        cabezaPendiente = null;
+        if (hash == null || cabezaAncho <= 0 || cabezaAlto <= 0) return;
+        android.graphics.Bitmap src = null;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            src = BitmapFactory.decodeStream(in);
+        } catch (Exception e) {
+            src = null;
+        }
+        if (src == null) {
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        // Recorte central con la proporción de la ranura (cuadrada en las cabezas), para no deformar la imagen.
+        int w = src.getWidth(), h = src.getHeight();
+        int cw = w, ch = h;
+        if ((long) w * cabezaAlto > (long) h * cabezaAncho) cw = (int) ((long) h * cabezaAncho / cabezaAlto);
+        else ch = (int) ((long) w * cabezaAlto / cabezaAncho);
+        android.graphics.Bitmap recorte = android.graphics.Bitmap.createBitmap(src, (w - cw) / 2, (h - ch) / 2,
+                Math.max(1, cw), Math.max(1, ch));
+        android.graphics.Bitmap img = android.graphics.Bitmap.createScaledBitmap(recorte, cabezaAncho, cabezaAlto, true);
+        if (img.getConfig() != android.graphics.Bitmap.Config.ARGB_8888)
+            img = img.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        File base = getExternalFilesDir(null);
+        File destino = Cabezas.destino(base, hash);
+        File temporal = new File(destino.getParentFile(), ".nueva.tmp");   // sin .png: el juego no la lee a medias
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(temporal)) {
+            if (!img.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)) throw new IOException("PNG");
+        } catch (IOException e) {
+            temporal.delete();
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        Cabezas.quitar(base, hash);
+        if (!temporal.renameTo(destino)) {
+            temporal.delete();
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        aviso(t(R.string.lz_cab_puesta));
+    }
+
     private void elegirRuta() {
         volverAAjustes = true;
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PEDIR_CARPETA);
@@ -791,6 +1080,10 @@ public class MainActivity extends Activity {
         if (resultado != RESULT_OK || datos == null || datos.getData() == null) return;
         if (peticion == PEDIR_COPIA) {
             importarCopia(datos.getData());
+        } else if (peticion == PEDIR_PLAYLISTS) {
+            importarPlaylists(datos.getData());
+        } else if (peticion == PEDIR_CABEZA) {
+            ponerCabeza(datos.getData());
         } else if (peticion == PEDIR_CARPETA) {
             String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));
             if (ruta == null || !new File(ruta, "default.xex").exists()) {

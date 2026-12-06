@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">備份已匯入</string>
     <string name="lz_confirmar_importar" formatted="false">目前的存檔將被取代（會先備份）。要繼續嗎？</string>
     <string name="lz_error" formatted="false">發生問題</string>
+    <string name="lz_playlists_exportar" formatted="false">匯出編輯器關卡列表</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">你製作的關卡，儲存到 Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">匯入編輯器關卡列表</string>
+    <string name="lz_playlists_importar_sub" formatted="false">新增時不會取代現有的列表</string>
+    <string name="lz_playlists_todas" formatted="true">全部 (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · 關卡數：%2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">還沒有編輯器關卡列表</string>
+    <string name="lz_playlists_exportadas" formatted="true">關卡列表已儲存到 %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">已匯入：%1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">已略過（無效）：%1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">在此檔案中找不到有效的關卡列表</string>
+    <string name="lz_cabezas" formatted="false">自訂頭像</string>
+    <string name="lz_cabezas_sub" formatted="false">把你自己的圖片放到囚犯的頭和臉上</string>
+    <string name="lz_cab_nativo" formatted="false">你的圖片只在原生渲染器下顯示（顯示 > 渲染器）</string>
+    <string name="lz_cab_ayuda" formatted="false">點一個頭來使用你的圖片。綠色邊框 = 已更改。有些只是臉的一部分（眼睛、嘴巴…），畫在頭的形狀上：請看縮圖，使用相同風格的圖片。更改會在下次啟動遊戲時生效。</string>
+    <string name="lz_cab_cargando" formatted="false">正在從遊戲讀取頭部…</string>
+    <string name="lz_cab_sin_juego" formatted="false">無法讀取頭部。請檢查遊戲資料夾是否選擇正確（資料 > 遊戲資料夾）。</string>
+    <string name="lz_cab_formas" formatted="false">頭的形狀</string>
+    <string name="lz_cab_circulo" formatted="false">圓形的臉</string>
+    <string name="lz_cab_triangulo" formatted="false">三角形的臉</string>
+    <string name="lz_cab_cuadrado" formatted="false">方形的臉</string>
+    <string name="lz_cab_cilindro" formatted="false">圓柱的臉</string>
+    <string name="lz_cab_especiales" formatted="false">特殊的頭</string>
+    <string name="lz_cab_poner" formatted="false">使用我的圖片</string>
+    <string name="lz_cab_quitar" formatted="false">恢復原樣</string>
+    <string name="lz_cab_textura" formatted="true">材質 %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">圖片已設定。下次啟動遊戲時可見</string>
+    <string name="lz_cab_quitada" formatted="false">已恢復原樣</string>
     <string name="lz_movimiento">移動</string>
     <string name="lz_joystick">搖桿</string>
     <string name="lz_cruceta">十字鍵</string>

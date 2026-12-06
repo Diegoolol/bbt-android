@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Копия импортирована</string>
     <string name="lz_confirmar_importar" formatted="false">Текущее сохранение будет заменено (сначала будет сделана копия). Продолжить?</string>
     <string name="lz_error" formatted="false">Что-то пошло не так</string>
+    <string name="lz_playlists_exportar" formatted="false">Экспорт плейлистов редактора</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Ваши уровни в Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Импорт плейлистов редактора</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Добавляются, не заменяя существующие</string>
+    <string name="lz_playlists_todas" formatted="true">Все (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Уровней: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Плейлистов редактора пока нет</string>
+    <string name="lz_playlists_exportadas" formatted="true">Плейлисты сохранены: %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Импортировано: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Пропущено (неверный формат): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">В этом файле не найдено подходящих плейлистов</string>
+    <string name="lz_cabezas" formatted="false">Свои головы</string>
+    <string name="lz_cabezas_sub" formatted="false">Свои картинки на головах и лицах заключённых</string>
+    <string name="lz_cab_nativo" formatted="false">Ваши картинки видны только с нативным рендерером (Экран > Рендерер)</string>
+    <string name="lz_cab_ayuda" formatted="false">Нажмите на голову, чтобы поставить свою картинку. Зелёная рамка = изменено. Некоторые — только часть лица (глаза, рот…), которая рисуется поверх формы: посмотрите миниатюру и используйте картинку в том же стиле. Изменения будут видны при следующем запуске игры.</string>
+    <string name="lz_cab_cargando" formatted="false">Чтение голов из игры…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Не удалось прочитать головы. Проверьте, правильно ли выбрана папка игры (Данные > Папка игры).</string>
+    <string name="lz_cab_formas" formatted="false">Формы головы</string>
+    <string name="lz_cab_circulo" formatted="false">Лица круга</string>
+    <string name="lz_cab_triangulo" formatted="false">Лица треугольника</string>
+    <string name="lz_cab_cuadrado" formatted="false">Лица квадрата</string>
+    <string name="lz_cab_cilindro" formatted="false">Лица цилиндра</string>
+    <string name="lz_cab_especiales" formatted="false">Особые головы</string>
+    <string name="lz_cab_poner" formatted="false">Поставить мою картинку</string>
+    <string name="lz_cab_quitar" formatted="false">Вернуть оригинал</string>
+    <string name="lz_cab_textura" formatted="true">Текстура %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Картинка установлена. Вы увидите её при следующем запуске игры</string>
+    <string name="lz_cab_quitada" formatted="false">Оригинал восстановлен</string>
     <string name="lz_movimiento">Движение</string>
     <string name="lz_joystick">Джойстик</string>
     <string name="lz_cruceta">Крестовина</string>

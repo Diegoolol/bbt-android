@@ -379,3 +379,69 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   - Se suelta al pasar a una situación sin cámara (p. ej. abrir un menú del editor con RT mientras se gira).
 - Por probar: si el juego gira con cada golpe (pasar por el centro) o apunta según la dirección mantenida, y si el
   umbral resulta corto o largo. Los valores son constantes GIRO_* al principio de la sección.
+
+### Playlists del editor: formato, importar y exportar desde el lanzador
+- El runtime guarda el contenido como carpetas: files/data/bbt/B13EBABEBABEBABE/58410A30/ (perfil fijo del runtime y juego).
+  Una playlist son dos piezas:
+  - 00000001/L_<nombre>/ con #PlaylistInfo# (504 bytes: 0x08 perfil que la creó, u64 BE; 0x10 número de niveles, u32 BE;
+    desde 0x14 un hueco de 32 bytes por nivel con su nombre en UTF-16 BE, hasta 15) y un archivo por nivel, sin extensión,
+    con el nombre que figura en el índice (por eso renombrar el archivo rompe la playlist).
+  - Headers/00000001/L_<nombre>.header: XCONTENT_AGGREGATE_DATA del runtime (0x148 bytes, BE): 0x00 dispositivo (1),
+    0x04 tipo (1), 0x08 nombre visible (UTF-16), 0x108 carpeta (42 bytes), 0x138 perfil (0), 0x140 juego. El juego lista
+    las playlists leyendo estas cabeceras (content_manager.cpp, ListContent); sin ella el runtime usa el nombre de la
+    carpeta. El juego llama a la carpeta "L_" + nombre visible.
+- Nivel: 16 bytes de cabecera (byte 1 ancho, byte 2 alto; el resto, ajustes del nivel aún sin identificar) + ancho*alto
+  bytes de mapa, un byte por casilla fila a fila (00 vacío, 07/08 bloques del borde). Los del editor son de 30x20 (616 bytes).
+- En el log del runtime, "[guardado]" registra cada listado, apertura y cierre de playlists (raíz "playlists").
+- Lanzador, Ajustes > Datos (Playlists.java, sin Android; MainActivity solo pone la interfaz):
+  - Exportar: "Todas" o una; zip en Descargas/BBT/playlists con L_<nombre>/ (índice y niveles) y L_<nombre>.header.
+  - Importar: cada #PlaylistInfo# del zip es una playlist (sirve un zip exportado, una copia de seguridad del lanzador o
+    los archivos sueltos de una playlist extraída de una 360; sin cabecera, el nombre sale de la carpeta o del zip).
+    Se valida índice y niveles; se instala sin pisar nada ("Nombre 2" si ya existe, sin distinguir mayúsculas), con
+    cabecera nueva (dispositivo y tipo copiados de una cabecera del juego, si hay) y el perfil del índice cambiado a
+    B13EBABEBABEBABE. Nombres: sin / \ : * ? " < > |, hasta 20 letras y 38 bytes (la carpeta cabe en 42).
+- Fallo del runtime (corregido en CMakeLists.txt): una carpeta de playlist SIN cabecera hacía que ListContent repitiera los
+  datos de la entrada anterior (XSUCCEEDED da por buena X_ERROR_FILE_NOT_FOUND). El juego la mostraba como un duplicado de
+  otra y, al borrar el duplicado, borró la original (así se perdieron Hola y my_playlist al copiar L_Hola a L_Prueba a mano;
+  recuperadas: Hola desde L_Prueba con una cabecera nueva y my_playlist desde la copia de seguridad).
+
+### Caras personalizadas, fase 1: volcado de texturas (renderizador nativo)
+- La versión de 360 no tiene la función UserFaces de Steam (PNG de 128x128 en GameData/UserFaces): ni en GameData ni en
+  el ejecutable hay cadenas "UserFaces" o "Remote User Faces" (Ghidra: solo diálogos y "kFaceStates").
+- Plan: reemplazo de texturas en el renderizador nativo. Fase 1: --bbt_volcar_texturas=true (args.txt) guarda cada textura
+  distinta como PNG en files/texturas/<hash>_<ancho>x<alto>_f<formato>.png, una vez (BbtVolcarTextura al final de
+  RunUntile, native_textures.cpp; PNG sin dependencias en bbt_png.h). Solo DXT1/3/5 y 8888 desde 16x16.
+- El hash es XXH3 de los píxeles RGBA del nivel 0: el mismo en todas las sesiones. El content_hash de la caché no sirve
+  para esto porque parte de la clave del fetch constant (incluye la dirección de la textura).
+- Los 8888 se vuelcan con los bytes tal cual: si el juego usa otro orden de canales (swizzle), los colores pueden salir
+  cambiados en el PNG; sirve igual para identificarlas.
+- Fase 2, reemplazo (bbt_reemplazar_texturas, activo por defecto; sin archivos no hace nada): al arrancar se leen los PNG de
+  files/texturas_reemplazo cuyo nombre empieza por el hash de 16 cifras (mayúsculas o minúsculas, con cualquier sufijo:
+  sirve copiar el PNG volcado y editarlo). Al subir una textura con ese hash se sustituye el nivel 0 y se regeneran los
+  mipmaps (media 2x2). Por ahora el PNG debe medir lo mismo que la original (si no, aviso en el log y no se usa); solo
+  texturas de una capa. PNG leídos con stb_image 2.34 (src/native_nx/stb_image.h, commit 6b5799b de nothings/stb).
+- Cabezas (medido con el volcado): texturas sueltas de 64x64 en DXT5 (f20). Formas base (cuadrada 6C6418AF3268ADEB,
+  triángulo 50C8AE596BA9A037, círculo 238D7207A0425DE9, rectangular DCE81195BEE6543A), caras que se dibujan encima
+  (EF4B3949A86CF1A5 y E57DD9A756FA2974 en la cuadrada), cabezas completas (43B03526616B6665) y especiales (EB13EB71CA215674).
+
+### Cabezas personalizadas en el lanzador (catálogo leído del juego)
+- Ajustes > Jugador > Cabezas personalizadas abre mostrarCabezas (MainActivity). La lista no sale del volcado sino de
+  GameData/AnimFiles/LittleGuyAnims.baf, leído por Cabezas.java en otro hilo (unos 120 ms en PC; se guarda en memoria
+  para la sesión). Cada imagen lleva el mismo hash que le da el renderizador nativo (Xxh3.java = XXH3_64bits, probado
+  contra xxhash; decodificación DXT igual que native_textures.cpp, probada contra el volcado: 65 de 65 coinciden).
+- Formato .baf: 4 bytes de tamaño + zlib. Cabecera big-endian: u16 imágenes, u16 sprites, u16 clips, u32 tabla de
+  imágenes (0x38 c/u: id en +4; ancho, alto, tamaño y desplazamiento en +0x20; DXT de 360 tiled y 8in16), u32 tabla de
+  sprites (12 c/u: u16 id, u16 cuadros, u32 capas, u32 puntero), u32 tabla de clips (u32 id + nombre de 64 bytes).
+  Cada capa: u16 cuadro, u16 cambios, u32 puntero a cambios de 0x24 bytes (u16 cuadro, u16 símbolo, flags, color,
+  matriz). Símbolo 0 = capa vacía desde ese cuadro.
+- Cabeza del prisionero = kHeadClip: capa 1, cuadros 0-3 = formas (círculo, triángulo, cuadrado, cilindro); capa 3 = el
+  clip de caras de esa forma (kSphereFaceClip, kTriFaceClip, kBlockFaceClip, kCylinderFaceClip, 64 caras = 64 cuadros);
+  cuadro 4 = kSpecialFaceClip (64 especiales, que pueden llevar una forma debajo); 5 = enemigos; capa 8 = corona.
+- Solo se ofrecen las cabezas de una sola imagen fija (sin contar la forma de debajo): 4 formas, 32 círculo, 32
+  triángulo, 40 cuadrado, 30 cilindro y 22 especiales. Las de varias capas o con animación (pulpo, nariz, cerebro,
+  sirena...) se dejan fuera. No hay forma fiable de distinguir "cara/decal" de "cabeza completa" (la parte opaca va del
+  0 al 110 % de la forma sin un corte claro): la pantalla lo avisa en el texto de ayuda.
+- Al tocar una: "Poner mi imagen" (recorte central, escalado al tamaño de la original y guardado como
+  files/texturas_reemplazo/<HASH>_personalizada.png) o "Volver a la original". Se ven en la siguiente partida, solo
+  con el renderizador nativo.
+- Pendiente: mostrar solo las desbloqueadas (buscar en el guardado cómo apunta el juego la forma y el número de cara).

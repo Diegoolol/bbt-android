@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Copia importada</string>
     <string name="lz_confirmar_importar" formatted="false">Se sustituirá la partida actual (antes se guardará una copia de ella). ¿Continuar?</string>
     <string name="lz_error" formatted="false">Algo salió mal</string>
+    <string name="lz_playlists_exportar" formatted="false">Exportar playlists del editor</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Tus niveles, en Descargas/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Importar playlists del editor</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Se añaden sin sustituir las tuyas</string>
+    <string name="lz_playlists_todas" formatted="true">Todas (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Niveles: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Aún no hay playlists del editor</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlists guardadas en %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Importadas: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Omitidas (formato no válido): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">No se encontró ninguna playlist válida en ese archivo</string>
+    <string name="lz_cabezas" formatted="false">Cabezas personalizadas</string>
+    <string name="lz_cabezas_sub" formatted="false">Pon tus propias imágenes en las cabezas y caras de los prisioneros</string>
+    <string name="lz_cab_nativo" formatted="false">Tus imágenes solo se ven con el renderizador nativo (Pantalla > Renderizador)</string>
+    <string name="lz_cab_ayuda" formatted="false">Toca una cabeza para poner tu imagen. Borde verde = cambiada. Algunas son solo una parte de la cara (ojos, boca…) que se dibuja encima de la forma: mira la miniatura y usa una imagen del mismo estilo. Los cambios se ven la próxima vez que abras el juego.</string>
+    <string name="lz_cab_cargando" formatted="false">Leyendo las cabezas del juego…</string>
+    <string name="lz_cab_sin_juego" formatted="false">No se pudieron leer las cabezas. Revisa que la carpeta del juego esté bien elegida (Datos > Carpeta del juego).</string>
+    <string name="lz_cab_formas" formatted="false">Formas de cabeza</string>
+    <string name="lz_cab_circulo" formatted="false">Caras de círculo</string>
+    <string name="lz_cab_triangulo" formatted="false">Caras de triángulo</string>
+    <string name="lz_cab_cuadrado" formatted="false">Caras de cuadrado</string>
+    <string name="lz_cab_cilindro" formatted="false">Caras de cilindro</string>
+    <string name="lz_cab_especiales" formatted="false">Cabezas especiales</string>
+    <string name="lz_cab_poner" formatted="false">Poner mi imagen</string>
+    <string name="lz_cab_quitar" formatted="false">Volver a la original</string>
+    <string name="lz_cab_textura" formatted="true">Textura %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Imagen puesta. La verás la próxima vez que abras el juego</string>
+    <string name="lz_cab_quitada" formatted="false">Original restaurada</string>
     <string name="lz_movimiento">Movimiento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Cruceta</string>

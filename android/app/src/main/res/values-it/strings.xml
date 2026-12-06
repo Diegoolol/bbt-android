@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Backup importato</string>
     <string name="lz_confirmar_importar" formatted="false">Il salvataggio attuale verrà sostituito (prima ne verrà fatta una copia). Continuare?</string>
     <string name="lz_error" formatted="false">Qualcosa è andato storto</string>
+    <string name="lz_playlists_exportar" formatted="false">Esporta playlist dell\'editor</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Livelli creati, in Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Importa playlist dell\'editor</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Aggiunte senza sostituire quelle esistenti</string>
+    <string name="lz_playlists_todas" formatted="true">Tutte (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Livelli: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Non ci sono ancora playlist dell\'editor</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlist salvate in %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Importate: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Saltate (non valide): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">Nessuna playlist valida trovata in quel file</string>
+    <string name="lz_cabezas" formatted="false">Teste personalizzate</string>
+    <string name="lz_cabezas_sub" formatted="false">Metti le tue immagini sulle teste e sui volti dei prigionieri</string>
+    <string name="lz_cab_nativo" formatted="false">Le tue immagini si vedono solo con il renderer nativo (Schermo > Renderer)</string>
+    <string name="lz_cab_ayuda" formatted="false">Tocca una testa per usare la tua immagine. Bordo verde = cambiata. Alcune sono solo una parte del volto (occhi, bocca…) disegnata sopra la forma: guarda la miniatura e usa un\'immagine dello stesso stile. Le modifiche si vedono al prossimo avvio del gioco.</string>
+    <string name="lz_cab_cargando" formatted="false">Lettura delle teste dal gioco…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Impossibile leggere le teste. Controlla che la cartella del gioco sia corretta (Dati > Cartella del gioco).</string>
+    <string name="lz_cab_formas" formatted="false">Forme della testa</string>
+    <string name="lz_cab_circulo" formatted="false">Volti cerchio</string>
+    <string name="lz_cab_triangulo" formatted="false">Volti triangolo</string>
+    <string name="lz_cab_cuadrado" formatted="false">Volti quadrato</string>
+    <string name="lz_cab_cilindro" formatted="false">Volti cilindro</string>
+    <string name="lz_cab_especiales" formatted="false">Teste speciali</string>
+    <string name="lz_cab_poner" formatted="false">Usa la mia immagine</string>
+    <string name="lz_cab_quitar" formatted="false">Ripristina l\'originale</string>
+    <string name="lz_cab_textura" formatted="true">Texture %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Immagine impostata. La vedrai al prossimo avvio del gioco</string>
+    <string name="lz_cab_quitada" formatted="false">Originale ripristinata</string>
     <string name="lz_movimiento">Movimento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Croce direzionale</string>

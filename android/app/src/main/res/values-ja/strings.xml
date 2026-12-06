@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">バックアップを読み込みました</string>
     <string name="lz_confirmar_importar" formatted="false">現在のセーブは置き換えられます（先にコピーを作成します）。続行しますか？</string>
     <string name="lz_error" formatted="false">問題が発生しました</string>
+    <string name="lz_playlists_exportar" formatted="false">エディターのプレイリストを書き出す</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">作成したステージを Download/BBT/playlists に保存</string>
+    <string name="lz_playlists_importar" formatted="false">エディターのプレイリストを読み込む</string>
+    <string name="lz_playlists_importar_sub" formatted="false">既存のものを置き換えずに追加します</string>
+    <string name="lz_playlists_todas" formatted="true">すべて (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · ステージ数: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">エディターのプレイリストはまだありません</string>
+    <string name="lz_playlists_exportadas" formatted="true">プレイリストを保存しました：%1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">読み込み完了：%1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">スキップ（無効）：%1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">このファイルに有効なプレイリストが見つかりませんでした</string>
+    <string name="lz_cabezas" formatted="false">カスタムヘッド</string>
+    <string name="lz_cabezas_sub" formatted="false">囚人の頭と顔に自分の画像を使う</string>
+    <string name="lz_cab_nativo" formatted="false">自分の画像はネイティブレンダラーでのみ表示されます（画面 > レンダラー）</string>
+    <string name="lz_cab_ayuda" formatted="false">頭をタップして自分の画像を設定。緑の枠 = 変更済み。顔の一部（目・口など）だけで、頭の形の上に描かれるものもあります。サムネイルを見て、同じスタイルの画像を使ってください。変更は次回ゲーム起動時に反映されます。</string>
+    <string name="lz_cab_cargando" formatted="false">ゲームから頭を読み込み中…</string>
+    <string name="lz_cab_sin_juego" formatted="false">頭を読み込めませんでした。ゲームフォルダが正しく選ばれているか確認してください（データ > ゲームフォルダ）。</string>
+    <string name="lz_cab_formas" formatted="false">頭の形</string>
+    <string name="lz_cab_circulo" formatted="false">丸の顔</string>
+    <string name="lz_cab_triangulo" formatted="false">三角の顔</string>
+    <string name="lz_cab_cuadrado" formatted="false">四角の顔</string>
+    <string name="lz_cab_cilindro" formatted="false">円柱の顔</string>
+    <string name="lz_cab_especiales" formatted="false">特別な頭</string>
+    <string name="lz_cab_poner" formatted="false">自分の画像を使う</string>
+    <string name="lz_cab_quitar" formatted="false">元に戻す</string>
+    <string name="lz_cab_textura" formatted="true">テクスチャ %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">画像を設定しました。次回ゲーム起動時に表示されます</string>
+    <string name="lz_cab_quitada" formatted="false">元に戻しました</string>
     <string name="lz_movimiento">移動</string>
     <string name="lz_joystick">ジョイスティック</string>
     <string name="lz_cruceta">十字キー</string>

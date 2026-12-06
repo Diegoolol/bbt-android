@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Kopia zaimportowana</string>
     <string name="lz_confirmar_importar" formatted="false">Bieżący zapis zostanie zastąpiony (najpierw zostanie zrobiona kopia). Kontynuować?</string>
     <string name="lz_error" formatted="false">Coś poszło nie tak</string>
+    <string name="lz_playlists_exportar" formatted="false">Eksportuj playlisty edytora</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Twoje poziomy w Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Importuj playlisty edytora</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Dodawane bez zastępowania istniejących</string>
+    <string name="lz_playlists_todas" formatted="true">Wszystkie (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Poziomy: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">Nie ma jeszcze playlist edytora</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlisty zapisano w %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Zaimportowano: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Pominięto (nieprawidłowe): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">W tym pliku nie znaleziono prawidłowej playlisty</string>
+    <string name="lz_cabezas" formatted="false">Własne głowy</string>
+    <string name="lz_cabezas_sub" formatted="false">Wstaw własne obrazy na głowy i twarze więźniów</string>
+    <string name="lz_cab_nativo" formatted="false">Twoje obrazy widać tylko z natywnym rendererem (Ekran > Renderer)</string>
+    <string name="lz_cab_ayuda" formatted="false">Dotknij głowy, aby wstawić swój obraz. Zielona ramka = zmienione. Niektóre to tylko część twarzy (oczy, usta…) rysowana na kształcie głowy: zobacz miniaturę i użyj obrazu w tym samym stylu. Zmiany będą widoczne przy następnym uruchomieniu gry.</string>
+    <string name="lz_cab_cargando" formatted="false">Wczytywanie głów z gry…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Nie udało się wczytać głów. Sprawdź, czy folder gry jest dobrze wybrany (Dane > Folder gry).</string>
+    <string name="lz_cab_formas" formatted="false">Kształty głowy</string>
+    <string name="lz_cab_circulo" formatted="false">Twarze koła</string>
+    <string name="lz_cab_triangulo" formatted="false">Twarze trójkąta</string>
+    <string name="lz_cab_cuadrado" formatted="false">Twarze kwadratu</string>
+    <string name="lz_cab_cilindro" formatted="false">Twarze walca</string>
+    <string name="lz_cab_especiales" formatted="false">Głowy specjalne</string>
+    <string name="lz_cab_poner" formatted="false">Wstaw mój obraz</string>
+    <string name="lz_cab_quitar" formatted="false">Przywróć oryginał</string>
+    <string name="lz_cab_textura" formatted="true">Tekstura %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Obraz ustawiony. Zobaczysz go przy następnym uruchomieniu gry</string>
+    <string name="lz_cab_quitada" formatted="false">Przywrócono oryginał</string>
     <string name="lz_movimiento">Ruch</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Krzyżak</string>

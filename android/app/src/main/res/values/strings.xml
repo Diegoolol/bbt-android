@@ -68,6 +68,34 @@
     <string name="lz_copia_importada" formatted="false">Backup imported</string>
     <string name="lz_confirmar_importar" formatted="false">The current save will be replaced (a backup of it will be made first). Continue?</string>
     <string name="lz_error" formatted="false">Something went wrong</string>
+    <string name="lz_playlists_exportar" formatted="false">Export editor playlists</string>
+    <string name="lz_playlists_exportar_sub" formatted="false">Your levels, to Download/BBT/playlists</string>
+    <string name="lz_playlists_importar" formatted="false">Import editor playlists</string>
+    <string name="lz_playlists_importar_sub" formatted="false">Added without replacing yours</string>
+    <string name="lz_playlists_todas" formatted="true">All (%1$d)</string>
+    <string name="lz_playlists_item" formatted="true">%1$s · Levels: %2$d</string>
+    <string name="lz_playlists_ninguna" formatted="false">There are no editor playlists yet</string>
+    <string name="lz_playlists_exportadas" formatted="true">Playlists saved to %1$s</string>
+    <string name="lz_playlists_importadas" formatted="true">Imported: %1$s</string>
+    <string name="lz_playlists_omitidas" formatted="true">Skipped (not valid): %1$s</string>
+    <string name="lz_playlists_no_validas" formatted="false">No valid playlist was found in that file</string>
+    <string name="lz_cabezas" formatted="false">Custom heads</string>
+    <string name="lz_cabezas_sub" formatted="false">Put your own images on the prisoners\' heads and faces</string>
+    <string name="lz_cab_nativo" formatted="false">Your images only show with the native renderer (Display > Renderer)</string>
+    <string name="lz_cab_ayuda" formatted="false">Tap a head to use your image. Green border = changed. Some are only part of the face (eyes, mouth…) drawn on top of the head shape: check the thumbnail and use an image in the same style. Changes show the next time the game starts.</string>
+    <string name="lz_cab_cargando" formatted="false">Reading the heads from the game…</string>
+    <string name="lz_cab_sin_juego" formatted="false">Couldn\'t read the heads. Check that the game folder is set correctly (Data > Game folder).</string>
+    <string name="lz_cab_formas" formatted="false">Head shapes</string>
+    <string name="lz_cab_circulo" formatted="false">Circle faces</string>
+    <string name="lz_cab_triangulo" formatted="false">Triangle faces</string>
+    <string name="lz_cab_cuadrado" formatted="false">Square faces</string>
+    <string name="lz_cab_cilindro" formatted="false">Cylinder faces</string>
+    <string name="lz_cab_especiales" formatted="false">Special heads</string>
+    <string name="lz_cab_poner" formatted="false">Use my image</string>
+    <string name="lz_cab_quitar" formatted="false">Restore the original</string>
+    <string name="lz_cab_textura" formatted="true">Texture %1$s</string>
+    <string name="lz_cab_puesta" formatted="false">Image set. You\'ll see it the next time the game starts</string>
+    <string name="lz_cab_quitada" formatted="false">Original restored</string>
     <string name="lz_movimiento">Movement</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">D-pad</string>

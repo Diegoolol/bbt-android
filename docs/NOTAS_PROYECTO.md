@@ -473,3 +473,13 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   (Live) y concede los privilegios, registrando cuáles pide el juego (parche de xam_user.cpp en CMakeLists.txt con
   bbt_live_decl.inc; el runtime es librexruntime.so y no puede llamar a libmain). Sin el archivo no cambia nada. Siguiente paso: ver en el log
   qué pide el juego al pasar la comprobación y si se le puede responder con playlists locales.
+- Resultado: con Live simulado el teatro funciona y "Playlists I created" carga y juega las playlists del
+  jugador como niveles normales (sin el modo de prueba del editor). Las demás opciones piden datos a los
+  servidores de Behemoth y no funcionan. Queda como interruptor en Datos ("Teatro de la comunidad", clave
+  teatro_live); el archivo files/simular_live sigue valiendo para pruebas.
+- Espera de ~19 s al entrar al teatro (y al volver): es del propio juego. Descartado: red (DNS, sockets,
+  estado de conexión, cable: no se llama a nada), llamadas al sistema (contadas todas: las mismas que en el
+  menú), XMsg (se completan al momento), contadores en memoria de 0x40000000 a 0x90000000 (fotogramas,
+  ms, segundos, cuentas atrás) y horas de 64 bits guardadas al entrar. Los textos del menú se piden desde el
+  dibujo genérico de la interfaz (821A2A70 < 822D85F0), así que la pila no lleva al temporizador. Sin
+  resolver; si se retoma: hora de 32 bits guardada o temporizador fuera de ese rango de memoria.

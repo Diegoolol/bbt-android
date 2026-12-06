@@ -74,6 +74,8 @@ Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.reco
 - **SDL 3**, las cabeceras de **Vulkan** y el resto de bibliotecas incluidas en el SDK, cada una con
   su propia licencia.
 - Fuente **Montserrat**, bajo la SIL Open Font License (ver `licenses/Montserrat-OFL.txt`).
+- [**stb_image**](https://github.com/nothings/stb) (Sean Barrett, dominio público): lectura de los PNG de las texturas
+  de reemplazo (`src/native_nx/stb_image.h`, v2.34).
 
 ## Licencia
 

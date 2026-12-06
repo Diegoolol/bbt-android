@@ -8,15 +8,39 @@
 
 #include "native_textures.h"
 #include "native_hash.h"
+#include "bbt_png.h"
+
+// BBT: lector de PNG para las texturas de reemplazo (stb_image 2.34, dominio público, solo PNG).
+#define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_STATIC
+#define STBI_ONLY_PNG
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Weverything"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wall"
+#pragma GCC diagnostic ignored "-Wextra"
+#endif
+#include "stb_image.h"
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <filesystem>
 #include <functional>
 #include <mutex>
 #include <thread>
+#include <unordered_map>
 #include <unordered_set>
 
 #if defined(__SWITCH__)
@@ -44,6 +68,11 @@ extern "C" {
 extern "C" size_t RexGmCommittedBytes(void);
 #endif
 
+// BBT: volcado y reemplazo de texturas (caras personalizadas; ver BbtTexturas).
+REXCVAR_DEFINE_BOOL(bbt_volcar_texturas, false, "BBT",
+                    "Guardar cada textura distinta (DXT y 8888, desde 16x16) como PNG en files/texturas");
+REXCVAR_DEFINE_BOOL(bbt_reemplazar_texturas, true, "BBT",
+                    "Usar los PNG de files/texturas_reemplazo (nombre = hash de la textura) en su lugar");
 // BBT: tamaño mínimo de una textura nueva para subirla en segundo plano (ver GetViewUncached).
 REXCVAR_DEFINE_UINT32(bbt_nx_stream_min_kb, 2048, "BBT",
                       "Renderizador nativo: tamaño mínimo (KB) de una textura nueva para subirla en segundo "
@@ -500,6 +529,151 @@ struct UntileJob {
   uint32_t block_width, block_height, guest_bytes_per_block, bpb_log2, host_texel_bytes;
 };
 
+// ---- BBT: volcado y reemplazo de texturas (caras personalizadas) ----
+// Volcado (--bbt_volcar_texturas=true): cada textura distinta se guarda una vez como PNG en files/texturas.
+// Reemplazo (bbt_reemplazar_texturas, activo por defecto): los PNG de files/texturas_reemplazo cuyo nombre empieza por
+// el hash de una textura se usan en su lugar (mismo tamaño), con sus mipmaps regenerados. Sin archivos no cuesta nada.
+// El hash es XXH3 de los píxeles RGBA del nivel 0: el mismo en todas las sesiones, cargue el juego la textura donde la
+// cargue (el hash de la caché incluye la dirección). Solo los formatos que aquí ya están en RGBA8: DXT1/3/5
+// (descomprimidas en la CPU) y 8888.
+namespace bbt_texturas {
+struct Imagen {
+  uint32_t ancho = 0, alto = 0;
+  std::vector<uint8_t> rgba;
+};
+std::once_flag g_carga;
+std::unordered_map<uint64_t, Imagen> g_reemplazos;   // solo se escribe en Cargar (call_once)
+std::mutex g_mx;
+std::unordered_set<uint64_t> g_volcadas, g_avisadas;
+std::string g_carpeta_volcado;
+
+std::string Home() {
+  const char* home = std::getenv("HOME");
+  return home ? home : "/sdcard";
+}
+
+void Cargar() {
+  const std::string carpeta = Home() + "/texturas_reemplazo";
+  std::error_code ec;
+  for (const auto& e : std::filesystem::directory_iterator(carpeta, ec)) {
+    const std::string nombre = e.path().filename().string();
+    std::string ext = e.path().extension().string();
+    for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (ext != ".png" || nombre.size() < 16) continue;
+    uint64_t hash = 0;
+    bool valido = true;
+    for (int k = 0; k < 16 && valido; ++k) {
+      const char c = nombre[k];
+      const int v = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10
+                  : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+      valido = v >= 0;
+      hash = (hash << 4) | uint64_t(valido ? v : 0);
+    }
+    if (!valido) continue;
+    int ancho = 0, alto = 0, canales = 0;
+    stbi_uc* px = stbi_load(e.path().string().c_str(), &ancho, &alto, &canales, 4);
+    if (!px) {
+      REXLOG_WARN("BBT: no se pudo leer {} ({})", nombre, stbi_failure_reason());
+      continue;
+    }
+    Imagen& im = g_reemplazos[hash];
+    im.ancho = uint32_t(ancho);
+    im.alto = uint32_t(alto);
+    im.rgba.assign(px, px + size_t(ancho) * size_t(alto) * 4);
+    stbi_image_free(px);
+  }
+  if (!g_reemplazos.empty())
+    REXLOG_INFO("BBT: {} textura(s) de reemplazo en {}", g_reemplazos.size(), carpeta);
+}
+
+void Volcar(uint64_t hash, const std::vector<uint8_t>& img, const LevelLayout& l, xenos::TextureFormat formato) {
+  {
+    std::lock_guard<std::mutex> lock(g_mx);
+    if (!g_volcadas.insert(hash).second) return;
+    if (g_carpeta_volcado.empty()) {
+      g_carpeta_volcado = Home() + "/texturas";
+      std::error_code ec;
+      std::filesystem::create_directories(g_carpeta_volcado, ec);
+      REXLOG_INFO("BBT: volcando texturas en {}", g_carpeta_volcado);
+    }
+  }
+  const std::string ruta = fmt::format("{}/{:016X}_{}x{}_f{}.png", g_carpeta_volcado, hash, l.width, l.height,
+                                       uint32_t(formato));
+  std::error_code ec;
+  if (std::filesystem::exists(ruta, ec)) return;   // ya volcada en otra sesión
+  if (!bbt_png::EscribirRgba(ruta, l.width, l.height, img.data(), size_t(l.width) * 4))
+    REXLOG_WARN("BBT: no se pudo guardar {}", ruta);
+}
+
+// Escribe la imagen en el nivel 0 y genera los mipmaps (media de 2x2) en el resto de niveles.
+void Aplicar(const UntileJob& j, uint64_t hash, const Imagen& im) {
+  const LevelLayout& l0 = j.levels[0];
+  if (im.ancho != l0.width || im.alto != l0.height || j.layers != 1) {
+    std::lock_guard<std::mutex> lock(g_mx);
+    if (g_avisadas.insert(hash).second)
+      REXLOG_WARN("BBT: el reemplazo de {:016X} mide {}x{} y la textura {}x{}: no se usa", hash, im.ancho,
+                  im.alto, l0.width, l0.height);
+    return;
+  }
+  std::vector<uint8_t> nivel = im.rgba;
+  uint32_t w = im.ancho, h = im.alto;
+  for (uint32_t n = 0; n < j.level_count; ++n) {
+    if (n > 0) {
+      const uint32_t nw = std::max(w / 2, 1u), nh = std::max(h / 2, 1u);
+      std::vector<uint8_t> menor(size_t(nw) * nh * 4);
+      for (uint32_t y = 0; y < nh; ++y) {
+        for (uint32_t x = 0; x < nw; ++x) {
+          const uint32_t x0 = std::min(x * 2, w - 1), x1 = std::min(x * 2 + 1, w - 1);
+          const uint32_t y0 = std::min(y * 2, h - 1), y1 = std::min(y * 2 + 1, h - 1);
+          for (uint32_t c = 0; c < 4; ++c) {
+            const uint32_t suma = nivel[(size_t(y0) * w + x0) * 4 + c] + nivel[(size_t(y0) * w + x1) * 4 + c] +
+                                  nivel[(size_t(y1) * w + x0) * 4 + c] + nivel[(size_t(y1) * w + x1) * 4 + c];
+            menor[(size_t(y) * nw + x) * 4 + c] = uint8_t((suma + 2) / 4);
+          }
+        }
+      }
+      nivel.swap(menor);
+      w = nw;
+      h = nh;
+    }
+    const LevelLayout& l = j.levels[n];
+    if (l.width != w || l.height != h || l.host_row_bytes < w * 4u || l.host_rows < h) break;
+    uint8_t* out = j.staging + l.offset;
+    for (uint32_t y = 0; y < h; ++y) std::memcpy(out + size_t(l.host_row_bytes) * y, &nivel[size_t(y) * w * 4], size_t(w) * 4);
+  }
+  std::lock_guard<std::mutex> lock(g_mx);
+  if (g_avisadas.insert(hash).second) REXLOG_INFO("BBT: textura {:016X} reemplazada", hash);
+}
+}  // namespace bbt_texturas
+
+void BbtTexturas(const UntileJob& j) {
+  const bool volcar = REXCVAR_GET(bbt_volcar_texturas);
+  const bool reemplazar = REXCVAR_GET(bbt_reemplazar_texturas);
+  if (!volcar && !reemplazar) return;
+  if (reemplazar) std::call_once(bbt_texturas::g_carga, bbt_texturas::Cargar);
+  const bool hay_reemplazos = reemplazar && !bbt_texturas::g_reemplazos.empty();
+  if (!volcar && !hay_reemplazos) return;
+  using F = xenos::TextureFormat;
+  const bool rgba8 = j.conversion == Conversion::kDXT1ToRGBA8 || j.conversion == Conversion::kDXT3ToRGBA8 ||
+                     j.conversion == Conversion::kDXT5ToRGBA8 ||
+                     (j.conversion == Conversion::kCopy &&
+                      (j.format == F::k_8_8_8_8 || j.format == F::k_8_8_8_8_A ||
+                       j.format == F::k_8_8_8_8_AS_16_16_16_16));
+  if (!rgba8 || !j.staging || j.level_count == 0) return;
+  const LevelLayout& l = j.levels[0];
+  if (l.width < 16 || l.height < 16 || l.host_row_bytes < l.width * 4u || l.host_rows < l.height) return;
+  const size_t fila = size_t(l.width) * 4;
+  std::vector<uint8_t> img(fila * l.height);
+  const uint8_t* px = j.staging + l.offset;
+  for (uint32_t y = 0; y < l.height; ++y) std::memcpy(&img[fila * y], px + size_t(l.host_row_bytes) * y, fila);
+  const uint64_t hash = XXH3_64bits(img.data(), img.size());
+  if (volcar) bbt_texturas::Volcar(hash, img, l, j.format);   // antes de reemplazar: se vuelca la original
+  if (hay_reemplazos) {
+    auto it = bbt_texturas::g_reemplazos.find(hash);
+    if (it != bbt_texturas::g_reemplazos.end()) bbt_texturas::Aplicar(j, hash, it->second);
+  }
+}
+
 void RunUntile(const UntileJob& j) {
     const auto* levels = j.levels;
     const uint32_t level_count = j.level_count, layers = j.layers, width = j.width,
@@ -603,6 +777,7 @@ void RunUntile(const UntileJob& j) {
         }
       }
     }
+    BbtTexturas(j);
 }
 
 // A texture created off the renderer thread: the image, and staging memory of

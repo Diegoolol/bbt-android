@@ -214,6 +214,14 @@ bbt_patch_sdk_source_auto("src/kernel/xam/xam_ui.cpp"
     "  if (REXCVAR_GET(headless)) {\n    auto run = [default_text, buffer, buffer_length, buffer_size]() -> X_RESULT {"
     "#include \"${CMAKE_CURRENT_LIST_DIR}/bbt_teclado.inc\"\n  if (REXCVAR_GET(headless)) {\n    auto run = [default_text, buffer, buffer_length, buffer_size]() -> X_RESULT {")
 
+# Playlists sin cabecera: ListContent comprobaba la lectura de la cabecera con XSUCCEEDED, que da por buena
+# X_ERROR_FILE_NOT_FOUND (2, positivo). La entrada se quedaba con los datos de la anterior (nombre y carpeta), el
+# juego la mostraba duplicada y, al borrar el "duplicado", borraba la playlist original. Ahora solo cuenta el éxito.
+bbt_patch_sdk_source_auto("src/system/xam/content_manager.cpp"
+    "(^|/)xam/content_manager\\.cpp$"
+    "    if (XSUCCEEDED(ReadContentHeaderFile(rex::path_to_utf8(file_info.name), xuid, title_id,"
+    "    if (X_ERROR_SUCCESS == (ReadContentHeaderFile(rex::path_to_utf8(file_info.name), xuid, title_id,")
+
 # Logros por jugador: achievements/<nombre>/58410A30.toml en lugar de un archivo para todos.
 bbt_patch_sdk_source_auto("src/system/kernel_state.cpp"
     "(^|/)system/kernel_state\\.cpp$"

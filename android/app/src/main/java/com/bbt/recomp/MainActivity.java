@@ -532,6 +532,8 @@ public class MainActivity extends Activity {
                         pildora("›", v -> mostrarCabezas())));
                 panelAjustes.addView(fila(t(R.string.lz_mochila), t(R.string.lz_mochila_sub),
                         pildora(t(MOCHILA_NOMBRES[indiceMochila()]), v -> elegirMochila())));
+                panelAjustes.addView(fila(t(R.string.lz_mochila_crear), t(R.string.lz_mochila_crear_sub),
+                        pildora("›", v -> elegirMochilaPng())));
                 break;
             case 1: {   // Juego
                 int idi = Math.max(0, Math.min(IDIOMAS.length - 1, prefs.getInt("idioma", 0)));
@@ -631,6 +633,68 @@ public class MainActivity extends Activity {
                 android.util.Log.w("BBT", "no pude guardar bbt_mochila.txt en " + carpeta, e);
             }
         }
+    }
+
+    // Crear mochila: tu PNG + el LittleGuyAnims.baf de tu copia con el cuadro 9 (Mochila.parchear) -> mod "Mochila propia".
+    private void elegirMochilaPng() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        startActivityForResult(i, PEDIR_MOCHILA);
+    }
+
+    private void crearMochila(final Uri uri) {
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_mochila_creando));
+        final File base = getExternalFilesDir(null);
+        new Thread(() -> {
+            String error = null;
+            try {
+                android.graphics.Bitmap original;
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                    original = in == null ? null : android.graphics.BitmapFactory.decodeStream(in);
+                }
+                if (original == null) throw new java.io.IOException("imagen no válida");
+                final int lado = Mochila.LADO;
+                android.graphics.Bitmap dib = android.graphics.Bitmap.createBitmap(lado, lado, android.graphics.Bitmap.Config.ARGB_8888);
+                float esc = Math.min((float) lado / original.getWidth(), (float) lado / original.getHeight());
+                int w = Math.max(1, Math.round(original.getWidth() * esc)), h = Math.max(1, Math.round(original.getHeight() * esc));
+                int x = (lado - w) / 2, y = (lado - h) / 2;
+                new android.graphics.Canvas(dib).drawBitmap(original, null, new android.graphics.Rect(x, y, x + w, y + h),
+                        new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+                java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+                dib.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+                File baf = new File(gameDir(this), "GameData/AnimFiles/LittleGuyAnims.baf");
+                if (!baf.isFile()) throw new java.io.IOException("no encuentro " + baf);
+                byte[] nuevo = Mochila.comprimir(Mochila.parchear(Cabezas.descomprimir(baf)));
+                String autor = nombreJugador().replace("\\", "").replace("\"", "");
+                String ficha = "{\n  \"nombre\": \"Mochila propia\",\n  \"autor\": \"" + autor
+                        + "\",\n  \"version\": \"1\",\n  \"descripcion\": \"Creada en el lanzador\"\n}\n";
+                java.io.ByteArrayOutputStream zip = new java.io.ByteArrayOutputStream(nuevo.length + (1 << 16));
+                try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(zip)) {
+                    agregarZip(z, "mod.json", ficha.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    agregarZip(z, "GameData/AnimFiles/LittleGuyAnims.baf", nuevo);
+                    agregarZip(z, "texturas/" + Mochila.nombreTextura(), png.toByteArray());
+                    agregarZip(z, "portada.png", png.toByteArray());
+                }
+                Mods.instalar(new java.io.ByteArrayInputStream(zip.toByteArray()), "mochila_propia.zip", base);
+                prefs.edit().putInt("mochila", Mochila.CUADRO).apply();
+                guardarMochila(this, Mochila.CUADRO);
+            } catch (Exception | OutOfMemoryError e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
+            final String err = error;
+            runOnUiThread(() -> {
+                carga.dismiss();
+                aviso(err == null ? t(R.string.lz_mochila_creada) : t(R.string.lz_mochila_error, err));
+                dibujarPanel();
+            });
+        }).start();
+    }
+
+    private static void agregarZip(java.util.zip.ZipOutputStream z, String nombre, byte[] datos) throws java.io.IOException {
+        z.putNextEntry(new java.util.zip.ZipEntry(nombre));
+        z.write(datos);
+        z.closeEntry();
     }
 
     private void elegirMochila() {
@@ -749,7 +813,7 @@ public class MainActivity extends Activity {
     }
 
     // ---- Datos: copia de seguridad y carpeta del juego ----
-    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4, PEDIR_MOD = 5;
+    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4, PEDIR_MOD = 5, PEDIR_MOCHILA = 6;
     private static boolean volverAAjustes = false;
     private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements"};
 
@@ -1456,6 +1520,8 @@ public class MainActivity extends Activity {
             ponerCabeza(datos.getData());
         } else if (peticion == PEDIR_MOD) {
             instalarMod(datos.getData());
+        } else if (peticion == PEDIR_MOCHILA) {
+            crearMochila(datos.getData());
         } else if (peticion == PEDIR_CARPETA) {
             String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));
             if (ruta == null || !new File(ruta, "default.xex").exists()) {

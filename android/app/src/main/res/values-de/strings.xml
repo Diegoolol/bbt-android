@@ -163,4 +163,9 @@
     <string name="lz_mochila_sombrero" formatted="false">Goldener Hut</string>
     <string name="lz_mochila_prisionero" formatted="false">Gefangener</string>
     <string name="lz_mochila_personalizada" formatted="false">Eigene (Mod)</string>
+    <string name="lz_mochila_crear" formatted="false">Rucksack erstellen</string>
+    <string name="lz_mochila_crear_sub" formatted="false">Deine eigene Zeichnung (PNG, wird auf 128×128 angepasst)</string>
+    <string name="lz_mochila_creando" formatted="false">Rucksack wird erstellt…</string>
+    <string name="lz_mochila_creada" formatted="false">Rucksack erstellt und aktiviert</string>
+    <string name="lz_mochila_error" formatted="false">Rucksack konnte nicht erstellt werden: %1$s</string>
 </resources>

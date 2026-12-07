@@ -174,4 +174,10 @@
     <string name="lz_informe_listo" formatted="false">Rapporto salvato in %1$s</string>
     <string name="lz_informe_cierre" formatted="false">Il gioco si è chiuso in modo imprevisto (%1$s).\n\nÈ stato creato un rapporto in %2$s</string>
     <string name="lz_informe_error" formatted="false">Impossibile creare il rapporto: %1$s</string>
+    <string name="lz_restablecer_ajustes" formatted="false">Ripristina impostazioni</string>
+    <string name="lz_restablecer_sub" formatted="false">Riporta le impostazioni ai valori predefiniti</string>
+    <string name="lz_restablecer_pregunta" formatted="false">Lingua, controlli, vibrazione, schermo e zaino verranno ripristinati.\n\nIl tuo nome, la cartella del gioco, le mod, le teste, i salvataggi e gli obiettivi vengono mantenuti.</string>
+    <string name="lz_restablecer_si" formatted="false">Ripristina</string>
+    <string name="lz_restablecer_hecho" formatted="false">Impostazioni ripristinate</string>
+    <string name="lz_ruta_falta" formatted="false">In quella cartella manca %1$s. Scegli la cartella del gioco, quella con default.xex e GameData</string>
 </resources>

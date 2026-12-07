@@ -174,4 +174,10 @@
     <string name="lz_informe_listo" formatted="false">Report saved to %1$s</string>
     <string name="lz_informe_cierre" formatted="false">The game closed unexpectedly (%1$s).\n\nA report was saved to %2$s</string>
     <string name="lz_informe_error" formatted="false">Couldn\'t create the report: %1$s</string>
+    <string name="lz_restablecer_ajustes" formatted="false">Reset settings</string>
+    <string name="lz_restablecer_sub" formatted="false">Puts the settings back to their defaults</string>
+    <string name="lz_restablecer_pregunta" formatted="false">Language, controls, vibration, display and backpack will be reset.\n\nYour name, game folder, mods, heads, saves and achievements are kept.</string>
+    <string name="lz_restablecer_si" formatted="false">Reset</string>
+    <string name="lz_restablecer_hecho" formatted="false">Settings reset</string>
+    <string name="lz_ruta_falta" formatted="false">That folder is missing %1$s. Choose the game folder, the one with default.xex and GameData</string>
 </resources>

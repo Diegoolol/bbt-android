@@ -174,4 +174,10 @@
     <string name="lz_informe_listo" formatted="false">Informe guardado en %1$s</string>
     <string name="lz_informe_cierre" formatted="false">El juego se cerró de forma inesperada (%1$s).\n\nSe creó un informe en %2$s</string>
     <string name="lz_informe_error" formatted="false">No se pudo crear el informe: %1$s</string>
+    <string name="lz_restablecer_ajustes" formatted="false">Restablecer ajustes</string>
+    <string name="lz_restablecer_sub" formatted="false">Vuelve los ajustes a sus valores por defecto</string>
+    <string name="lz_restablecer_pregunta" formatted="false">Se restablecerán el idioma, los controles, la vibración, la pantalla y la mochila.\n\nSe conservan tu nombre, la ruta del juego, los mods, las cabezas, las partidas y los logros.</string>
+    <string name="lz_restablecer_si" formatted="false">Restablecer</string>
+    <string name="lz_restablecer_hecho" formatted="false">Ajustes restablecidos</string>
+    <string name="lz_ruta_falta" formatted="false">A esa carpeta le falta %1$s. Elige la carpeta del juego, la que tiene default.xex y GameData</string>
 </resources>

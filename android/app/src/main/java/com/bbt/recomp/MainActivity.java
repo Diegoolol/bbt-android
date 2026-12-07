@@ -604,6 +604,8 @@ public class MainActivity extends Activity {
                         prefs.edit().remove("ruta_juego").apply();
                         dibujarPanel();
                     })));
+                panelAjustes.addView(fila(t(R.string.lz_restablecer_ajustes), t(R.string.lz_restablecer_sub),
+                        pildora("›", v -> restablecerAjustes())));
                 break;
             }
             default:   // Acerca de
@@ -730,6 +732,51 @@ public class MainActivity extends Activity {
                         .show();
             });
         }).start();
+    }
+
+    // ---- Restablecer ajustes: solo los ajustes; se conservan nombre, ruta del juego y datos internos ----
+    private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "teatro_live",
+            "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion", "guia_mostrar",
+            "movimiento", "joystick_fijo", "camara_sensibilidad", "mp_tactil_mando", "vibracion", "vibracion_nivel",
+            "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "mochila"};
+
+    private void restablecerAjustes() {
+        new Dialogo()
+                .setTitle(t(R.string.lz_restablecer_ajustes))
+                .setMessage(t(R.string.lz_restablecer_pregunta))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(t(R.string.lz_restablecer_si), (di, cual) -> {
+                    final boolean cambiaIdioma = prefs.getInt("idioma", 0) != 0;
+                    SharedPreferences.Editor e = prefs.edit();
+                    for (String clave : AJUSTES_RESTABLECIBLES) e.remove(clave);
+                    e.apply();
+                    guardarMochila(this, -1);
+                    if (cambiaIdioma) {
+                        recreate();   // el idioma vuelve al del teléfono: se rehace el lanzador entero
+                        return;
+                    }
+                    dibujarPanel();
+                    aviso(t(R.string.lz_restablecer_hecho));
+                })
+                .show();
+    }
+
+    /** Lo primero que le falta a una carpeta para ser la del juego (sin distinguir mayúsculas), o null si está bien. */
+    static String faltaEnJuego(File dir) {
+        String[] necesarios = {"default.xex", "GameData", "GameData/AnimFiles", "GameData/AnimFiles/LittleGuyAnims.baf"};
+        for (String rel : necesarios) {
+            File f = dir;
+            for (String parte : rel.split("/")) {
+                File hallado = null;
+                File[] hijos = f.listFiles();
+                if (hijos != null)
+                    for (File h : hijos)
+                        if (h.getName().equalsIgnoreCase(parte)) { hallado = h; break; }
+                if (hallado == null) return rel;
+                f = hallado;
+            }
+        }
+        return null;
     }
 
     private void elegirMochila() {
@@ -1000,7 +1047,10 @@ public class MainActivity extends Activity {
 
     /** Aviso corto con el estilo del lanzador: una píldora abajo que se desvanece sola. */
     private void aviso(String msg) {
-        final ViewGroup raiz = findViewById(android.R.id.content);
+        // En la capa de la ventana, no en el contenido: el lanzador redibuja su pantalla al reanudarse
+        // (por ejemplo al volver de elegir una carpeta) y se llevaría el aviso por delante.
+        final View capa = getWindow() != null ? getWindow().getDecorView() : null;
+        final ViewGroup raiz = capa instanceof FrameLayout ? (ViewGroup) capa : null;
         if (raiz == null) {
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
             return;
@@ -1723,8 +1773,13 @@ public class MainActivity extends Activity {
             crearMochila(datos.getData());
         } else if (peticion == PEDIR_CARPETA) {
             String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));
-            if (ruta == null || !new File(ruta, "default.xex").exists()) {
+            if (ruta == null) {
                 aviso(t(R.string.lz_ruta_no_valida));
+                return;
+            }
+            String falta = faltaEnJuego(new File(ruta));
+            if (falta != null) {
+                aviso(t(R.string.lz_ruta_falta, falta));
                 return;
             }
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("ruta_juego", ruta).apply();

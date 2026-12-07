@@ -174,4 +174,10 @@
     <string name="lz_informe_listo" formatted="false">Rapport enregistré dans %1$s</string>
     <string name="lz_informe_cierre" formatted="false">Le jeu s\'est fermé de façon inattendue (%1$s).\n\nUn rapport a été créé dans %2$s</string>
     <string name="lz_informe_error" formatted="false">Impossible de créer le rapport : %1$s</string>
+    <string name="lz_restablecer_ajustes" formatted="false">Réinitialiser les réglages</string>
+    <string name="lz_restablecer_sub" formatted="false">Remet les réglages à leurs valeurs par défaut</string>
+    <string name="lz_restablecer_pregunta" formatted="false">La langue, les commandes, la vibration, l\'affichage et le sac à dos seront réinitialisés.\n\nTon nom, le dossier du jeu, les mods, les têtes, les sauvegardes et les succès sont conservés.</string>
+    <string name="lz_restablecer_si" formatted="false">Réinitialiser</string>
+    <string name="lz_restablecer_hecho" formatted="false">Réglages réinitialisés</string>
+    <string name="lz_ruta_falta" formatted="false">Il manque %1$s dans ce dossier. Choisis le dossier du jeu, celui avec default.xex et GameData</string>
 </resources>

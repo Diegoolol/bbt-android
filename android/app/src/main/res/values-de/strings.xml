@@ -168,4 +168,10 @@
     <string name="lz_mochila_creando" formatted="false">Rucksack wird erstellt…</string>
     <string name="lz_mochila_creada" formatted="false">Rucksack erstellt und aktiviert</string>
     <string name="lz_mochila_error" formatted="false">Rucksack konnte nicht erstellt werden: %1$s</string>
+    <string name="lz_informe" formatted="false">Bericht erstellen</string>
+    <string name="lz_informe_sub" formatted="false">Sammelt Logs und Gerätedaten, um ein Problem zu melden</string>
+    <string name="lz_informe_creando" formatted="false">Bericht wird erstellt…</string>
+    <string name="lz_informe_listo" formatted="false">Bericht gespeichert unter %1$s</string>
+    <string name="lz_informe_cierre" formatted="false">Das Spiel wurde unerwartet beendet (%1$s).\n\nEin Bericht wurde unter %2$s gespeichert</string>
+    <string name="lz_informe_error" formatted="false">Bericht konnte nicht erstellt werden: %1$s</string>
 </resources>

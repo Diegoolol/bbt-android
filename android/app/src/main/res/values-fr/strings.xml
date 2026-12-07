@@ -168,4 +168,10 @@
     <string name="lz_mochila_creando" formatted="false">Création du sac à dos…</string>
     <string name="lz_mochila_creada" formatted="false">Sac à dos créé et activé</string>
     <string name="lz_mochila_error" formatted="false">Impossible de créer le sac à dos : %1$s</string>
+    <string name="lz_informe" formatted="false">Créer un rapport</string>
+    <string name="lz_informe_sub" formatted="false">Rassemble les logs et les infos du téléphone pour signaler un problème</string>
+    <string name="lz_informe_creando" formatted="false">Création du rapport…</string>
+    <string name="lz_informe_listo" formatted="false">Rapport enregistré dans %1$s</string>
+    <string name="lz_informe_cierre" formatted="false">Le jeu s\'est fermé de façon inattendue (%1$s).\n\nUn rapport a été créé dans %2$s</string>
+    <string name="lz_informe_error" formatted="false">Impossible de créer le rapport : %1$s</string>
 </resources>

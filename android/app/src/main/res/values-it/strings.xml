@@ -168,4 +168,10 @@
     <string name="lz_mochila_creando" formatted="false">Creazione dello zaino…</string>
     <string name="lz_mochila_creada" formatted="false">Zaino creato e attivato</string>
     <string name="lz_mochila_error" formatted="false">Impossibile creare lo zaino: %1$s</string>
+    <string name="lz_informe" formatted="false">Crea rapporto</string>
+    <string name="lz_informe_sub" formatted="false">Raccoglie i log e i dati del telefono per segnalare un problema</string>
+    <string name="lz_informe_creando" formatted="false">Creazione del rapporto…</string>
+    <string name="lz_informe_listo" formatted="false">Rapporto salvato in %1$s</string>
+    <string name="lz_informe_cierre" formatted="false">Il gioco si è chiuso in modo imprevisto (%1$s).\n\nÈ stato creato un rapporto in %2$s</string>
+    <string name="lz_informe_error" formatted="false">Impossibile creare il rapporto: %1$s</string>
 </resources>

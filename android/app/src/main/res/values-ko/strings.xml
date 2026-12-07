@@ -168,4 +168,10 @@
     <string name="lz_mochila_creando" formatted="false">Creating backpack…</string>
     <string name="lz_mochila_creada" formatted="false">Backpack created and enabled</string>
     <string name="lz_mochila_error" formatted="false">Couldn\'t create the backpack: %1$s</string>
+    <string name="lz_informe" formatted="false">Create report</string>
+    <string name="lz_informe_sub" formatted="false">Collects the logs and phone details to report a problem</string>
+    <string name="lz_informe_creando" formatted="false">Creating report…</string>
+    <string name="lz_informe_listo" formatted="false">Report saved to %1$s</string>
+    <string name="lz_informe_cierre" formatted="false">The game closed unexpectedly (%1$s).\n\nA report was saved to %2$s</string>
+    <string name="lz_informe_error" formatted="false">Couldn\'t create the report: %1$s</string>
 </resources>

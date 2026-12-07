@@ -92,6 +92,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!informeRevisado) {   // una vez por arranque: ¿el proceso anterior terminó por un fallo?
+            informeRevisado = true;
+            new Thread(() -> {
+                String cierre = Informe.cierreNuevo(this, getSharedPreferences(PREFS, MODE_PRIVATE));
+                if (cierre != null) runOnUiThread(() -> crearInforme(cierre));
+            }).start();
+        }
         pantallaCompleta();
         if (!Environment.isExternalStorageManager()) {
             startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -540,6 +547,8 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_idioma), t(R.string.lz_idioma_sub),
                         pildora(idi == 0 ? t(R.string.lz_idioma_auto) : IDIOMAS[idi], v -> elegirIdioma())));
                 panelAjustes.addView(fila(t(R.string.lz_saltar_aviso), null, interruptor("saltar_aviso", true)));
+                panelAjustes.addView(fila(t(R.string.lz_informe), t(R.string.lz_informe_sub),
+                        pildora("›", v -> crearInforme(null))));
                 break;
             }
             case 2:   // Controles
@@ -697,10 +706,36 @@ public class MainActivity extends Activity {
         z.closeEntry();
     }
 
+    // ---- Informe para reportar problemas (ver Informe.java) ----
+    private static volatile boolean informeRevisado = false;
+
+    private void crearInforme(final String cierre) {
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_informe_creando));
+        new Thread(() -> {
+            String ruta = null, error = null;
+            try {
+                ruta = Informe.crear(this, getSharedPreferences(PREFS, MODE_PRIVATE), cierre);
+            } catch (Exception | OutOfMemoryError e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
+            final String r = ruta, err = error;
+            runOnUiThread(() -> {
+                carga.dismiss();
+                String msg = err != null ? t(R.string.lz_informe_error, err)
+                        : cierre != null ? t(R.string.lz_informe_cierre, cierre, r) : t(R.string.lz_informe_listo, r);
+                new Dialogo()
+                        .setTitle(t(R.string.lz_informe))
+                        .setMessage(msg)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            });
+        }).start();
+    }
+
     private void elegirMochila() {
         String[] nombres = new String[MOCHILA_NOMBRES.length];
         for (int i = 0; i < nombres.length; i++) nombres[i] = t(MOCHILA_NOMBRES[i]);
-        new android.app.AlertDialog.Builder(this)
+        new Dialogo()
                 .setTitle(t(R.string.lz_mochila))
                 .setSingleChoiceItems(nombres, indiceMochila(), (dlg, cual) -> {
                     prefs.edit().putInt("mochila", MOCHILA_CUADROS[cual]).apply();
@@ -790,7 +825,7 @@ public class MainActivity extends Activity {
         FrameLayout marco = new FrameLayout(this);
         marco.setPadding((int) (24 * d), (int) (8 * d), (int) (24 * d), 0);
         marco.addView(campoNombre);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_nombre))
                 .setView(marco)
                 .setPositiveButton(android.R.string.ok, (di, w) -> {
@@ -802,7 +837,7 @@ public class MainActivity extends Activity {
     }
 
     private void elegirIdioma() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_idioma))
                 .setItems(idiomasLocales(), (di, cual) -> {
                     prefs.edit().putInt("idioma", cual).apply();
@@ -817,8 +852,171 @@ public class MainActivity extends Activity {
     private static boolean volverAAjustes = false;
     private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements"};
 
-    private void aviso(String texto) {
-        Toast.makeText(this, texto, Toast.LENGTH_LONG).show();
+    // ---- Diálogos con el estilo del lanzador: tarjeta gris con contorno, título en verde, botones como los demás.
+    // Imita los métodos de AlertDialog.Builder que usa el lanzador, así cada diálogo solo cambia el "new".
+    final class Dialogo {
+        private CharSequence titulo, mensaje, textoSi, textoNo, textoNeutro;
+        private CharSequence[] opciones;
+        private int marcada = -2;   // -2: lista normal (se cierra al elegir); otro: opción única (la marcada)
+        private android.content.DialogInterface.OnClickListener alElegir, si, no, neutro;
+        private android.content.DialogInterface.OnDismissListener alCerrar;
+        private android.content.DialogInterface.OnCancelListener alCancelar;
+        private View vista;
+        private boolean cancelable = true;
+
+        Dialogo setTitle(CharSequence t) { titulo = t; return this; }
+        Dialogo setTitle(int id) { titulo = t(id); return this; }
+        Dialogo setMessage(CharSequence m) { mensaje = m; return this; }
+        Dialogo setMessage(int id) { mensaje = t(id); return this; }
+        Dialogo setView(View v) { vista = v; return this; }
+        Dialogo setIcon(int id) { return this; }
+        Dialogo setCancelable(boolean c) { cancelable = c; return this; }
+        Dialogo setItems(CharSequence[] o, android.content.DialogInterface.OnClickListener a) {
+            opciones = o; alElegir = a; marcada = -2; return this;
+        }
+        Dialogo setSingleChoiceItems(CharSequence[] o, int m, android.content.DialogInterface.OnClickListener a) {
+            opciones = o; alElegir = a; marcada = m; return this;
+        }
+        Dialogo setPositiveButton(CharSequence t, android.content.DialogInterface.OnClickListener a) { textoSi = t; si = a; return this; }
+        Dialogo setPositiveButton(int id, android.content.DialogInterface.OnClickListener a) { return setPositiveButton(t(id), a); }
+        Dialogo setNegativeButton(CharSequence t, android.content.DialogInterface.OnClickListener a) { textoNo = t; no = a; return this; }
+        Dialogo setNegativeButton(int id, android.content.DialogInterface.OnClickListener a) { return setNegativeButton(t(id), a); }
+        Dialogo setNeutralButton(CharSequence t, android.content.DialogInterface.OnClickListener a) { textoNeutro = t; neutro = a; return this; }
+        Dialogo setNeutralButton(int id, android.content.DialogInterface.OnClickListener a) { return setNeutralButton(t(id), a); }
+        Dialogo setOnDismissListener(android.content.DialogInterface.OnDismissListener l) { alCerrar = l; return this; }
+        Dialogo setOnCancelListener(android.content.DialogInterface.OnCancelListener l) { alCancelar = l; return this; }
+
+        android.app.AlertDialog show() {
+            android.app.AlertDialog dlg = create();
+            dlg.show();
+            if (dlg.getWindow() != null) dlg.getWindow().setLayout(anchoDialogo(), ViewGroup.LayoutParams.WRAP_CONTENT);
+            return dlg;
+        }
+
+        private int anchoDialogo() {
+            return Math.min((int) (440 * d), (int) (getResources().getDisplayMetrics().widthPixels * 0.92f));
+        }
+
+        android.app.AlertDialog create() {
+            final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(MainActivity.this).create();
+            final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+            LinearLayout tarjeta = new LinearLayout(MainActivity.this);
+            tarjeta.setOrientation(LinearLayout.VERTICAL);
+            tarjeta.setBackground(fondoRedondeado(0xFF1E2127, 20, BORDE));
+            int p = (int) (18 * d);
+            tarjeta.setPadding(p, p, p, (int) (14 * d));
+            if (titulo != null) {
+                TextView tt = texto(titulo.toString(), bold, 17, VERDE);
+                tt.setPadding(0, 0, 0, (int) (10 * d));
+                tarjeta.addView(tt);
+            }
+            LinearLayout cuerpo = new LinearLayout(MainActivity.this);
+            cuerpo.setOrientation(LinearLayout.VERTICAL);
+            if (mensaje != null) {
+                TextView tm = texto(mensaje.toString(), medium, 14, 0xFFE0E3E7);
+                tm.setLineSpacing(0, 1.15f);
+                cuerpo.addView(tm);
+            }
+            if (opciones != null) {
+                for (int i = 0; i < opciones.length; i++) {
+                    final int k = i;
+                    final boolean sel = i == marcada;
+                    TextView o = texto(opciones[i].toString(), sel ? bold : medium, 15, sel ? VERDE : 0xFFF6F6F6);
+                    int q = (int) (12 * d);
+                    o.setPadding(q, q, q, q);
+                    o.setBackground(fondoRedondeado(sel ? 0x226CC88C : 0x00000000, 12, sel ? VERDE : 0));
+                    o.setFocusable(true);
+                    o.setClickable(true);
+                    o.setOnClickListener(v -> {
+                        if (marcada == -2) dlg.dismiss();
+                        if (alElegir != null) alElegir.onClick(dlg, k);
+                    });
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                    lp.topMargin = (int) (2 * d);
+                    cuerpo.addView(o, lp);
+                }
+            }
+            if (vista != null) {
+                if (vista.getParent() instanceof ViewGroup) ((ViewGroup) vista.getParent()).removeView(vista);
+                cuerpo.addView(vista);
+            }
+            android.widget.ScrollView scroll = new android.widget.ScrollView(MainActivity.this) {
+                @Override
+                protected void onMeasure(int w, int h) {   // como mucho el 60 % de la pantalla: los botones siempre se ven
+                    int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.6f);
+                    super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST));
+                }
+            };
+            scroll.addView(cuerpo);
+            tarjeta.addView(scroll);
+            if (textoSi != null || textoNo != null || textoNeutro != null) {
+                LinearLayout botones = new LinearLayout(MainActivity.this);
+                botones.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                boton(botones, dlg, textoNeutro, neutro, android.content.DialogInterface.BUTTON_NEUTRAL, false);
+                boton(botones, dlg, textoNo, no, android.content.DialogInterface.BUTTON_NEGATIVE, false);
+                boton(botones, dlg, textoSi, si, android.content.DialogInterface.BUTTON_POSITIVE, true);
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                blp.topMargin = (int) (16 * d);
+                tarjeta.addView(botones, blp);
+            }
+            dlg.setView(tarjeta, 0, 0, 0, 0);
+            dlg.setCancelable(cancelable);
+            if (alCerrar != null) dlg.setOnDismissListener(alCerrar);
+            if (alCancelar != null) dlg.setOnCancelListener(alCancelar);
+            android.view.Window w0 = dlg.getWindow();
+            if (w0 != null) {   // tamaño y centro antes de mostrarlo: así no aparece descolocado y luego salta
+                w0.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+                w0.setGravity(Gravity.CENTER);
+                w0.setLayout(anchoDialogo(), ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            dlg.setOnShowListener(x -> {
+                android.view.Window w = dlg.getWindow();
+                if (w == null) return;
+                w.setLayout(anchoDialogo(), ViewGroup.LayoutParams.WRAP_CONTENT);
+            });
+            return dlg;
+        }
+
+        private void boton(LinearLayout fila, final android.app.AlertDialog dlg, CharSequence t,
+                           final android.content.DialogInterface.OnClickListener a, final int cual, boolean principal) {
+            if (t == null) return;
+            TextView b = texto(t.toString(), bold, 14, principal ? OSCURO : 0xFFF6F6F6);
+            b.setGravity(Gravity.CENTER);
+            b.setBackground(fondoRedondeado(principal ? VERDE : 0x00000000, 999, principal ? 0 : BORDE));
+            b.setPadding((int) (18 * d), (int) (9 * d), (int) (18 * d), (int) (9 * d));
+            b.setFocusable(true);
+            b.setClickable(true);
+            b.setOnClickListener(v -> {
+                dlg.dismiss();
+                if (a != null) a.onClick(dlg, cual);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = (int) (8 * d);
+            fila.addView(b, lp);
+        }
+    }
+
+    /** Aviso corto con el estilo del lanzador: una píldora abajo que se desvanece sola. */
+    private void aviso(String msg) {
+        final ViewGroup raiz = findViewById(android.R.id.content);
+        if (raiz == null) {
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            return;
+        }
+        final TextView v = texto(msg, medium, 14, 0xFFF6F6F6);
+        v.setGravity(Gravity.CENTER);
+        v.setBackground(fondoRedondeado(0xF21E2127, 999, VERDE));
+        v.setPadding((int) (20 * d), (int) (11 * d), (int) (20 * d), (int) (11 * d));
+        v.setMaxWidth((int) (520 * d));
+        v.setTranslationZ(24 * d);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = (int) (28 * d);
+        v.setAlpha(0f);
+        raiz.addView(v, lp);
+        v.animate().alpha(1f).setDuration(180);
+        v.postDelayed(() -> v.animate().alpha(0f).setDuration(250).withEndAction(() -> raiz.removeView(v)), 3500);
     }
 
     /** Guarda la partida, el perfil y los logros en Descargas/BBT/bbt_respaldo_<fecha>.zip. */
@@ -855,7 +1053,7 @@ public class MainActivity extends Activity {
     }
 
     private void confirmarImportar() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setMessage(t(R.string.lz_confirmar_importar))
                 .setPositiveButton(android.R.string.ok, (di, w) -> {
                     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -910,7 +1108,7 @@ public class MainActivity extends Activity {
         opciones[0] = t(R.string.lz_playlists_todas, lista.size());
         for (int i = 0; i < lista.size(); i++)
             opciones[i + 1] = t(R.string.lz_playlists_item, lista.get(i).nombre, lista.get(i).niveles);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_playlists_exportar))
                 .setItems(opciones, (di, cual) -> exportarPlaylists(
                         cual == 0 ? lista : java.util.Collections.singletonList(lista.get(cual - 1))))
@@ -977,7 +1175,7 @@ public class MainActivity extends Activity {
                 Generador.Modo.PIEZAS_DIFICIL, Generador.Modo.ALEATORIA};
         String[] opciones = {t(R.string.lz_gen_remix), t(R.string.lz_gen_piezas_facil), t(R.string.lz_gen_piezas_normal),
                 t(R.string.lz_gen_piezas_dificil), t(R.string.lz_gen_aleatoria)};
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_gen))
                 .setItems(opciones, (di, cual) -> generarPlaylist(modos[cual]))
                 .show();
@@ -1017,12 +1215,13 @@ public class MainActivity extends Activity {
         caja.setPadding(p, p, p, p);
         android.widget.ProgressBar rueda = new android.widget.ProgressBar(this);
         rueda.setIndeterminate(true);
+        rueda.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(VERDE));
         caja.addView(rueda, new LinearLayout.LayoutParams((int) (40 * d), (int) (40 * d)));
         TextView txt = texto(mensaje, medium, 15, 0xFFF6F6F6);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.leftMargin = (int) (16 * d);
         caja.addView(txt, lp);
-        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        android.app.AlertDialog dlg = new Dialogo()
                 .setView(caja)
                 .setCancelable(false)
                 .create();
@@ -1185,7 +1384,7 @@ public class MainActivity extends Activity {
     }
 
     private void confirmarBorrarMod(Mods.Mod m) {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setMessage(t(R.string.lz_mods_borrar_q, m.nombre))
                 .setPositiveButton(t(R.string.lz_mods_borrar), (di, b) -> {
                     try {
@@ -1288,8 +1487,7 @@ public class MainActivity extends Activity {
             sb.append(t(R.string.lz_copia_distintos, r.distintos.size()));
             listaCorta(sb, r.distintos, 5);
         }
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this,
-                android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Dialogo b = new Dialogo()
                 .setTitle(t(R.string.lz_copia))
                 .setMessage(sb.toString());
         if (alJugar) {
@@ -1427,7 +1625,7 @@ public class MainActivity extends Activity {
         java.util.List<String> opciones = new java.util.ArrayList<>();
         opciones.add(t(R.string.lz_cab_poner));
         if (tx.reemplazo != null) opciones.add(t(R.string.lz_cab_quitar));
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_cab_textura, tx.hash))
                 .setItems(opciones.toArray(new String[0]), (di, cual) -> {
                     if (cual == 0) {
@@ -1533,7 +1731,7 @@ public class MainActivity extends Activity {
     }
 
     private void elegirMovimiento() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_movimiento))
                 .setItems(new String[] {t(R.string.lz_joystick), t(R.string.lz_cruceta)}, (di, cual) -> {
                     prefs.edit().putInt("movimiento", cual).apply();
@@ -1543,7 +1741,7 @@ public class MainActivity extends Activity {
     }
 
     private void elegirRenderizador() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_renderizador))
                 .setItems(new String[] {t(R.string.lz_emulado), t(R.string.lz_nativo)}, (di, cual) -> {
                     prefs.edit().putInt("renderizador", cual).apply();
@@ -1587,7 +1785,7 @@ public class MainActivity extends Activity {
     }
 
     private void elegirDisposicion() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new Dialogo()
                 .setTitle(t(R.string.lz_disposicion))
                 .setItems(new String[] {t(R.string.lz_abanico), t(R.string.lz_clasica)}, (di, cual) -> {
                     prefs.edit().putInt("disposicion", cual).apply();

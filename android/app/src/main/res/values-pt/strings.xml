@@ -168,4 +168,10 @@
     <string name="lz_mochila_creando" formatted="false">Criando a mochila…</string>
     <string name="lz_mochila_creada" formatted="false">Mochila criada e ativada</string>
     <string name="lz_mochila_error" formatted="false">Não foi possível criar a mochila: %1$s</string>
+    <string name="lz_informe" formatted="false">Criar relatório</string>
+    <string name="lz_informe_sub" formatted="false">Reúne os logs e os dados do telefone para relatar um problema</string>
+    <string name="lz_informe_creando" formatted="false">Criando o relatório…</string>
+    <string name="lz_informe_listo" formatted="false">Relatório salvo em %1$s</string>
+    <string name="lz_informe_cierre" formatted="false">O jogo fechou inesperadamente (%1$s).\n\nUm relatório foi criado em %2$s</string>
+    <string name="lz_informe_error" formatted="false">Não foi possível criar o relatório: %1$s</string>
 </resources>

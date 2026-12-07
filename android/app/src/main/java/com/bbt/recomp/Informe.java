@@ -74,6 +74,7 @@ final class Informe {
                 Arrays.sort(logs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
                 for (int i = 0; i < Math.min(3, logs.length); i++) archivo(z, "logs/" + logs[i].getName(), logs[i]);
             }
+            logcat(z);
             if (Build.VERSION.SDK_INT >= 30) cierres(c, z);
         }
         return guardar(c, nombre, mem.toByteArray());
@@ -133,6 +134,7 @@ final class Informe {
                     .append(" MB libres ahora\n");
         } catch (Exception ignorada) {
         }
+        s.append("\n== GPU\n").append(gpu(c));
         s.append("\n== Juego\n");
         try {
             File juego = MainActivity.gameDir(c);
@@ -203,6 +205,96 @@ final class Informe {
             o.write(datos);
         }
         return f.getAbsolutePath();
+    }
+
+    /** GPU y driver: modelo y versión (OpenGL ES, la misma familia de driver que Vulkan), versión y nivel de Vulkan
+     *  que declara Android y algunas propiedades del sistema sobre los drivers. */
+    private static String gpu(Context c) {
+        StringBuilder s = new StringBuilder();
+        android.opengl.EGLDisplay dpy = null;
+        android.opengl.EGLContext ctx = null;
+        android.opengl.EGLSurface sup = null;
+        try {
+            dpy = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY);
+            int[] ver = new int[2];
+            if (!android.opengl.EGL14.eglInitialize(dpy, ver, 0, ver, 1)) throw new RuntimeException("eglInitialize");
+            int[] attr = {android.opengl.EGL14.EGL_RENDERABLE_TYPE, android.opengl.EGL14.EGL_OPENGL_ES2_BIT,
+                    android.opengl.EGL14.EGL_SURFACE_TYPE, android.opengl.EGL14.EGL_PBUFFER_BIT, android.opengl.EGL14.EGL_NONE};
+            android.opengl.EGLConfig[] cfg = new android.opengl.EGLConfig[1];
+            int[] n = new int[1];
+            if (!android.opengl.EGL14.eglChooseConfig(dpy, attr, 0, cfg, 0, 1, n, 0) || n[0] == 0)
+                throw new RuntimeException("eglChooseConfig");
+            ctx = android.opengl.EGL14.eglCreateContext(dpy, cfg[0], android.opengl.EGL14.EGL_NO_CONTEXT,
+                    new int[] {android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, android.opengl.EGL14.EGL_NONE}, 0);
+            sup = android.opengl.EGL14.eglCreatePbufferSurface(dpy, cfg[0],
+                    new int[] {android.opengl.EGL14.EGL_WIDTH, 1, android.opengl.EGL14.EGL_HEIGHT, 1, android.opengl.EGL14.EGL_NONE}, 0);
+            if (!android.opengl.EGL14.eglMakeCurrent(dpy, sup, sup, ctx)) throw new RuntimeException("eglMakeCurrent");
+            s.append("GPU: ").append(android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_VENDOR)).append(" ")
+                    .append(android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER)).append('\n');
+            s.append("Driver (OpenGL ES): ").append(android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_VERSION)).append('\n');
+        } catch (Exception e) {
+            s.append("GPU: no se pudo consultar (").append(e.getMessage()).append(")\n");
+        } finally {
+            if (dpy != null) {
+                android.opengl.EGL14.eglMakeCurrent(dpy, android.opengl.EGL14.EGL_NO_SURFACE,
+                        android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_CONTEXT);
+                if (sup != null) android.opengl.EGL14.eglDestroySurface(dpy, sup);
+                if (ctx != null) android.opengl.EGL14.eglDestroyContext(dpy, ctx);
+                android.opengl.EGL14.eglReleaseThread();
+            }
+        }
+        try {
+            for (android.content.pm.FeatureInfo f : c.getPackageManager().getSystemAvailableFeatures()) {
+                if (f.name == null) continue;
+                if (f.name.equals("android.hardware.vulkan.version"))
+                    s.append("Vulkan: ").append(f.version >>> 22).append('.').append((f.version >>> 12) & 0x3FF)
+                            .append('.').append(f.version & 0xFFF).append('\n');
+                else if (f.name.contains("vulkan") || f.name.equals("android.hardware.opengles.aep"))
+                    s.append(f.name).append(" = ").append(f.version).append('\n');
+            }
+        } catch (Exception e) {
+            s.append("Funciones del sistema: ").append(e).append('\n');
+        }
+        for (String k : new String[] {"ro.board.platform", "ro.hardware.vulkan", "ro.hardware.egl", "ro.gfx.driver.0",
+                "ro.gfx.driver.1", "ro.vendor.build.fingerprint"}) {
+            String v = prop(k);
+            if (!v.isEmpty()) s.append(k).append(" = ").append(v).append('\n');
+        }
+        return s.toString();
+    }
+
+    private static String prop(String clave) {
+        try {
+            Process pr = new ProcessBuilder("getprop", clave).start();
+            try (InputStream in = pr.getInputStream()) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                copiar(in, b, 4096);
+                return b.toString("UTF-8").trim();
+            } finally {
+                pr.destroy();
+            }
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Los últimos mensajes del sistema de esta app (logcat): ahí escriben sus errores los drivers de la GPU. */
+    private static void logcat(ZipOutputStream z) throws IOException {
+        String t;
+        try {
+            Process pr = new ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", "5000").redirectErrorStream(true).start();
+            ByteArrayOutputStream b = new ByteArrayOutputStream(1 << 20);
+            try (InputStream in = pr.getInputStream()) {
+                copiar(in, b, 8L << 20);
+            } finally {
+                pr.destroy();
+            }
+            t = b.toString("UTF-8");
+            if (t.isEmpty()) t = "(vacío)\n";
+        } catch (Exception e) {
+            t = "No se pudo leer el logcat: " + e + "\n";
+        }
+        texto(z, "logcat.txt", t);
     }
 
     private static void texto(ZipOutputStream z, String nombre, String t) throws IOException {

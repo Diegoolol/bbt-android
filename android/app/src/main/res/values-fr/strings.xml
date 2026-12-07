@@ -171,4 +171,11 @@
     <string name="lz_restablecer_hecho" formatted="false">Réglages réinitialisés</string>
     <string name="lz_ruta_falta" formatted="false">Il manque %1$s dans ce dossier. Choisis le dossier du jeu, celui avec default.xex et GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Sac à dos du joueur %1$d</string>
+    <string name="lz_mascota_jugador" formatted="false">Compagnon du joueur %1$d</string>
+    <string name="lz_mascota_si" formatted="false">Oui</string>
+    <string name="lz_mascota_no" formatted="false">Non</string>
+    <string name="lz_mascota_crear" formatted="false">Créer un compagnon</string>
+    <string name="lz_mascota_crear_sub" formatted="false">Ton propre dessin (PNG) ; il accompagne ton personnage</string>
+    <string name="lz_mascota_creando" formatted="false">Création du compagnon…</string>
+    <string name="lz_mascota_creada" formatted="false">Compagnon créé et activé</string>
 </resources>

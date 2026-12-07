@@ -171,4 +171,11 @@
     <string name="lz_restablecer_hecho" formatted="false">Einstellungen zurückgesetzt</string>
     <string name="lz_ruta_falta" formatted="false">In diesem Ordner fehlt %1$s. Wähle den Spielordner mit default.xex und GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Rucksack von Spieler %1$d</string>
+    <string name="lz_mascota_jugador" formatted="false">Haustier von Spieler %1$d</string>
+    <string name="lz_mascota_si" formatted="false">Ja</string>
+    <string name="lz_mascota_no" formatted="false">Nein</string>
+    <string name="lz_mascota_crear" formatted="false">Haustier erstellen</string>
+    <string name="lz_mascota_crear_sub" formatted="false">Deine eigene Zeichnung (PNG); begleitet deine Figur</string>
+    <string name="lz_mascota_creando" formatted="false">Haustier wird erstellt…</string>
+    <string name="lz_mascota_creada" formatted="false">Haustier erstellt und aktiviert</string>
 </resources>

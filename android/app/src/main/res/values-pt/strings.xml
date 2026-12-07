@@ -171,4 +171,11 @@
     <string name="lz_restablecer_hecho" formatted="false">Ajustes restaurados</string>
     <string name="lz_ruta_falta" formatted="false">Falta %1$s nessa pasta. Escolha a pasta do jogo, a que tem default.xex e GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Mochila do jogador %1$d</string>
+    <string name="lz_mascota_jugador" formatted="false">Mascote do jogador %1$d</string>
+    <string name="lz_mascota_si" formatted="false">Sim</string>
+    <string name="lz_mascota_no" formatted="false">Não</string>
+    <string name="lz_mascota_crear" formatted="false">Criar mascote</string>
+    <string name="lz_mascota_crear_sub" formatted="false">Seu próprio desenho (PNG); acompanha seu personagem</string>
+    <string name="lz_mascota_creando" formatted="false">Criando o mascote…</string>
+    <string name="lz_mascota_creada" formatted="false">Mascote criado e ativado</string>
 </resources>

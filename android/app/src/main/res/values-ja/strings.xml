@@ -171,4 +171,11 @@
     <string name="lz_restablecer_hecho" formatted="false">Settings reset</string>
     <string name="lz_ruta_falta" formatted="false">That folder is missing %1$s. Choose the game folder, the one with default.xex and GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Player %1$d backpack</string>
+    <string name="lz_mascota_jugador" formatted="false">Player %1$d pet</string>
+    <string name="lz_mascota_si" formatted="false">Yes</string>
+    <string name="lz_mascota_no" formatted="false">No</string>
+    <string name="lz_mascota_crear" formatted="false">Create pet</string>
+    <string name="lz_mascota_crear_sub" formatted="false">Your own drawing (PNG); it goes along with your character</string>
+    <string name="lz_mascota_creando" formatted="false">Creating pet…</string>
+    <string name="lz_mascota_creada" formatted="false">Pet created and enabled</string>
 </resources>

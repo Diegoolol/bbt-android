@@ -963,6 +963,7 @@ public class MainActivity extends Activity {
             dlg.setCancelable(cancelable);
             if (alCerrar != null) dlg.setOnDismissListener(alCerrar);
             if (alCancelar != null) dlg.setOnCancelListener(alCancelar);
+            dlg.create();   // montar el contenido ya: si no, Android pone su ancho al mostrarlo y luego salta
             android.view.Window w0 = dlg.getWindow();
             if (w0 != null) {   // tamaño y centro antes de mostrarlo: así no aparece descolocado y luego salta
                 w0.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));

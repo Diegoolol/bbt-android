@@ -757,6 +757,7 @@ int g_avisos = 0;
 std::mutex g_mutex;
 std::unordered_map<uint32_t, bool> g_bibliotecas;   // tabla de clips -> ¿es la de los personajes?
 std::unordered_map<uint32_t, uint32_t> g_cabeza;    // instancia -> último cuadro de la cabeza
+std::unordered_map<uint32_t, int> g_jugador;        // instancia -> número de jugador (0 = jugador 1), si se sabe
 std::unordered_map<uint32_t, bool> g_forzada;       // instancia -> la espalda la estamos mostrando nosotros
 
 int Cuadro() {
@@ -828,6 +829,44 @@ REX_HOOK_RAW(sub_82170A80) {
   }
   __imp__sub_82170A80(ctx, base);
   using namespace bbt_mochila;
+  {   // Gema (cuadro 6 de la espalda): su sprite es el clip kBackpackGemClip, de 4 cuadros (0 la mochila de gemas,
+      // 1-2 imágenes sueltas, 3 el sombrero dorado). En partida acaba en el 3; con la espalda forzada se mantiene en
+      // kCuadroGema. El juego elige cuadros de cada personaje en cada fotograma, así que basta con corregirlo aquí.
+    constexpr uint32_t kCuadroGema = 0;
+    static std::unordered_map<uint32_t, uint32_t> gema_por_tabla;   // tabla de clips -> número de kBackpackGemClip
+    static int avisos_g = 0;
+    uint32_t g = 0, actual = 0;
+    bool corregir = false;
+    {
+      std::lock_guard<std::mutex> l(g_mutex);
+      if (inst && g_cuadro == 6) {
+        auto fz = g_forzada.find(inst);
+        if (fz != g_forzada.end() && fz->second) {
+          const uint32_t tabla = REX_LOAD_U32(inst + 72);
+          auto it = gema_por_tabla.find(tabla);
+          if (it == gema_por_tabla.end()) it = gema_por_tabla.emplace(tabla, BuscarClip(inst, "kBackpackGemClip", base)).first;
+          g = it->second;
+          if (g && g < REX_LOAD_U32(inst + 32)) {
+            const uint32_t e = REX_LOAD_U32(inst + 36) + g * 24;
+            if (REX_LOAD_U16(e) == g) {
+              actual = REX_LOAD_U32(e + 4);
+              corregir = actual != kCuadroGema + 1;   // el estado guarda el cuadro contando desde 1
+            }
+          }
+        }
+      }
+    }
+    if (corregir) {
+      if (avisos_g < 12) {
+        ++avisos_g;
+        REXLOG_INFO("BBT mochila: gema {:08X} (clip {}) estaba en el cuadro {} -> {}", inst, g, actual - 1, kCuadroGema);
+      }
+      const uint64_t r3 = ctx.r3.u64, r4 = ctx.r4.u64, r5 = ctx.r5.u64;
+      ctx.r3.u64 = inst; ctx.r4.u64 = g; ctx.r5.u64 = kCuadroGema;
+      __imp__sub_82170A80(ctx, base);
+      ctx.r3.u64 = r3; ctx.r4.u64 = r4; ctx.r5.u64 = r5;
+    }
+  }
   const uint32_t cabeza = REX_LOAD_U32(kCabeza);
   if (!inst || !cabeza || clip != cabeza) return;
   std::lock_guard<std::mutex> l(g_mutex);
@@ -853,6 +892,8 @@ REX_HOOK_RAW(sub_82170BA8) {
   if (c < 0 || !Personajes(inst, base)) return;
   auto it = g_cabeza.find(inst);
   if (it != g_cabeza.end() && it->second == 5) return;   // enemigo
+  auto jj = g_jugador.find(inst);
+  if (jj != g_jugador.end() && jj->second != 0) { g_forzada[inst] = false; return; }   // solo el jugador 1
   if (c >= 9) {   // cuadro de un mod: solo si el hueco de la espalda lo tiene (+2 de su estado = cuántos cuadros)
     static int avisos9 = 0;
     if (clip >= REX_LOAD_U32(inst + 32)) return;
@@ -868,6 +909,26 @@ REX_HOOK_RAW(sub_82170BA8) {
   __imp__sub_82170A80(ctx, base);
   g_forzada[inst] = true;
   if (g_avisos < 20) { ++g_avisos; REXLOG_INFO("BBT mochila: instancia {:08X} clip {} -> mochila (cuadro {})", inst, clip, c); }
+}
+// sub_82259DE0 (lógica de la espalda) recibe el soporte de la animación (+4 = instancia). Quien la llama sabe qué
+// jugador es: en un nivel (vuelve a 8229DF40) el número de jugador está en r29, en la zona de niveles (821EE380) en
+// r28, empezando en 0. Se apunta para que la mochila solo la lleve el jugador 1.
+REX_HOOK_RAW(sub_82259DE0) {
+  const uint32_t pj = ctx.r3.u32, lr = static_cast<uint32_t>(ctx.lr);
+  int jugador = -1;
+  if (lr == 0x8229DF40u) jugador = static_cast<int>(ctx.r29.u32);
+  else if (lr == 0x821EE380u) jugador = static_cast<int>(ctx.r28.u32);
+  if (pj >= 0x10000u && jugador >= 0 && jugador < 4) {
+    const uint32_t inst = REX_LOAD_U32(pj + 4);
+    std::lock_guard<std::mutex> l(bbt_mochila::g_mutex);
+    const auto r = bbt_mochila::g_jugador.insert_or_assign(inst, jugador);
+    static int avisos = 0;
+    if (r.second && avisos < 16) {
+      ++avisos;
+      REXLOG_INFO("BBT mochila: instancia {:08X} es el jugador {} (lr {:08X})", inst, jugador + 1, lr);
+    }
+  }
+  __imp__sub_82259DE0(ctx, base);
 }
 // ===== fin BBT mochila =====
 

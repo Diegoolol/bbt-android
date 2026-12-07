@@ -141,16 +141,6 @@
     <string name="lz_disposicion">Tastenanordnung</string>
     <string name="lz_abanico">Fächer</string>
     <string name="lz_clasica">Klassisch (Controller)</string>
-    <string name="lz_guia_mover">Bewegen</string>
-    <string name="lz_guia_saltar">Springen</string>
-    <string name="lz_guia_atacar">Angreifen</string>
-    <string name="lz_guia_empujar">Schubsen</string>
-    <string name="lz_guia_explotar">Explodieren</string>
-    <string name="lz_guia_agarrar">Greifen</string>
-    <string name="lz_guia_ayuda">Hilfe</string>
-    <string name="lz_guia_camara">Hier ziehen, um die Kamera zu bewegen</string>
-    <string name="lz_guia_continuar">Tippen zum Fortfahren</string>
-    <string name="lz_mostrar_guia">Steuerungshilfe anzeigen</string>
     <string name="lz_mochila" formatted="false">Rucksack</string>
     <string name="lz_mochila_sub" formatted="false">Etwas, das deine Figur immer auf dem Rücken trägt</string>
     <string name="lz_mochila_apagada" formatted="false">Aus</string>

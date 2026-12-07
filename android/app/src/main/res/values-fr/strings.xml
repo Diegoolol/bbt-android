@@ -141,16 +141,6 @@
     <string name="lz_disposicion">Disposition des boutons</string>
     <string name="lz_abanico">Éventail</string>
     <string name="lz_clasica">Classique (manette)</string>
-    <string name="lz_guia_mover">Bouger</string>
-    <string name="lz_guia_saltar">Sauter</string>
-    <string name="lz_guia_atacar">Attaquer</string>
-    <string name="lz_guia_empujar">Pousser</string>
-    <string name="lz_guia_explotar">Exploser</string>
-    <string name="lz_guia_agarrar">Attraper</string>
-    <string name="lz_guia_ayuda">Aide</string>
-    <string name="lz_guia_camara">Glisse ici pour déplacer la caméra</string>
-    <string name="lz_guia_continuar">Touchez pour continuer</string>
-    <string name="lz_mostrar_guia">Afficher le guide des commandes</string>
     <string name="lz_mochila" formatted="false">Sac à dos</string>
     <string name="lz_mochila_sub" formatted="false">Un objet que ton personnage porte toujours sur le dos</string>
     <string name="lz_mochila_apagada" formatted="false">Désactivé</string>

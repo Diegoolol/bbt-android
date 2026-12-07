@@ -445,10 +445,6 @@ public class TouchControlsView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (mostrandoGuia) {   // la guía se cierra con el primer toque, que no llega al juego
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) cerrarGuia();
-            return true;
-        }
         int action = e.getActionMasked(), idx = e.getActionIndex();
         int w = getWidth(), h = getHeight();
         if (padMode && (hidden || swallow)) {
@@ -583,7 +579,6 @@ public class TouchControlsView extends View {
         c.drawText(b.label, b.cx, b.cy + size * 0.35f, text);
     }
 
-
     private void drawLeftStick(Canvas c) {
         if (cruceta) { dibujarCruceta(c); return; }
         boolean active = left.pointer != -1;
@@ -598,8 +593,6 @@ public class TouchControlsView extends View {
         long dt = ultimoDibujo == 0 ? 16 : Math.min(32, ahora - ultimoDibujo);
         ultimoDibujo = ahora;
         aplicarDisposicion();
-        comprobarGuia();
-        if (mostrandoGuia) c.drawColor(0x9E000000);   // capa de la guía, por debajo de los botones
         float paso = dt / FADE_BTN_MS;
         boolean animando = false;
         for (Btn b : btns) {
@@ -831,7 +824,6 @@ public class TouchControlsView extends View {
         c.drawText(t, x + 8 * d, y + h / 2 + fpsTexto.getTextSize() * 0.35f, fpsTexto);
     }
 
-
     // ---- Cruceta (Ajustes > Controles > Movimiento) ----
     // 4 direcciones (el juego no tiene movimientos diagonales): gana el eje con más desplazamiento, con
     // una zona muerta en el centro. Se puede deslizar el pulgar sin levantarlo.
@@ -965,27 +957,9 @@ public class TouchControlsView extends View {
         });
     }
 
-    // ---- BBT: guía de controles (la primera vez que se juega; Ajustes > Controles la vuelve a activar) ----
-    private boolean mostrandoGuia = false, guiaComprobada = false;
-    private final Paint pGuia = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.RectF rGuia = new android.graphics.RectF();
-
-    private void comprobarGuia() {
-        if (guiaComprobada || !enPartidaOTienda() || (visibleBits & A) == 0) return;
-        guiaComprobada = true;
-        mostrandoGuia = getContext().getSharedPreferences("bbt", 0).getBoolean("guia_mostrar", true);
-    }
-
-    private void cerrarGuia() {
-        mostrandoGuia = false;
-        getContext().getSharedPreferences("bbt", 0).edit().putBoolean("guia_mostrar", false).apply();
-        invalidate();
-    }
-
     @Override
     public void draw(Canvas c) {
         super.draw(c);
-        if (mostrandoGuia) dibujarGuia(c);
     }
 
     /** Dirección del texto de cada botón: 0 izquierda, 1 derecha, 2 abajo, 3 arriba. */
@@ -999,60 +973,6 @@ public class TouchControlsView extends View {
             case "RT": return 0;
             default: return 1;   // LT
         }
-    }
-
-    private void dibujarGuia(Canvas c) {
-        final float h = getHeight(), w = getWidth();
-        final float ts = h * 0.034f, sep = h * 0.02f;
-        pGuia.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        pGuia.setTextSize(ts);
-        pGuia.setColor(0xFF6CC88C);
-        java.util.Map<String, Integer> textos = new java.util.HashMap<>();
-        textos.put("A", R.string.lz_guia_saltar);
-        textos.put("B", R.string.lz_guia_atacar);
-        textos.put("X", R.string.lz_guia_empujar);
-        textos.put("Y", R.string.lz_guia_explotar);
-        textos.put("RT", R.string.lz_guia_agarrar);
-        textos.put("LT", R.string.lz_guia_ayuda);
-        for (Btn b : btns) {
-            Integer id = textos.get(b.label);
-            if (id == null || (b.bit & visibleBits) == 0) continue;
-            String s = getContext().getString(id);
-            switch (lado(b.label)) {
-                case 0:
-                    pGuia.setTextAlign(Paint.Align.RIGHT);
-                    c.drawText(s, b.cx - b.r - sep, b.cy + ts * 0.35f, pGuia);
-                    break;
-                case 1:
-                    pGuia.setTextAlign(Paint.Align.LEFT);
-                    c.drawText(s, b.cx + b.r + sep, b.cy + ts * 0.35f, pGuia);
-                    break;
-                case 2:
-                    pGuia.setTextAlign(Paint.Align.CENTER);
-                    c.drawText(s, b.cx, Math.min(h - sep * 0.5f, b.cy + b.r + sep + ts * 0.8f), pGuia);
-                    break;
-                default:
-                    pGuia.setTextAlign(Paint.Align.CENTER);
-                    c.drawText(s, b.cx, b.cy - b.r - sep, pGuia);
-                    break;
-            }
-        }
-        // Mover (junto al joystick) y la cámara.
-        pGuia.setTextAlign(Paint.Align.LEFT);
-        c.drawText(getContext().getString(R.string.lz_guia_mover), left.homeX + stickR + sep, left.homeY + ts * 0.35f, pGuia);
-        pGuia.setColor(0xFFC8CCD2);
-        pGuia.setTypeface(android.graphics.Typeface.DEFAULT);
-        pGuia.setTextAlign(Paint.Align.CENTER);
-        c.drawText(getContext().getString(R.string.lz_guia_camara), w * 0.58f, h * 0.36f, pGuia);
-        // Toca para continuar.
-        String sigue = getContext().getString(R.string.lz_guia_continuar);
-        pGuia.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        float ancho = pGuia.measureText(sigue) + ts * 2.4f, alto = ts * 2.1f, cy = h * 0.22f;
-        rGuia.set(w / 2 - ancho / 2, cy - alto / 2, w / 2 + ancho / 2, cy + alto / 2);
-        pGuia.setColor(0xFF6CC88C);
-        c.drawRoundRect(rGuia, alto / 2, alto / 2, pGuia);
-        pGuia.setColor(0xFF1E2124);
-        c.drawText(sigue, w / 2, cy + ts * 0.35f, pGuia);
     }
 
     // ---- BBT: iconos vectoriales de los menús y del editor (en todas las versiones) ----

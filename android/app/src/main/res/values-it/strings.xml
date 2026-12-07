@@ -141,16 +141,6 @@
     <string name="lz_disposicion">Disposizione dei pulsanti</string>
     <string name="lz_abanico">Ventaglio</string>
     <string name="lz_clasica">Classica (controller)</string>
-    <string name="lz_guia_mover">Muoviti</string>
-    <string name="lz_guia_saltar">Salta</string>
-    <string name="lz_guia_atacar">Attacca</string>
-    <string name="lz_guia_empujar">Spingi</string>
-    <string name="lz_guia_explotar">Esplodi</string>
-    <string name="lz_guia_agarrar">Afferra</string>
-    <string name="lz_guia_ayuda">Aiuto</string>
-    <string name="lz_guia_camara">Trascina qui per muovere la telecamera</string>
-    <string name="lz_guia_continuar">Tocca per continuare</string>
-    <string name="lz_mostrar_guia">Mostra la guida ai comandi</string>
     <string name="lz_mochila" formatted="false">Zaino</string>
     <string name="lz_mochila_sub" formatted="false">Qualcosa che il tuo personaggio porta sempre sulla schiena</string>
     <string name="lz_mochila_apagada" formatted="false">Spento</string>

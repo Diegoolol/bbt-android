@@ -141,16 +141,6 @@
     <string name="lz_disposicion">ボタン配置</string>
     <string name="lz_abanico">扇形</string>
     <string name="lz_clasica">クラシック（コントローラー）</string>
-    <string name="lz_guia_mover">移動</string>
-    <string name="lz_guia_saltar">ジャンプ</string>
-    <string name="lz_guia_atacar">攻撃</string>
-    <string name="lz_guia_empujar">押す</string>
-    <string name="lz_guia_explotar">爆発</string>
-    <string name="lz_guia_agarrar">つかむ</string>
-    <string name="lz_guia_ayuda">助けを呼ぶ</string>
-    <string name="lz_guia_camara">ここをドラッグしてカメラを動かす</string>
-    <string name="lz_guia_continuar">タップして続ける</string>
-    <string name="lz_mostrar_guia">操作ガイドを表示</string>
     <string name="lz_mochila" formatted="false">Backpack</string>
     <string name="lz_mochila_sub" formatted="false">Something your character always wears on their back</string>
     <string name="lz_mochila_apagada" formatted="false">Off</string>

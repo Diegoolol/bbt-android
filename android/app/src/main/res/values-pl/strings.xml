@@ -141,16 +141,6 @@
     <string name="lz_disposicion">Układ przycisków</string>
     <string name="lz_abanico">Wachlarz</string>
     <string name="lz_clasica">Klasyczny (pad)</string>
-    <string name="lz_guia_mover">Ruch</string>
-    <string name="lz_guia_saltar">Skok</string>
-    <string name="lz_guia_atacar">Atak</string>
-    <string name="lz_guia_empujar">Pchnięcie</string>
-    <string name="lz_guia_explotar">Wybuch</string>
-    <string name="lz_guia_agarrar">Chwyć</string>
-    <string name="lz_guia_ayuda">Pomoc</string>
-    <string name="lz_guia_camara">Przeciągnij tutaj, aby ruszać kamerą</string>
-    <string name="lz_guia_continuar">Dotknij, aby kontynuować</string>
-    <string name="lz_mostrar_guia">Pokaż przewodnik sterowania</string>
     <string name="lz_mochila" formatted="false">Backpack</string>
     <string name="lz_mochila_sub" formatted="false">Something your character always wears on their back</string>
     <string name="lz_mochila_apagada" formatted="false">Off</string>

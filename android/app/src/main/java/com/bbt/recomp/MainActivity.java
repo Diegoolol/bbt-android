@@ -560,7 +560,6 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_disposicion), null,
                         pildora(t(prefs.getInt("disposicion", 0) == 1 ? R.string.lz_clasica : R.string.lz_abanico),
                                 v -> elegirDisposicion())));
-                panelAjustes.addView(fila(t(R.string.lz_mostrar_guia), null, interruptor("guia_mostrar", true)));
                 panelAjustes.addView(fila(t(R.string.lz_movimiento), null,
                         pildora(t(prefs.getInt("movimiento", 0) == 1 ? R.string.lz_cruceta : R.string.lz_joystick),
                                 v -> elegirMovimiento())));
@@ -736,7 +735,7 @@ public class MainActivity extends Activity {
 
     // ---- Restablecer ajustes: solo los ajustes; se conservan nombre, ruta del juego y datos internos ----
     private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "teatro_live",
-            "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion", "guia_mostrar",
+            "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion",
             "movimiento", "joystick_fijo", "camara_sensibilidad", "mp_tactil_mando", "vibracion", "vibracion_nivel",
             "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "mochila"};
 

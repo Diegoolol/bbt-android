@@ -760,17 +760,31 @@ std::unordered_map<uint32_t, uint32_t> g_cabeza;    // instancia -> último cuad
 std::unordered_map<uint32_t, int> g_jugador;        // instancia -> número de jugador (0 = jugador 1), si se sabe
 std::unordered_map<uint32_t, bool> g_forzada;       // instancia -> la espalda la estamos mostrando nosotros
 
+int g_cuadros[4] = {-1, -1, -1, -1};   // la espalda de cada jugador (bbt_mochila.txt: hasta 4 números)
+
+// Carga la elección de cada jugador la primera vez; devuelve la del jugador 1.
 int Cuadro() {
   if (g_cuadro != -2) return g_cuadro;
-  g_cuadro = -1;
   if (const char* h = std::getenv("HOME")) {
     std::ifstream f(std::string(h) + "/bbt_mochila.txt");
-    int v;
-    if (f >> v) g_cuadro = v;
+    for (int k = 0; k < 4; ++k) {
+      int v;
+      if (!(f >> v)) break;
+      g_cuadros[k] = (v < 0 || v > 9) ? -1 : v;
+    }
   }
-  if (g_cuadro < 0 || g_cuadro > 9) g_cuadro = -1;
-  REXLOG_INFO("BBT mochila: cuadro de la espalda = {} (-1 = apagada)", g_cuadro);
+  g_cuadro = g_cuadros[0];
+  REXLOG_INFO("BBT mochila: espalda de los jugadores 1-4 = {} {} {} {} (-1 = apagada)", g_cuadros[0], g_cuadros[1],
+              g_cuadros[2], g_cuadros[3]);
   return g_cuadro;
+}
+
+// La espalda elegida para el jugador de esa instancia (si no se sabe de quién es, la del jugador 1). Con g_mutex tomado.
+int CuadroDe(uint32_t inst) {
+  Cuadro();
+  auto it = g_jugador.find(inst);
+  const int j = it == g_jugador.end() ? 0 : it->second;
+  return (j >= 0 && j < 4) ? g_cuadros[j] : -1;
 }
 
 uint32_t BuscarClip(uint32_t inst, const char* nombre, uint8_t* base) {
@@ -815,15 +829,16 @@ REX_HOOK_RAW(sub_82170A80) {
     using namespace bbt_mochila;
     static int avisos = 0;
     const uint32_t ala1 = REX_LOAD_U32(kAla1), ala2 = REX_LOAD_U32(kAla2);
-    if (inst && ala1 && (clip == ala1 || clip == ala2) && g_cuadro >= 0 && cuadro != static_cast<uint32_t>(g_cuadro)) {
+    if (inst && ala1 && (clip == ala1 || clip == ala2)) {
       std::lock_guard<std::mutex> l(g_mutex);
       auto it = g_forzada.find(inst);
-      if (it != g_forzada.end() && it->second) {
+      const int c = CuadroDe(inst);
+      if (it != g_forzada.end() && it->second && c >= 0 && cuadro != static_cast<uint32_t>(c)) {
         if (avisos < 6) {
           ++avisos;
-          REXLOG_INFO("BBT mochila: el juego pedía el cuadro {} en la espalda vacía (clip {}) -> {}", cuadro, clip, g_cuadro);
+          REXLOG_INFO("BBT mochila: el juego pedía el cuadro {} en la espalda vacía (clip {}) -> {}", cuadro, clip, c);
         }
-        ctx.r5.u64 = static_cast<uint32_t>(g_cuadro);
+        ctx.r5.u64 = static_cast<uint32_t>(c);
       }
     }
   }
@@ -839,7 +854,7 @@ REX_HOOK_RAW(sub_82170A80) {
     bool corregir = false;
     {
       std::lock_guard<std::mutex> l(g_mutex);
-      if (inst && g_cuadro == 6) {
+      if (inst && CuadroDe(inst) == 6) {
         auto fz = g_forzada.find(inst);
         if (fz != g_forzada.end() && fz->second) {
           const uint32_t tabla = REX_LOAD_U32(inst + 72);
@@ -888,12 +903,11 @@ REX_HOOK_RAW(sub_82170BA8) {
   if (!inst || !ala1 || (clip != ala1 && clip != ala2)) return;
   std::lock_guard<std::mutex> l(g_mutex);
   if (vis) { g_forzada[inst] = false; return; }       // el juego pone un objeto en la espalda: manda él
-  const int c = Cuadro();
-  if (c < 0 || !Personajes(inst, base)) return;
+  const int c = CuadroDe(inst);
+  if (c < 0) { g_forzada[inst] = false; return; }   // ese jugador no lleva mochila
+  if (!Personajes(inst, base)) return;
   auto it = g_cabeza.find(inst);
   if (it != g_cabeza.end() && it->second == 5) return;   // enemigo
-  auto jj = g_jugador.find(inst);
-  if (jj != g_jugador.end() && jj->second != 0) { g_forzada[inst] = false; return; }   // solo el jugador 1
   if (c >= 9) {   // cuadro de un mod: solo si el hueco de la espalda lo tiene (+2 de su estado = cuántos cuadros)
     static int avisos9 = 0;
     if (clip >= REX_LOAD_U32(inst + 32)) return;

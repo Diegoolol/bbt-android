@@ -537,8 +537,11 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_logros), t(R.string.lz_logros_sub, logrosDesbloqueados(), TOTAL_LOGROS), null));
                 panelAjustes.addView(fila(t(R.string.lz_cabezas), t(R.string.lz_cabezas_sub),
                         pildora("›", v -> mostrarCabezas())));
-                panelAjustes.addView(fila(t(R.string.lz_mochila), t(R.string.lz_mochila_sub),
-                        pildora(t(MOCHILA_NOMBRES[indiceMochila()]), v -> elegirMochila())));
+                for (int j = 1; j <= 4; j++) {
+                    final int jug = j;
+                    panelAjustes.addView(fila(t(R.string.lz_mochila_jugador, jug), j == 1 ? t(R.string.lz_mochila_sub) : null,
+                            pildora(t(MOCHILA_NOMBRES[indiceMochila(jug)]), v -> elegirMochila(jug))));
+                }
                 panelAjustes.addView(fila(t(R.string.lz_mochila_crear), t(R.string.lz_mochila_crear_sub),
                         pildora("›", v -> elegirMochilaPng())));
                 break;
@@ -626,8 +629,10 @@ public class MainActivity extends Activity {
             R.string.lz_mochila_copa_plata, R.string.lz_mochila_gema, R.string.lz_mochila_sombrero,
             R.string.lz_mochila_prisionero, R.string.lz_mochila_personalizada};
 
-    private int indiceMochila() {
-        int c = prefs.getInt("mochila", -1);
+    private static String claveMochila(int jugador) { return jugador == 1 ? "mochila" : "mochila_" + jugador; }
+
+    private int indiceMochila(int jugador) {
+        int c = prefs.getInt(claveMochila(jugador), -1);
         for (int i = 0; i < MOCHILA_CUADROS.length; i++) if (MOCHILA_CUADROS[i] == c) return i;
         return 0;
     }
@@ -638,7 +643,9 @@ public class MainActivity extends Activity {
             if (carpeta == null) continue;
             try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(
                     new java.io.File(carpeta, "bbt_mochila.txt")), java.nio.charset.StandardCharsets.UTF_8)) {
-                w.write(cuadro + "\n");
+                android.content.SharedPreferences p = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
+                w.write(cuadro + " " + p.getInt("mochila_2", -1) + " " + p.getInt("mochila_3", -1) + " "
+                        + p.getInt("mochila_4", -1) + "\n");   // jugadores 1-4
             } catch (java.io.IOException e) {
                 android.util.Log.w("BBT", "no pude guardar bbt_mochila.txt en " + carpeta, e);
             }
@@ -737,7 +744,7 @@ public class MainActivity extends Activity {
     private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "teatro_live",
             "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion",
             "movimiento", "joystick_fijo", "camara_sensibilidad", "mp_tactil_mando", "vibracion", "vibracion_nivel",
-            "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "mochila"};
+            "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "mochila", "mochila_2", "mochila_3", "mochila_4"};
 
     private void restablecerAjustes() {
         new Dialogo()
@@ -778,14 +785,14 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private void elegirMochila() {
+    private void elegirMochila(final int jugador) {
         String[] nombres = new String[MOCHILA_NOMBRES.length];
         for (int i = 0; i < nombres.length; i++) nombres[i] = t(MOCHILA_NOMBRES[i]);
         new Dialogo()
-                .setTitle(t(R.string.lz_mochila))
-                .setSingleChoiceItems(nombres, indiceMochila(), (dlg, cual) -> {
-                    prefs.edit().putInt("mochila", MOCHILA_CUADROS[cual]).apply();
-                    guardarMochila(this, MOCHILA_CUADROS[cual]);
+                .setTitle(t(R.string.lz_mochila_jugador, jugador))
+                .setSingleChoiceItems(nombres, indiceMochila(jugador), (dlg, cual) -> {
+                    prefs.edit().putInt(claveMochila(jugador), MOCHILA_CUADROS[cual]).apply();
+                    guardarMochila(this, prefs.getInt("mochila", -1));
                     dlg.dismiss();
                     dibujarPanel();
                 })

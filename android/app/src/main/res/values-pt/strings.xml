@@ -170,4 +170,5 @@
     <string name="lz_restablecer_si" formatted="false">Restaurar</string>
     <string name="lz_restablecer_hecho" formatted="false">Ajustes restaurados</string>
     <string name="lz_ruta_falta" formatted="false">Falta %1$s nessa pasta. Escolha a pasta do jogo, a que tem default.xex e GameData</string>
+    <string name="lz_mochila_jugador" formatted="false">Mochila do jogador %1$d</string>
 </resources>

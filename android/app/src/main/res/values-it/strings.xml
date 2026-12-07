@@ -170,4 +170,5 @@
     <string name="lz_restablecer_si" formatted="false">Ripristina</string>
     <string name="lz_restablecer_hecho" formatted="false">Impostazioni ripristinate</string>
     <string name="lz_ruta_falta" formatted="false">In quella cartella manca %1$s. Scegli la cartella del gioco, quella con default.xex e GameData</string>
+    <string name="lz_mochila_jugador" formatted="false">Zaino del giocatore %1$d</string>
 </resources>

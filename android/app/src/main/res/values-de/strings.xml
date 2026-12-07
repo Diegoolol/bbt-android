@@ -170,4 +170,5 @@
     <string name="lz_restablecer_si" formatted="false">Zurücksetzen</string>
     <string name="lz_restablecer_hecho" formatted="false">Einstellungen zurückgesetzt</string>
     <string name="lz_ruta_falta" formatted="false">In diesem Ordner fehlt %1$s. Wähle den Spielordner mit default.xex und GameData</string>
+    <string name="lz_mochila_jugador" formatted="false">Rucksack von Spieler %1$d</string>
 </resources>

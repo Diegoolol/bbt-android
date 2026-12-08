@@ -1,3 +1,4 @@
+#include <rex/kernel/xam/module.h>
 // bbt - ReXGlue Recompiled Project
 
 #include "generated/default/bbt_funcs.h"
@@ -63,9 +64,21 @@ std::atomic<uint32_t> g_buttons{0};
 std::atomic<int32_t> g_lx{0}, g_ly{0}, g_rx{0}, g_ry{0};
 }  // namespace bbt_touch
 
+// Pausa pedida: al pulsar Start (botón de pausa táctil) en partida, los controles pasan a los de pausa al instante,
+// sin esperar a que el juego dibuje su menú (lo usa nativeGetContext; 0,8 s como mucho).
+namespace bbt_pausa {
+std::atomic<int64_t> pedida{0};
+std::atomic<int> ctx{0};   // último contexto devuelto a los controles
+inline int64_t Ms() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+}  // namespace bbt_pausa
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeSetTouchState(JNIEnv*, jclass, jint buttons,
                                                           jfloat lx, jfloat ly, jfloat rx, jfloat ry) {
+  if ((buttons & 0x0010) && bbt_pausa::ctx.load(std::memory_order_relaxed) == 0)
+    bbt_pausa::pedida.store(bbt_pausa::Ms(), std::memory_order_relaxed);
   bbt_touch::g_buttons.store(static_cast<uint32_t>(buttons), std::memory_order_relaxed);
   bbt_touch::g_lx.store(static_cast<int32_t>(lx * 32767.0f), std::memory_order_relaxed);
   bbt_touch::g_ly.store(static_cast<int32_t>(ly * 32767.0f), std::memory_order_relaxed);
@@ -1235,8 +1248,7 @@ REX_HOOK_RAW(sub_822F01D0) {
 }
 
 // 0 = partida, 1 = menú, 2 = pausa, 3 = personalización (4 = cinemática, pendiente).
-extern "C" JNIEXPORT jint JNICALL
-Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
+static jint BbtContextoCalculado() {
   const int64_t t = bbt_ctx::AhoraMs();
   constexpr int64_t kVentana = 150;
   // Logos y pantalla de The Behemoth: hasta ver el escenario de los menús (el título), siempre menú.
@@ -1293,6 +1305,45 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
     return 0;
   }
   return 1;   // sin mundo: logos, ajustes, pantallas de carga... -> controles de menú
+}
+
+// Contexto para los controles táctiles. Mientras una ventana del sistema (Xbox Live: estadísticas, tarjetas...)
+// está abierta, o se cerró hace menos de 500 ms, el juego deja de dibujar su menú y el cálculo daría "partida" un
+// instante: se mantiene el último contexto que no era partida (por ejemplo, la pausa).
+static jint BbtContextoTactil() {
+  static std::atomic<int64_t> ui_hasta{0};
+  static std::atomic<int> ultimo{1};
+  const int64_t t = bbt_ctx::AhoraMs();
+  if (rex::kernel::xam::xeXamIsUIActive()) ui_hasta.store(t + 500, std::memory_order_relaxed);
+  static std::atomic<int64_t> ultimo_ms{0};
+  const jint c = BbtContextoCalculado();
+  if (c == 0 && t < ui_hasta.load(std::memory_order_relaxed)) return ultimo.load(std::memory_order_relaxed);
+  // Al salir de la pausa hacia "partida", se sigue en pausa hasta que el juego consulte los botones de acción: al
+  // reanudar lo hace enseguida; al abrir otra pantalla desde la pausa (Player Stats...), en la transición no se dibuja
+  // ningún menú ni se consultan acciones, y sin esto saldrían los botones de partida. Como mucho 3 s.
+  // (Vale para la pausa y para cualquier pantalla abierta desde ella: estadísticas, leaderboards y sus listas.)
+  static std::atomic<bool> desde_pausa{false};
+  if (c == 2) desde_pausa.store(true, std::memory_order_relaxed);
+  else if (c == 5 || c == 6 || c == 8) desde_pausa.store(false, std::memory_order_relaxed);   // título, logos, menú principal
+  if (c == 0 && desde_pausa.load(std::memory_order_relaxed)) {
+    if (BbtConsultasDePartida(t - 300) || t - ultimo_ms.load(std::memory_order_relaxed) >= 3000)
+      desde_pausa.store(false, std::memory_order_relaxed);   // se reanudó la partida
+    else
+      return ultimo.load(std::memory_order_relaxed);
+  }
+  if (c != 0) {
+    ultimo.store(c, std::memory_order_relaxed);
+    ultimo_ms.store(t, std::memory_order_relaxed);
+  }
+  return c;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
+  jint c = BbtContextoTactil();
+  if (c == 0 && bbt_pausa::Ms() - bbt_pausa::pedida.load(std::memory_order_relaxed) < 800) c = 2;   // pausa pedida
+  bbt_pausa::ctx.store(c, std::memory_order_relaxed);
+  return c;
 }
 #endif
 // ===== fin BBT =====
@@ -1987,3 +2038,4 @@ extern "C" void rex_on_exit_to_dashboard() {
   else REXLOG_ERROR("BBT: no encontré GameActivity.volverAlLanzador");
   if (env->ExceptionCheck()) env->ExceptionClear();
 }
+

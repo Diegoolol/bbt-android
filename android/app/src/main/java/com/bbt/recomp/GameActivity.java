@@ -103,6 +103,17 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         } catch (Exception | OutOfMemoryError e) {
             android.util.Log.e("BBT", "No se pudo preparar el mod de fondos", e);
         }
+        // Barras del sistema ocultas desde el principio (antes de que SDL lo haga, ya con el juego cargado).
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().hide(android.view.WindowInsets.Type.systemBars());
+                getWindow().getInsetsController().setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            } else {
+                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
+        } catch (RuntimeException ignorada) { }
         instalarCacheShaders();
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
         // BBT: giro de pantalla instantáneo (sin animación): durante la animación de rotación del

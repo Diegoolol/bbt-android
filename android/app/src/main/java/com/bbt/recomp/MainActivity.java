@@ -134,6 +134,7 @@ public class MainActivity extends Activity {
 
     // ---- Pantalla de carga: un fondo negro que tapa el lanzador mientras se monta (al principio no responde) ----
     private View capaCarga;
+    private boolean capaJugarListo = false;
 
     @Override
     protected void onPostCreate(android.os.Bundle estado) {
@@ -155,8 +156,14 @@ public class MainActivity extends Activity {
                 }).start();
             };
             // Cuando el hilo de la interfaz se queda sin trabajo, el lanzador ya responde: se quita (al menos 1 s; como mucho 6 s).
+            // Además, espera a que el botón Jugar esté listo (noticia y copia), como mucho 4 s.
+            final Runnable[] cuandoListo = new Runnable[1];
+            cuandoListo[0] = () -> {
+                if (capaJugarListo || android.os.SystemClock.uptimeMillis() - inicio > 4000) quitar.run();
+                else capa.postDelayed(cuandoListo[0], 100);
+            };
             capa.post(() -> android.os.Looper.myQueue().addIdleHandler(() -> {
-                capa.postDelayed(quitar, Math.max(0, 1000 - (android.os.SystemClock.uptimeMillis() - inicio)));
+                capa.postDelayed(cuandoListo[0], Math.max(0, 1000 - (android.os.SystemClock.uptimeMillis() - inicio)));
                 return false;
             }));
             capa.postDelayed(quitar, 6000);
@@ -178,7 +185,9 @@ public class MainActivity extends Activity {
 
     private void iniciarJuego() {
         startActivity(new Intent(this, GameActivity.class).putExtra("noticia", noticiaRed));
-        finish();
+        overridePendingTransition(0, 0);   // sin animación
+        // El lanzador sigue visible hasta que el juego abre su ventana (sin ventana de arranque): se cierra después.
+        new android.os.Handler(getMainLooper()).postDelayed(this::finish, 2000);
     }
 
     // ---- Piezas de la interfaz, con el estilo de la tarjeta y la pantalla de logros ----
@@ -1914,6 +1923,7 @@ public class MainActivity extends Activity {
     };
 
     private void estadoJugar(boolean listo) {
+        if (listo) capaJugarListo = true;
         botonJugar.setBackground(fondoRedondeado(listo ? VERDE : 0xFF3A3F47, 16, 0));
         textoJugar.setText(t(listo ? R.string.lz_jugar : R.string.lz_cargando));
         textoJugar.setTextColor(listo ? OSCURO : 0xFFB0B4BA);

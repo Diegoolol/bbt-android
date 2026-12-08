@@ -152,6 +152,8 @@ public class TouchControlsView extends View {
         float cx, cy, r;
         float vis = 0f;   // aparición animada (0 = oculto, 1 = visible)
         boolean modoAbanico;   // BBT: disposición con la que se dibuja (se mantiene mientras se desvanece)
+        Drawable vecUltimo;    // BBT: icono con el que se dibuja (se mantiene mientras se desvanece)
+        boolean pegado;        // BBT: LT/RT pegados a su lado (se mantiene mientras se desvanece)
         Drawable drawable;
         Btn(String label, int bit, float ax, float ox, float fy, float fr, int icon) {
             this.label = label; this.bit = bit; this.ax = ax; this.ox = ox;
@@ -239,6 +241,12 @@ public class TouchControlsView extends View {
                 b.r = altoVista * p[2] * escala;
             } else {
                 b.cx = anchoVista * b.ax + altoVista * b.ox;
+                // LT y RT pegados a sus lados en la personalización y al editar un nivel (misma altura).
+                // (Mientras se desvanecen conservan la posición: si no, al salir de la personalización volverían a su sitio
+                // antes de desaparecer.)
+                if ((b.bit & visibleBits) != 0 || b.vis <= 0.01f) b.pegado = gameContext == CTX_CUSTOM || editandoNivel;
+                if (b.pegado && (b.bit == LT || b.bit == RT))
+                    b.cx = b.bit == LT ? altoVista * 0.17f : anchoVista - altoVista * 0.17f;
                 b.cy = altoVista * b.fy;
                 b.r = altoVista * b.fr * escala;
             }
@@ -417,6 +425,8 @@ public class TouchControlsView extends View {
         stickR = h * 0.16f * escala;
         outline.setStrokeWidth(h * (CARDBOARD ? 0.009f : 0.006f));
         left.homeX = h * 0.42f;
+        // Cruceta y joystick un poco más a la izquierda, sin acercarse al borde (su radio + 4 % del alto de margen).
+        left.homeX = Math.max(stickR + h * 0.04f, left.homeX - w * 0.04f);
         left.homeY = h * 0.70f;
         left.rest();
     }
@@ -638,7 +648,11 @@ public class TouchControlsView extends View {
         flatCircle(c, b.cx, b.cy, b.r, on, 1f);
         android.graphics.Bitmap icono = b.modoAbanico ? iconosBotones.get(b.label) : null;
         if (icono == null) {
-            Drawable vec = iconoVectorial(b);
+            // Mientras se desvanece, el botón conserva su icono: si no, al cambiar de pantalla (p. ej. al salir de la
+            // personalización) saldrían un momento las letras de LT y RT.
+            Drawable vec;
+            if ((b.bit & visibleBits) != 0 || b.vis <= 0.01f) { vec = iconoVectorial(b); b.vecUltimo = vec; }
+            else vec = b.vecUltimo;
             if (vec != null) {
                 int m = (int) (b.r * 0.62f);
                 vec.setBounds((int) b.cx - m, (int) b.cy - m, (int) b.cx + m, (int) b.cy + m);

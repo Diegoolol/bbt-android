@@ -1,7 +1,6 @@
 package com.bbt.recomp;
 
 import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,41 +10,33 @@ import java.util.Set;
 import java.util.zip.Deflater;
 
 /**
- * Mochila y mascota propias en LittleGuyAnims.baf:
- *  - mochila: un cuadro 9 en el hueco de la espalda (sprites 58 reposo y 843 movimiento), copia del cuadro 1 (mochila
- *    cohete) apuntando a un sprite nuevo con una imagen nueva;
- *  - mascota: una capa más en el sprite raíz (kMainClip, sprite 0) con un cambio en cada uno de sus cuadros, siempre en
- *    el mismo sitio, con un sprite nuevo (clip kBbtMascota) que muestra otra imagen nueva. Al ir en el raíz sigue al
- *    personaje sin girar con sus poses; el runtime la enseña u oculta en cada personaje por el nombre del clip.
- * Las imágenes son marcadores DXT5 lisos de 128x128 (magenta la mochila, cian la mascota; con un solo color el orden de
- * la Xbox da igual) que el runtime sustituye por los PNG de texturas/ con el nombre de su hash. El .baf se reconstruye
- * con su misma estructura: tablas, datos de imagen (movidos un múltiplo de 0x1000) y capas y cambios, con todas las
- * posiciones ajustadas.
+ * Mochila propia: añade al hueco de la espalda de LittleGuyAnims.baf (sprites 58 reposo y 843 movimiento) un cuadro 9
+ * con una imagen nueva de 128x128. La imagen es un marcador DXT5 magenta liso (todos los bloques iguales, así que el
+ * orden de la Xbox da igual); el runtime lo sustituye por el PNG de texturas/ cuyo nombre es el hash XXH3 de sus
+ * píxeles. El .baf se reconstruye con su misma estructura: tablas de imágenes, sprites y clips; datos de imagen (se
+ * mueven un múltiplo de 0x1000 para conservar su alineación); luego capas y cambios, con todas las posiciones
+ * ajustadas. El cuadro 9 copia el 1 (mochila cohete) apuntando a un sprite nuevo que muestra la imagen nueva, que a su
+ * vez copia el recuadro de la imagen de la mochila cohete, así sale en el mismo sitio.
  */
 final class Mochila {
     static final int CUADRO = 9, LADO = 128;
-    static final float MASCOTA_X = -750f, MASCOTA_Y = -1150f, MASCOTA_ESCALA = 0.8f;
     private static final int TAM = 0x4000, IMG = 0x38, SPR = 12, CLIP = 0x44, CAMBIO = 0x24;
     private static final int[] ESPALDA = {58, 843};
-    private static final float[] IDENTIDAD = {1, 0, 0, 0, 1, 0};
 
     private Mochila() {}
 
-    static long hashMochila() { return hashColor(0xFF, 0x00, 0xFF); }
-    static long hashMascota() { return hashColor(0x00, 0xFF, 0xFF); }
-    static String nombreTextura() { return String.format(Locale.ROOT, "%016X.png", hashMochila()); }
-    static String nombreTexturaMascota() { return String.format(Locale.ROOT, "%016X.png", hashMascota()); }
-
-    /** Hash de un marcador liso tal como lo ve el runtime: 128x128 RGBA. */
-    private static long hashColor(int r, int g, int b) {
+    /** Hash de la textura marcador tal como la ve el runtime: 128x128 RGBA (255, 0, 255, 255). */
+    static long hashMarcador() {
         byte[] px = new byte[LADO * LADO * 4];
         for (int i = 0; i < px.length; i += 4) {
-            px[i] = (byte) r; px[i + 1] = (byte) g; px[i + 2] = (byte) b; px[i + 3] = (byte) 0xFF;
+            px[i] = (byte) 0xFF; px[i + 1] = 0; px[i + 2] = (byte) 0xFF; px[i + 3] = (byte) 0xFF;
         }
         return Xxh3.hash64(px);
     }
 
-    /** El .baf descomprimido -> con mochila y mascota. Lanza IllegalArgumentException si no encaja. */
+    static String nombreTextura() { return String.format(Locale.ROOT, "%016X.png", hashMarcador()); }
+
+    /** El .baf ya descomprimido -> el .baf (descomprimido) con el cuadro 9. Lanza IllegalArgumentException si no encaja. */
     static byte[] parchear(byte[] d) {
         final int ni = u16(d, 0), ns = u16(d, 2), nc = u16(d, 4);
         final int oi = u32(d, 8), osp = u32(d, 12), oc = u32(d, 16);
@@ -74,23 +65,20 @@ final class Mochila {
             if (previo[k][2] != 9 || u16(spr[i], 2) != 9)
                 throw new IllegalArgumentException("el sprite " + ESPALDA[k] + " no tiene 9 cuadros (¿ya tiene la mochila?)");
         }
-        Integer iRaiz = idxSpr.get(0);
-        if (iRaiz == null) throw new IllegalArgumentException("no está el sprite raíz");
-        final byte[] raiz = spr[iRaiz];
-        final int cuadrosRaiz = u16(raiz, 2), capasRaiz = u32(raiz, 4), plRaiz = u32(raiz, 8);
-        if (capasRaiz < 1 || plRaiz < fin) throw new IllegalArgumentException("sprite raíz inesperado");
         Integer sCohete = idxSpr.get(u16(d, previo[0][1] + CAMBIO + 2));
         if (sCohete == null) throw new IllegalArgumentException("cuadro 1 de la espalda inesperado");
         Integer iCohete = idxImg.get(u16(d, capaUnica(d, spr[sCohete])[1] + 2));
         if (iCohete == null) throw new IllegalArgumentException("imagen de la mochila cohete no encontrada");
-        final int idImgM = maxId + 1, idSprM = maxId + 2, idImgP = maxId + 3, idSprP = maxId + 4;
+        final int idImg = maxId + 1, idSpr = maxId + 2;
 
-        final int tablasFin = 0x28 + (ni + 2) * IMG + (ns + 2) * SPR + (nc + 1) * CLIP;
+        final int tablasFin = 0x28 + (ni + 1) * IMG + (ns + 1) * SPR + nc * CLIP;
         int d1 = 0;
         while (pos0 + d1 < tablasFin) d1 += 0x1000;
-        final int d2 = d1 + 2 * TAM;
+        final int d2 = d1 + TAM;
         for (byte[] e : img) put32(e, 0x2C, u32(e, 0x2C) + d1);
-        byte[] nuevaM = imagen(img[iCohete], idImgM, fin + d1), nuevaP = imagen(img[iCohete], idImgP, fin + d1 + TAM);
+        byte[] nueva = img[iCohete].clone();
+        put16(nueva, 4, idImg);
+        put32(nueva, 0x20, LADO); put32(nueva, 0x24, LADO); put32(nueva, 0x28, TAM); put32(nueva, 0x2C, fin + d1);
 
         Buf r = new Buf(Arrays.copyOfRange(d, fin, d.length));
         Set<Integer> hechas = new HashSet<>();
@@ -108,59 +96,48 @@ final class Mochila {
             }
         }
         final int baseResto = fin + d2;
-        for (int k = 0; k < ESPALDA.length; k++) {   // cuadro 9: copia del 1 apuntando a la mochila propia
+        for (int k = 0; k < ESPALDA.length; k++) {   // cuadro 9: copia del 1 apuntando al sprite nuevo
             byte[] e = spr[idxSpr.get(ESPALDA[k])];
             int pl = previo[k][0], pc = previo[k][1], nch = previo[k][2];
             byte[] viejos = Arrays.copyOfRange(d, pc, pc + nch * CAMBIO);
             byte[] c9 = Arrays.copyOfRange(viejos, CAMBIO, 2 * CAMBIO);
-            put16(c9, 0, CUADRO); put16(c9, 2, idSprM);
+            put16(c9, 0, CUADRO); put16(c9, 2, idSpr);
             r.alinear();
             int nuevoPc = baseResto + r.n;
             r.add(viejos); r.add(c9);
             put16(r.b, pl - fin, u16(d, pl)); put16(r.b, pl - fin + 2, nch + 1); put32(r.b, pl - fin + 4, nuevoPc);
             put16(e, 2, 10);
         }
-        // Raíz: una capa más con la mascota en todos sus cuadros, siempre en el mismo sitio
-        r.alinear();
-        final int pcm = baseResto + r.n;
-        final float[] mm = {MASCOTA_ESCALA, 0, MASCOTA_X, 0, MASCOTA_ESCALA, MASCOTA_Y};
-        for (int k = 0; k < cuadrosRaiz; k++) r.add(cambio(k, idSprP, 0x01, mm));
-        byte[] capas = Arrays.copyOfRange(r.b, plRaiz - fin, plRaiz - fin + capasRaiz * 8);
-        int profMax = 0;
-        for (int l = 0; l < capasRaiz; l++) profMax = Math.max(profMax, u16(capas, l * 8));
-        r.alinear();
-        final int plN = baseResto + r.n;
-        r.add(capas);
-        byte[] capa = new byte[8];
-        put16(capa, 0, profMax + 2); put16(capa, 2, cuadrosRaiz); put32(capa, 4, pcm);
+        r.alinear();   // sprite nuevo: 1 cuadro, 1 capa, 1 cambio que pone la imagen sin moverla
+        final int pCapa = baseResto + r.n;
+        byte[] capa = new byte[8 + CAMBIO];
+        put16(capa, 0, 1); put16(capa, 2, 1); put32(capa, 4, pCapa + 8);
+        put16(capa, 8, 0); put16(capa, 10, idImg);
+        capa[12] = 0; capa[13] = capa[14] = capa[15] = (byte) 0xCD;
+        capa[16] = capa[17] = capa[18] = capa[19] = (byte) 0xFF;
+        float[] m = {1, 0, 0, 0, 1, 0};
+        for (int i = 0; i < 6; i++) put32(capa, 20 + i * 4, Float.floatToIntBits(m[i]));
         r.add(capa);
-        put32(raiz, 4, capasRaiz + 1); put32(raiz, 8, plN);
-        byte[] sprM = spriteImagen(r, baseResto, idSprM, idImgM), sprP = spriteImagen(r, baseResto, idSprP, idImgP);
-        byte[] clipP = new byte[CLIP];
-        put32(clipP, 0, idSprP);
-        byte[] nombre = "kBbtMascota".getBytes(StandardCharsets.US_ASCII);
-        System.arraycopy(nombre, 0, clipP, 4, nombre.length);
+        byte[] nuevoSpr = new byte[SPR];
+        put16(nuevoSpr, 0, idSpr); put16(nuevoSpr, 2, 1); put32(nuevoSpr, 4, 1); put32(nuevoSpr, 8, pCapa);
 
         final int datos0 = pos0 + d1;
-        byte[] out = new byte[datos0 + (fin - pos0) + 2 * TAM + r.n];
+        byte[] out = new byte[datos0 + (fin - pos0) + TAM + r.n];
         System.arraycopy(d, 0, out, 0, 0x28);
-        put16(out, 0, ni + 2); put16(out, 2, ns + 2); put16(out, 4, nc + 1);
-        final int nOsp = 0x28 + (ni + 2) * IMG, nOc = nOsp + (ns + 2) * SPR;
+        put16(out, 0, ni + 1); put16(out, 2, ns + 1); put16(out, 4, nc);
+        final int nOsp = 0x28 + (ni + 1) * IMG, nOc = nOsp + (ns + 1) * SPR;
         put32(out, 8, 0x28); put32(out, 12, nOsp); put32(out, 16, nOc);
         int p = 0x28;
         for (byte[] e : img) { System.arraycopy(e, 0, out, p, IMG); p += IMG; }
-        System.arraycopy(nuevaM, 0, out, p, IMG); p += IMG;
-        System.arraycopy(nuevaP, 0, out, p, IMG); p += IMG;
+        System.arraycopy(nueva, 0, out, p, IMG); p += IMG;
         for (byte[] e : spr) { System.arraycopy(e, 0, out, p, SPR); p += SPR; }
-        System.arraycopy(sprM, 0, out, p, SPR); p += SPR;
-        System.arraycopy(sprP, 0, out, p, SPR); p += SPR;
-        System.arraycopy(d, oc, out, p, nc * CLIP); p += nc * CLIP;
-        System.arraycopy(clipP, 0, out, p, CLIP);
+        System.arraycopy(nuevoSpr, 0, out, p, SPR); p += SPR;
+        System.arraycopy(d, oc, out, p, nc * CLIP);
         System.arraycopy(d, pos0, out, datos0, fin - pos0);
         p = datos0 + (fin - pos0);
-        rellenar(out, p, 0xF81F);
-        rellenar(out, p + TAM, 0x07FF);
-        System.arraycopy(r.b, 0, out, p + 2 * TAM, r.n);
+        final byte[] bloque = {(byte) 0xFF, (byte) 0xFF, 0, 0, 0, 0, 0, 0, (byte) 0xF8, 0x1F, (byte) 0xF8, 0x1F, 0, 0, 0, 0};
+        for (int i = 0; i < TAM; i += 16) System.arraycopy(bloque, 0, out, p + i, 16);
+        System.arraycopy(r.b, 0, out, p + TAM, r.n);
         int malos = fueraDeSitio(out, pos0 % 0x1000);
         if (malos != 0) throw new IllegalStateException(malos + " posiciones fuera de sitio al releer");
         return out;
@@ -181,42 +158,6 @@ final class Mochila {
         return out.toByteArray();
     }
 
-    private static byte[] imagen(byte[] modelo, int id, int pos) {
-        byte[] n = modelo.clone();
-        put16(n, 4, id);
-        put32(n, 0x20, LADO); put32(n, 0x24, LADO); put32(n, 0x28, TAM); put32(n, 0x2C, pos);
-        return n;
-    }
-
-    private static byte[] cambio(int cuadro, int sym, int ctrl, float[] m) {
-        byte[] c = new byte[CAMBIO];
-        put16(c, 0, cuadro); put16(c, 2, sym);
-        c[4] = (byte) ctrl; c[5] = c[6] = c[7] = (byte) 0xCD;
-        c[8] = c[9] = c[10] = c[11] = (byte) 0xFF;
-        for (int i = 0; i < 6; i++) put32(c, 12 + i * 4, Float.floatToIntBits(m[i]));
-        return c;
-    }
-
-    /** Sprite de 1 cuadro y 1 capa que pone una imagen sin moverla; devuelve su entrada de la tabla de sprites. */
-    private static byte[] spriteImagen(Buf r, int baseResto, int id, int imagen) {
-        r.alinear();
-        final int p = baseResto + r.n;
-        byte[] capa = new byte[8];
-        put16(capa, 0, 1); put16(capa, 2, 1); put32(capa, 4, p + 8);
-        r.add(capa);
-        r.add(cambio(0, imagen, 0x00, IDENTIDAD));
-        byte[] e = new byte[SPR];
-        put16(e, 0, id); put16(e, 2, 1); put32(e, 4, 1); put32(e, 8, p);
-        return e;
-    }
-
-    /** Marcador DXT5 liso (todos los bloques iguales, con los bytes volteados de dos en dos como en la Xbox). */
-    private static void rellenar(byte[] out, int p, int color565) {
-        final byte hi = (byte) (color565 >>> 8), lo = (byte) color565;
-        final byte[] bloque = {(byte) 0xFF, (byte) 0xFF, 0, 0, 0, 0, 0, 0, hi, lo, hi, lo, 0, 0, 0, 0};
-        for (int i = 0; i < TAM; i += 16) System.arraycopy(bloque, 0, out, p + i, 16);
-    }
-
     private static int fueraDeSitio(byte[] o, int alin) {
         int ni = u16(o, 0), ns = u16(o, 2), osp = u32(o, 12), malos = 0;
         for (int k = 0; k < ns; k++) {
@@ -233,6 +174,7 @@ final class Mochila {
         return malos;
     }
 
+    /** {posición de la capa, posición de sus cambios, nº de cambios} de un sprite de una sola capa. */
     private static int[] capaUnica(byte[] d, byte[] e) {
         if (u32(e, 4) != 1) throw new IllegalArgumentException("sprite " + u16(e, 0) + " con más de una capa");
         int pl = u32(e, 8);
@@ -241,7 +183,7 @@ final class Mochila {
 
     private static final class Buf {
         byte[] b; int n;
-        Buf(byte[] ini) { b = Arrays.copyOf(ini, ini.length + 8192); n = ini.length; }
+        Buf(byte[] ini) { b = Arrays.copyOf(ini, ini.length + 4096); n = ini.length; }
         void asegurar(int m) { if (n + m > b.length) b = Arrays.copyOf(b, Math.max(b.length * 2, n + m)); }
         void add(byte[] x) { asegurar(x.length); System.arraycopy(x, 0, b, n, x.length); n += x.length; }
         void alinear() { while (n % 4 != 0) { asegurar(1); b[n++] = 0; } }

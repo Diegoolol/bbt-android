@@ -761,8 +761,7 @@ std::unordered_map<uint32_t, uint32_t> g_cabeza;    // instancia -> último cuad
 std::unordered_map<uint32_t, int> g_jugador;        // instancia -> número de jugador (0 = jugador 1), si se sabe
 std::unordered_map<uint32_t, bool> g_forzada;       // instancia -> la espalda la estamos mostrando nosotros
 
-int g_cuadros[4] = {-1, -1, -1, -1};
-bool g_mascotas[4] = {false, false, false, false};   // bbt_mascota.txt: 1 = con mascota   // la espalda de cada jugador (bbt_mochila.txt: hasta 4 números)
+int g_cuadros[4] = {-1, -1, -1, -1};   // la espalda de cada jugador (bbt_mochila.txt: hasta 4 números)
 
 // Carga la elección de cada jugador la primera vez; devuelve la del jugador 1.
 int Cuadro() {
@@ -775,15 +774,6 @@ int Cuadro() {
       g_cuadros[k] = (v < 0 || v > 9) ? -1 : v;
     }
   }
-  if (const char* h = std::getenv("HOME")) {
-    std::ifstream fm(std::string(h) + "/bbt_mascota.txt");
-    for (int k = 0; k < 4; ++k) {
-      int v;
-      if (!(fm >> v)) break;
-      g_mascotas[k] = v > 0;
-    }
-  }
-  REXLOG_INFO("BBT mascota: jugadores 1-4 = {} {} {} {}", g_mascotas[0], g_mascotas[1], g_mascotas[2], g_mascotas[3]);
   g_cuadro = g_cuadros[0];
   REXLOG_INFO("BBT mochila: espalda de los jugadores 1-4 = {} {} {} {} (-1 = apagada)", g_cuadros[0], g_cuadros[1],
               g_cuadros[2], g_cuadros[3]);
@@ -798,18 +788,7 @@ int CuadroDe(uint32_t inst) {
   return (j >= 0 && j < 4) ? g_cuadros[j] : -1;
 }
 
-bool MascotaDe(uint32_t inst) {   // con g_mutex tomado
-  Cuadro();
-  auto it = g_jugador.find(inst);
-  const int j = it == g_jugador.end() ? 0 : it->second;
-  return j >= 0 && j < 4 && g_mascotas[j];
-}
 
-// Lo que se pone en la espalda cuando el juego la deja vacía: la mochila elegida; si no hay pero sí mascota, el
-// cuadro 10 (vacío) del mod, para que se vea la mascota, que va en otra capa del hueco de la espalda; si no, nada.
-int EspaldaDe(uint32_t inst) {   // la mascota ya no va en el hueco de la espalda, sino en el sprite raíz
-  return CuadroDe(inst);
-}
 
 uint32_t BuscarClip(uint32_t inst, const char* nombre, uint8_t* base) {
   const uint32_t tabla = REX_LOAD_U32(inst + 72), n = REX_LOAD_U32(inst + 76);
@@ -843,14 +822,6 @@ void Visible(uint32_t inst, uint32_t id, bool visible, uint8_t* base) {
   if (REX_LOAD_U16(e) != id) return;
   REX_STORE_U8(e + 11, visible ? 1 : 0);
 }
-std::unordered_map<uint32_t, uint32_t> g_mascota_por_tabla;   // tabla de clips -> número de kBbtMascota (0 si no hay)
-uint32_t ClipMascota(uint32_t inst, uint8_t* base) {
-  const uint32_t tabla = REX_LOAD_U32(inst + 72);
-  if (!tabla) return 0;
-  auto it = g_mascota_por_tabla.find(tabla);
-  if (it == g_mascota_por_tabla.end()) it = g_mascota_por_tabla.emplace(tabla, BuscarClip(inst, "kBbtMascota", base)).first;
-  return it->second;
-}
 }  // namespace bbt_mochila
 
 REX_HOOK_RAW(sub_82170A80) {
@@ -864,7 +835,7 @@ REX_HOOK_RAW(sub_82170A80) {
     if (inst && ala1 && (clip == ala1 || clip == ala2)) {
       std::lock_guard<std::mutex> l(g_mutex);
       auto it = g_forzada.find(inst);
-      const int c = EspaldaDe(inst);
+      const int c = CuadroDe(inst);
       if (it != g_forzada.end() && it->second && c >= 0 && cuadro != static_cast<uint32_t>(c)) {
         if (avisos < 6) {
           ++avisos;
@@ -918,10 +889,6 @@ REX_HOOK_RAW(sub_82170A80) {
   if (!inst || !cabeza || clip != cabeza) return;
   std::lock_guard<std::mutex> l(g_mutex);
   g_cabeza[inst] = cuadro;
-  {   // mascota: visible solo en los jugadores que la tienen (nunca en enemigos, cabeza cuadro 5)
-    const uint32_t idm = ClipMascota(inst, base);
-    if (idm) Visible(inst, idm, cuadro != 5 && MascotaDe(inst), base);
-  }
   if (cuadro != 5) return;
   auto it = g_forzada.find(inst);
   if (it == g_forzada.end() || !it->second) return;
@@ -939,8 +906,8 @@ REX_HOOK_RAW(sub_82170BA8) {
   if (!inst || !ala1 || (clip != ala1 && clip != ala2)) return;
   std::lock_guard<std::mutex> l(g_mutex);
   if (vis) { g_forzada[inst] = false; return; }       // el juego pone un objeto en la espalda: manda él
-  const int c = EspaldaDe(inst);
-  if (c < 0) { g_forzada[inst] = false; return; }   // ese jugador no lleva ni mochila ni mascota
+  const int c = CuadroDe(inst);
+  if (c < 0) { g_forzada[inst] = false; return; }   // ese jugador no lleva mochila
   if (!Personajes(inst, base)) return;
   auto it = g_cabeza.find(inst);
   if (it != g_cabeza.end() && it->second == 5) return;   // enemigo

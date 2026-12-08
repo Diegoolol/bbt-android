@@ -171,11 +171,4 @@
     <string name="lz_restablecer_hecho" formatted="false">Impostazioni ripristinate</string>
     <string name="lz_ruta_falta" formatted="false">In quella cartella manca %1$s. Scegli la cartella del gioco, quella con default.xex e GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Zaino del giocatore %1$d</string>
-    <string name="lz_mascota_jugador" formatted="false">Animale del giocatore %1$d</string>
-    <string name="lz_mascota_si" formatted="false">Sì</string>
-    <string name="lz_mascota_no" formatted="false">No</string>
-    <string name="lz_mascota_crear" formatted="false">Crea animale</string>
-    <string name="lz_mascota_crear_sub" formatted="false">Il tuo disegno (PNG); accompagna il tuo personaggio</string>
-    <string name="lz_mascota_creando" formatted="false">Creazione dell\'animale…</string>
-    <string name="lz_mascota_creada" formatted="false">Animale creato e attivato</string>
 </resources>

@@ -61,7 +61,9 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 String[] bbtConsejos = bbtCtx.getResources().getStringArray(R.array.consejos);
                 if (bbtConsejos.length > 0)
                     bbtMensaje.append(" - ").append(bbtConsejos[new java.util.Random().nextInt(bbtConsejos.length)]);
-                String bbtRed = MainActivity.noticiaRed;
+                // El juego va en otro proceso: la noticia descargada llega con el Intent.
+                String bbtRed = getIntent() != null ? getIntent().getStringExtra("noticia") : null;
+                if (bbtRed == null) bbtRed = MainActivity.noticiaRed;
                 if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
                 Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
             }
@@ -129,6 +131,21 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             new android.os.Handler(getMainLooper()).postDelayed(
                     () -> showAchievement("Logro de prueba", 30), 6000);
         }
+    }
+
+    /** Llamado desde C++ cuando el juego pide salir (botón Salir del menú principal): vuelve al lanzador. */
+    public void volverAlLanzador() {
+        runOnUiThread(() -> {
+            // El lanzador se cierra al abrir el juego: hay que abrirlo de nuevo (en su proceso) antes de salir.
+            android.content.Intent lanzador = new android.content.Intent(this, MainActivity.class);
+            lanzador.putExtra("desde_juego", true);
+            lanzador.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(lanzador);
+            overridePendingTransition(0, 0);
+            finish();
+            // El juego corre en su propio proceso (":juego"): se cierra entero y la próxima partida arranca limpia.
+            new android.os.Handler(getMainLooper()).postDelayed(() -> System.exit(0), 300);
+        });
     }
 
     // ---- Ahorro de energía y calor ----

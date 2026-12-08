@@ -588,6 +588,9 @@ public class TouchControlsView extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        // Con la vista más alta que ancha (p. ej. al salir del juego con el móvil en vertical) no se dibuja nada:
+        // si no, los controles salen enormes y amontonados en la vista de apps recientes.
+        if (getHeight() > getWidth()) return;
         // Aparición y desaparición con desvanecimiento (FADE_BTN_MS) al cambiar los botones visibles.
         long ahora = android.os.SystemClock.uptimeMillis();
         long dt = ultimoDibujo == 0 ? 16 : Math.min(32, ahora - ultimoDibujo);

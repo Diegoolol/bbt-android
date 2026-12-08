@@ -132,6 +132,39 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---- Pantalla de carga: un fondo negro que tapa el lanzador mientras se monta (al principio no responde) ----
+    private View capaCarga;
+
+    @Override
+    protected void onPostCreate(android.os.Bundle estado) {
+        super.onPostCreate(estado);
+        if (capaCarga != null) return;
+        try {
+            final View capa = new View(this);
+            capa.setBackgroundColor(0xFF000000);
+            capa.setClickable(true);   // mientras está, no deja tocar lo de debajo
+            ((ViewGroup) getWindow().getDecorView()).addView(capa, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            capaCarga = capa;
+            final long inicio = android.os.SystemClock.uptimeMillis();
+            final Runnable quitar = () -> {
+                if (capaCarga != capa) return;
+                capaCarga = null;
+                capa.animate().alpha(0f).setDuration(220).withEndAction(() -> {
+                    if (capa.getParent() instanceof ViewGroup) ((ViewGroup) capa.getParent()).removeView(capa);
+                }).start();
+            };
+            // Cuando el hilo de la interfaz se queda sin trabajo, el lanzador ya responde: se quita (al menos 1 s; como mucho 6 s).
+            capa.post(() -> android.os.Looper.myQueue().addIdleHandler(() -> {
+                capa.postDelayed(quitar, Math.max(0, 1000 - (android.os.SystemClock.uptimeMillis() - inicio)));
+                return false;
+            }));
+            capa.postDelayed(quitar, 6000);
+        } catch (RuntimeException e) {
+            android.util.Log.w("BBT", "Pantalla de carga no disponible", e);
+        }
+    }
+
     private void pantallaCompleta() {
         if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
             getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
@@ -144,7 +177,7 @@ public class MainActivity extends Activity {
     }
 
     private void iniciarJuego() {
-        startActivity(new Intent(this, GameActivity.class));
+        startActivity(new Intent(this, GameActivity.class).putExtra("noticia", noticiaRed));
         finish();
     }
 

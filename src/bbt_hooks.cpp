@@ -1973,3 +1973,17 @@ REX_HOOK_RAW(sub_82206A70) {
   __imp__sub_82206A70(ctx, base);
 }
 // ===== fin BBT =====
+
+// Salir al lanzador: el juego pide volver al panel de la Xbox (botón Salir del menú principal). El SDK llama a esta
+// función (débil) antes de cerrar el título; aquí se le pide a GameActivity que vuelva al lanzador.
+extern "C" void rex_on_exit_to_dashboard() {
+  REXLOG_INFO("BBT: el juego pide salir; se vuelve al lanzador");
+  JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  jobject actividad = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (!env || !actividad) return;
+  jclass clase = env->GetObjectClass(actividad);
+  jmethodID metodo = env->GetMethodID(clase, "volverAlLanzador", "()V");
+  if (metodo) env->CallVoidMethod(actividad, metodo);
+  else REXLOG_ERROR("BBT: no encontré GameActivity.volverAlLanzador");
+  if (env->ExceptionCheck()) env->ExceptionClear();
+}

@@ -19,7 +19,7 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
-        <activity android:name=".GameActivity" android:exported="false"
+        <activity android:name=".GameActivity" android:exported="false" android:process=":juego"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:screenOrientation="sensorLandscape" />
     </application>

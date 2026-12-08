@@ -1,0 +1,72 @@
+From 0d35f516811c6f7a9794e13ff85bbebcec982238 Mon Sep 17 00:00:00 2001
+From: Diego <dieegoo.gaarciaa@gmail.com>
+Date: Tue, 8 Dec 2026 11:32:03 -0500
+Subject: [PATCH] =?UTF-8?q?Kernel:=20aviso=20opcional=20al=20salir=20del?=
+ =?UTF-8?q?=20t=C3=ADtulo=20(rex=5Fon=5Fexit=5Fto=5Fdashboard)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Si el ejecutable define la función débil rex_on_exit_to_dashboard, se la llama antes de cerrar el título al volver al panel (XamLoaderLaunchTitle sin nombre), en XamLoaderTerminateTitle y en HalReturnToFirmware. Si nadie la define, no cambia nada.
+---
+ sdk/src/kernel/xam/xam_info.cpp          | 6 ++++++
+ sdk/src/kernel/xboxkrnl/xboxkrnl_hal.cpp | 5 +++++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/sdk/src/kernel/xam/xam_info.cpp b/sdk/src/kernel/xam/xam_info.cpp
+index 1fda053..34142c9 100644
+--- a/sdk/src/kernel/xam/xam_info.cpp
++++ b/sdk/src/kernel/xam/xam_info.cpp
+@@ -260,6 +260,10 @@ u32 XamLoaderGetLaunchData_entry(mapped_void buffer_ptr, u32 buffer_size) {
+   return X_ERROR_SUCCESS;
+ }
+ 
++// Si el ejecutable define esta función, se la llama cuando el juego pide volver al panel o cerrar el título
++// (por ejemplo, para volver a un lanzador). Débil: si nadie la define, no cambia nada.
++extern "C" __attribute__((weak)) void rex_on_exit_to_dashboard();
++
+ void XamLoaderLaunchTitle_entry(mapped_string raw_name_ptr, u32 flags) {
+   auto xam = REX_KERNEL_STATE()->GetKernelModule<XamModule>("xam.xex");
+ 
+@@ -282,6 +286,7 @@ void XamLoaderLaunchTitle_entry(mapped_string raw_name_ptr, u32 flags) {
+     }
+   } else {
+     assert_always("Game requested exit to dashboard via XamLoaderLaunchTitle");
++    if (rex_on_exit_to_dashboard) rex_on_exit_to_dashboard();
+   }
+ 
+   // This function does not return.
+@@ -289,6 +294,7 @@ void XamLoaderLaunchTitle_entry(mapped_string raw_name_ptr, u32 flags) {
+ }
+ 
+ void XamLoaderTerminateTitle_entry() {
++  if (rex_on_exit_to_dashboard) rex_on_exit_to_dashboard();
+   // This function does not return.
+   REX_KERNEL_STATE()->TerminateTitle();
+ }
+diff --git a/sdk/src/kernel/xboxkrnl/xboxkrnl_hal.cpp b/sdk/src/kernel/xboxkrnl/xboxkrnl_hal.cpp
+index 2575f9d..88da91f 100644
+--- a/sdk/src/kernel/xboxkrnl/xboxkrnl_hal.cpp
++++ b/sdk/src/kernel/xboxkrnl/xboxkrnl_hal.cpp
+@@ -19,6 +19,10 @@
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/xtypes.h>
+ 
++// Si el ejecutable define esta función, se la llama cuando el juego pide volver al panel o cerrar el título
++// (por ejemplo, para volver a un lanzador). Débil: si nadie la define, no cambia nada.
++extern "C" __attribute__((weak)) void rex_on_exit_to_dashboard();
++
+ namespace rex::kernel::xboxkrnl {
+ 
+ void HalReturnToFirmware_entry(u32 routine) {
+@@ -31,6 +35,7 @@ void HalReturnToFirmware_entry(u32 routine) {
+   // TODO(benvank): diediedie much more gracefully
+   // Not sure how to blast back up the stack in LLVM without exceptions, though.
+   REXKRNL_ERROR("Game requested shutdown via HalReturnToFirmware");
++  if (rex_on_exit_to_dashboard) rex_on_exit_to_dashboard();
+   exit(0);
+ }
+ 
+-- 
+2.53.0
+

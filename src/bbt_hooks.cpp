@@ -490,11 +490,15 @@ void BbtDiagTexto(uint32_t id, uint32_t ptr, uint8_t* base);   // definida más 
 void BbtNoticias(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
+void BbtNotaSala();                                   // definida más abajo
 void BbtNotaSalidaMenu();                             // definida más abajo
 void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto);  // definida más abajo
 REX_HOOK_RAW(sub_821AE6F8) {
   const uint32_t bbt_texto_id = ctx.r4.u32;
   BbtDiagNota(3, uint32_t(ctx.lr));
+  // Sala de espera en línea (normal: 0x821E59E4; ranked: 0x821E5698-0x821E58C0).
+  if (uint32_t(ctx.lr) >= 0x821E5600u && uint32_t(ctx.lr) < 0x821E5A80u)
+    BbtNotaSala();
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
       uint32_t(ctx.lr) == 0x821EA344u ||
@@ -542,6 +546,7 @@ std::atomic<int64_t> g_lista{0};          // lista de opciones de los menús (mo
 std::atomic<int64_t> g_pausa_cierre{0};   // menú de pausa en su animación de cierre
 std::atomic<int64_t> g_salida_menu{0};
 std::atomic<int64_t> g_tienda{0};
+std::atomic<int64_t> g_sala{0};             // sala de espera en línea (textos dibujados desde sub_821E5xxx)
 std::atomic<bool> g_titulo_superado{false};
 std::atomic<int64_t> g_editor{0};           // paneles del editor de niveles (0 = fuera del editor)
 std::atomic<int64_t> g_popup{0};            // ventana emergente (sub_821F63F0)
@@ -550,6 +555,8 @@ std::atomic<int64_t> g_panel{0};            // paneles de submenús
 std::atomic<bool> g_desde_menu{false};
 std::atomic<bool> g_tras_custom{false};     // tras la personalización: pantalla de carga en camino      // venimos del menú principal y aún no se ha jugado   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
+
+void BbtNotaSala() { bbt_ctx::g_sala.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed); }
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
 REXCVAR_DEFINE_BOOL(bbt_ui_diag, false, "BBT",
@@ -1257,6 +1264,8 @@ static jint BbtContextoCalculado() {
   // (misma cadena de llamadas), pero sin lista: así se distinguen.
   if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana &&
       t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
+  // Sala de espera en línea: antes que la cinemática (dibuja el mundo sin consultar acciones).
+  if (t - bbt_ctx::g_sala.load(std::memory_order_relaxed) < 400) return 9;
   // Personalización antes que la tienda: al salir de ella puede abrirse la personalización.
   if (t - bbt_ctx::g_custom.load(std::memory_order_relaxed) < kVentana) return 3;
   // Tienda de prisioneros: partida, aunque reutilice el panel del menú de pausa.
@@ -2037,5 +2046,14 @@ extern "C" void rex_on_exit_to_dashboard() {
   if (metodo) env->CallVoidMethod(actividad, metodo);
   else REXLOG_ERROR("BBT: no encontré GameActivity.volverAlLanzador");
   if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+
+// ---- Red local: tipo de NAT (sub_823095A8; 1 abierta, 2 moderada, 3 estricta). En la red local siempre abierta. ----
+#include <cstdlib>
+REX_HOOK_RAW(sub_823095A8) {
+  static const bool lan = [] { const char* s = std::getenv("BBT_RED_PRUEBA"); return s && s[0] == '1'; }();
+  __imp__sub_823095A8(ctx, base);
+  if (lan) ctx.r3.u64 = 1;
 }
 

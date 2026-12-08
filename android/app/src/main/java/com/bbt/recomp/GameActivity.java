@@ -27,7 +27,15 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         // El runtime usa las rutas de Linux (~/.local, XDG_*). En Android no hay HOME válido:
         // usamos la carpeta externa de la app, legible por adb (Android/data/com.bbt.recomp/files).
         File base = getExternalFilesDir(null);
-        if (base == null) base = getFilesDir();
+        // Si la carpeta Android/data/<paquete>/files falta (borrada con un gestor de archivos) Android no deja
+        // crearla y el juego se cerraba al arrancar: se intenta crear y, si no se puede, se usa la interna.
+        if (base != null && !base.isDirectory()) base.mkdirs();
+        if (base == null || !base.isDirectory() || !base.canWrite()) {
+            android.util.Log.w("BBT", "Carpeta externa no disponible (" + base + (base == null ? "" :
+                    ", existe " + base.exists() + ", carpeta " + base.isDirectory() + ", escribible " + base.canWrite())
+                    + "): se usa la interna");
+            base = getFilesDir();
+        }
         String home = base.getAbsolutePath();
         try {
             Os.setenv("HOME", home, true);
@@ -45,6 +53,9 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             boolean bbtLive = getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("teatro_live", false)
                     || new File(base, "simular_live").exists();
             Os.setenv("BBT_SIMULAR_LIVE", bbtLive ? "1" : "0", true);
+            // Multijugador en red local (sesiones de Xbox Live por la Wi-Fi): con el Teatro de comunidad.
+            // env.txt se lee después y puede cambiarlo (BBT_RED_PRUEBA=0 / BBT_RED_LOG=1).
+            Os.setenv("BBT_RED_PRUEBA", "1".equals(Os.getenv("BBT_SIMULAR_LIVE")) ? "1" : "0", true);
             String bbtVersion = "";
             try {
                 bbtVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -78,7 +89,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.
             Os.setenv("SDL_AUDIO_DRIVER", "opensles", true);
             // Pruebas: variables de entorno en files/env.txt (líneas VARIABLE=valor), antes de arrancar SDL.
-            File env = new File(base, "env.txt");
+            // También desde la carpeta del juego (/sdcard/BBT): en algunos teléfonos la carpeta externa de la app
+            // no se puede usar. Se lee primero esa y después la de la app, que manda si las dos existen.
+            File bbtJuego = MainActivity.gameDir(this);
+            File[] bbtEnvs = {new File(bbtJuego != null ? bbtJuego : base, "env.txt"), new File(base, "env.txt")};
+            for (File env : bbtEnvs) {
             if (env.exists()) {
                 try (BufferedReader r = new BufferedReader(new FileReader(env))) {
                     String line;
@@ -92,6 +107,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 } catch (IOException e) {
                     android.util.Log.e("BBT", "No se pudo leer env.txt", e);
                 }
+            }
             }
         } catch (ErrnoException e) {
             android.util.Log.e("BBT", "No se pudieron fijar las variables de entorno", e);

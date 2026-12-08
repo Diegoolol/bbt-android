@@ -116,6 +116,9 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         } catch (RuntimeException ignorada) { }
         instalarCacheShaders();
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
+        // SDLActivity.onCreate pide una ventana sin pantalla completa (setWindowStyle(false)) y eso vuelve a mostrar las
+        // barras hasta que el juego crea su ventana. Este aviso va detrás del de SDL en la cola: se aplica antes del primer cuadro.
+        new android.os.Handler(getMainLooper()).post(this::ocultarBarras);
         // BBT: giro de pantalla instantáneo (sin animación): durante la animación de rotación del
         // sistema la pantalla no atiende toques, y al abrir desde una pantalla de inicio vertical se notaba.
         android.view.WindowManager.LayoutParams bbtVentana = getWindow().getAttributes();
@@ -142,6 +145,30 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             new android.os.Handler(getMainLooper()).postDelayed(
                     () -> showAchievement("Logro de prueba", 30), 6000);
         }
+    }
+
+    /** Barras del sistema ocultas, igual que el modo pantalla completa de SDL. */
+    private void ocultarBarras() {
+        try {
+            android.view.Window w = getWindow();
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            if (android.os.Build.VERSION.SDK_INT >= 30 && w.getInsetsController() != null) {
+                w.getInsetsController().hide(android.view.WindowInsets.Type.systemBars());
+                w.getInsetsController().setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+            mFullscreenModeActive = true;   // así SDL también las vuelve a esconder si aparecen
+        } catch (RuntimeException ignorada) { }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean foco) {
+        super.onWindowFocusChanged(foco);
+        if (foco) ocultarBarras();
     }
 
     /** Llamado desde C++ cuando el juego pide salir (botón Salir del menú principal): vuelve al lanzador. */

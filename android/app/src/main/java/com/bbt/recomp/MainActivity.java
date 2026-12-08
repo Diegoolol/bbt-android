@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
                     if (capa.getParent() instanceof ViewGroup) ((ViewGroup) capa.getParent()).removeView(capa);
                 }).start();
             };
-            // Cuando el hilo de la interfaz se queda sin trabajo, el lanzador ya responde: se quita (al menos 1 s; como mucho 6 s).
+            // Cuando el hilo de la interfaz se queda sin trabajo, el lanzador ya responde: se quita (al menos 0,3 s; como mucho 6 s).
             // Además, espera a que el botón Jugar esté listo (noticia y copia), como mucho 4 s.
             final Runnable[] cuandoListo = new Runnable[1];
             cuandoListo[0] = () -> {
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
                 else capa.postDelayed(cuandoListo[0], 100);
             };
             capa.post(() -> android.os.Looper.myQueue().addIdleHandler(() -> {
-                capa.postDelayed(cuandoListo[0], Math.max(0, 1000 - (android.os.SystemClock.uptimeMillis() - inicio)));
+                capa.postDelayed(cuandoListo[0], Math.max(0, 300 - (android.os.SystemClock.uptimeMillis() - inicio)));
                 return false;
             }));
             capa.postDelayed(quitar, 6000);

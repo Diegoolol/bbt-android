@@ -94,6 +94,13 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         } catch (ErrnoException e) {
             android.util.Log.e("BBT", "No se pudieron fijar las variables de entorno", e);
         }
+        // Pantalla ancha (experimental): genera (si hace falta) y activa el mod de fondos; con otros modos lo desactiva.
+        try {
+            android.util.Log.i("BBT", "Pantalla ancha (fondos): " + AnchoFondos.preparar(base,
+                    MainActivity.gameDir(this), MainActivity.modoPantalla(getSharedPreferences("bbt", MODE_PRIVATE))));
+        } catch (Exception | OutOfMemoryError e) {
+            android.util.Log.e("BBT", "No se pudo preparar el mod de fondos", e);
+        }
         instalarCacheShaders();
         super.onCreate(savedInstanceState);   // aquí SDL carga las librerías y luego arranca main
         // BBT: giro de pantalla instantáneo (sin animación): durante la animación de rotación del
@@ -917,6 +924,24 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         }
         args.add("--kernel.license_mask=1");
         args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
+        final int modoImagen = MainActivity.modoPantalla(getSharedPreferences("bbt", MODE_PRIVATE));
+        // Pantalla ancha (experimental): los ganchos del juego se activan si existe este archivo.
+        try {
+            java.io.File marca = new java.io.File(getExternalFilesDir(null), "bbt_pantalla_ancha.txt");
+            if (modoImagen == 2) new java.io.FileOutputStream(marca).close();
+            else marca.delete();
+        } catch (Exception ignorada) { }
+        if (modoImagen != 0) {
+            // Prueba de pantalla ancha: el modo de vídeo que ve el juego, con 720 de alto y la proporción de esta pantalla.
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            int largo = Math.max(dm.widthPixels, dm.heightPixels), corto = Math.max(1, Math.min(dm.widthPixels, dm.heightPixels));
+            int ancho = Math.round(720f * largo / corto / 8f) * 8;
+            if (ancho > 1280) {
+                args.add("--video_mode_width=" + ancho);
+                android.util.Log.i("BBT", "pantalla ancha: modo de vídeo " + ancho + "x720");
+            }
+        }
         args.add("--license_mask=1");   // nombre en el SDK de nfsmw-android
         args.add("--user_language=" + xboxLanguage());   // idioma del teléfono
         args.add("--vulkan_require_vertex_pipeline_stores_and_atomics=false");

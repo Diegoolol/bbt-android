@@ -737,6 +737,240 @@ REX_HOOK_RAW(sub_821AE160) {
   __imp__sub_821AE160(ctx, base);
 }
 
+// ===== BBT: pantalla ancha (prueba) =====
+// sub_821C4EE0 crea el dispositivo gráfico: pide el modo de vídeo, limita el ancho a 1280 (y el alto a 720), rellena
+// en su pila la configuración de la superficie de dibujo (+0 ancho, +4 alto), crea el dispositivo con sub_822EBBD8
+// (r7 = configuración, r8 = su objeto, que guarda el ancho en +8) y monta la proyección con sub_821C2A10 usando
+// valores fijos (f3 = -f4 parecen los bordes izquierdo y derecho). Con un modo de vídeo más ancho (el lanzador pasa
+// --video_mode_width), aquí se quita el límite y se ensancha la proyección en la misma proporción.
+namespace bbt_ancho {
+uint32_t g_ancho = 0;
+
+// Cuánto se ensancha cada cámara: el 100 % extra (ancho/1280) con su ancho habitual, y menos cuanto más la aleja el
+// juego (varios jugadores), hasta nada cuando ya ve 1,25 veces su ancho habitual: así nunca se sale del escenario.
+// El ancho habitual es el más pequeño que ha usado (se reinicia cuando la cámara se coloca de golpe, sub_8220AE88).
+std::unordered_map<uint32_t, float> g_wmin;
+
+float FactorObjetivo(uint32_t rect, float w) {
+  const float k = static_cast<float>(g_ancho / 1280.0);
+  w = std::fabs(w);
+  if (w <= 0.f) return k;
+  auto it = g_wmin.find(rect);
+  const float m = it == g_wmin.end() ? w : it->second;
+  return std::min(k, std::max(1.f, k * m / w));
+}
+
+// El factor que se usa de verdad es uno solo para todas las cámaras y se acerca poco a poco al que toca: al pasar de
+// una cámara a otra (volver al editor, jugadores que se separan) se ve un zoom suave en vez de un salto.
+float g_kd = -1.f;
+
+float FactorLeer(uint32_t rect, float w) { return g_kd > 0.f ? g_kd : FactorObjetivo(rect, w); }
+
+float FactorActualizar(uint32_t rect, float w, bool reiniciar) {
+  w = std::fabs(w);
+  auto it = g_wmin.find(rect);
+  if (reiniciar || it == g_wmin.end()) g_wmin[rect] = w;
+  else it->second = std::min(it->second * 1.0001f, w);   // sube muy despacio por si el nivel cambia de zoom base
+  const float objetivo = FactorObjetivo(rect, w);
+  g_kd = g_kd > 0.f ? g_kd + (objetivo - g_kd) * 0.08f : objetivo;
+  return g_kd;
+}
+
+// Los ganchos de pantalla ancha solo actúan si existe $HOME/bbt_ancho_prueba.txt (investigación); sin él, la opción
+// "Estirar imagen" del lanzador solo cambia el modo de vídeo y la emulación estira la imagen por igual.
+inline bool Prueba() {
+  // Pantalla ancha activa: el launcher crea bbt_pantalla_ancha.txt con el modo "Pantalla ancha (experimental)";
+  // bbt_ancho_prueba.txt sigue sirviendo para las pruebas. Se mira una sola vez al arrancar.
+  static const bool activo = [] {
+    const char* home = std::getenv("HOME");
+    const std::string h = home ? home : "";
+    return static_cast<bool>(std::ifstream(h + "/bbt_pantalla_ancha.txt")) ||
+           static_cast<bool>(std::ifstream(h + "/bbt_ancho_prueba.txt"));
+  }();
+  return activo;
+}
+
+// Busca en las constantes del ejecutable los números que usaría una cámara 2D en píxeles.
+void Escanear(uint8_t* base) {
+  struct V { uint32_t bits; const char* n; };
+  const V vals[] = {{0x44A00000u, "1280.0"}, {0x44340000u, "720.0"}, {0x44200000u, "640.0"}, {0x43B40000u, "360.0"},
+                    {0x3ACCCCCDu, "1/640"},  {0x3B360B61u, "1/360"}, {0x3A4CCCCDu, "1/1280"}, {0x3AB60B61u, "1/720"},
+                    {0x3FE38E39u, "16/9"},   {0x3F100000u, "9/16"}};
+  const uint32_t rangos[2][2] = {{0x82000000u, 0x82170000u}, {0x824D0000u, 0x82510000u}};
+  for (const V& v : vals) {
+    std::string t;
+    int n = 0;
+    for (const auto& r : rangos)
+      for (uint32_t a = r[0]; a < r[1]; a += 4)
+        if (REX_LOAD_U32(a) == v.bits) {
+          if (n < 24) {
+            char h[12];
+            std::snprintf(h, sizeof h, " %08X", a);
+            t += h;
+          }
+          ++n;
+        }
+    REXLOG_INFO("BBT ancho: {} aparece {} veces:{}", v.n, n, t);
+  }
+}
+}
+
+REX_HOOK_RAW(sub_822EBBD8) {
+  if (bbt_ancho::Prueba() && static_cast<uint32_t>(ctx.lr) == 0x821C4FB0u) {
+    static bool escaneado = false;
+    if (!escaneado) { escaneado = true; bbt_ancho::Escanear(base); }
+    const uint32_t modo = REX_LOAD_U32(ctx.r1.u32 + 80);   // ancho del modo de vídeo, en la pila de quien llama
+    const uint32_t conf = ctx.r7.u32, obj = ctx.r8.u32;
+    REXLOG_INFO("BBT ancho: dispositivo {}x{}, modo de vídeo {} de ancho", REX_LOAD_U32(conf), REX_LOAD_U32(conf + 4), modo);
+    if (modo > 1280 && modo <= 2560) {
+      bbt_ancho::g_ancho = modo;
+      REX_STORE_U32(conf + 0, modo);
+      REX_STORE_U32(obj + 8, modo);
+      REXLOG_INFO("BBT ancho: superficie de dibujo a {} de ancho", modo);
+    }
+  }
+  __imp__sub_822EBBD8(ctx, base);
+}
+
+REX_HOOK_RAW(sub_821C2A10) {
+  // Proyección ortográfica (r3 = matriz; f1 arriba, f2 abajo, f3 izquierda, f4 derecha). Toda cámara 16:9 se ensancha
+  // alrededor del centro al ancho de la pantalla (los fondos de los menús los rellena el mod de fondos). En la cámara de
+  // los niveles (sub_8220AAD0 -> 8220AB48 y sub_8220AE88 -> 8220AF2C) se ensancha menos y se recorta un poco el alto
+  // cuando la cámara se aleja, para no ver fuera del escenario.
+  const uint32_t lr = static_cast<uint32_t>(ctx.lr);
+  const double iz = ctx.f3.f64, de = ctx.f4.f64, alto = std::fabs(ctx.f1.f64 - ctx.f2.f64);
+  const bool es169 = alto > 0.0 && std::fabs(std::fabs(de - iz) / alto - 16.0 / 9.0) < 0.02;
+  if (bbt_ancho::Prueba() && bbt_ancho::g_ancho > 1280 && es169) {
+    const double k = bbt_ancho::g_ancho / 1280.0;
+    double kx = k;
+    if (lr == 0x8220AB48u || lr == 0x8220AF2Cu)
+      kx = bbt_ancho::FactorLeer(ctx.r3.u32 - 24, static_cast<float>(de - iz));   // rect = matriz - 24
+    const double centro = (iz + de) * 0.5, medio = (de - iz) * 0.5 * kx;
+    ctx.f3.f64 = centro - medio;
+    ctx.f4.f64 = centro + medio;
+    if (kx < k) {
+      const double cy = (ctx.f1.f64 + ctx.f2.f64) * 0.5, my = (ctx.f1.f64 - ctx.f2.f64) * 0.5 * (kx / k);
+      ctx.f1.f64 = cy + my;
+      ctx.f2.f64 = cy - my;
+    }
+  }
+  __imp__sub_821C2A10(ctx, base);
+}
+// Diagnóstico: sub_821722D0 monta un rectángulo de 16:9 centrado en la superficie donde se dibuja (pide su tamaño
+// con sub_821C3748). Se apuntan el tamaño de la superficie y la estructura que deja, para ver dónde sigue en 1280.
+REX_HOOK_RAW(sub_821C3748) {
+  const uint32_t pw = ctx.r4.u32, ph = ctx.r5.u32, lr = static_cast<uint32_t>(ctx.lr);
+  __imp__sub_821C3748(ctx, base);
+  static int avisos = 0;
+  if (bbt_ancho::Prueba() && lr == 0x82172364u && avisos < 40) {
+    ++avisos;
+    REXLOG_INFO("BBT ancho: superficie {}x{} (objeto {:08X})", REX_LOAD_U32(pw), REX_LOAD_U32(ph), ctx.r3.u32);
+  }
+}
+
+REX_HOOK_RAW(sub_821722D0) {
+  const uint32_t obj = ctx.r3.u32, lr = static_cast<uint32_t>(ctx.lr);
+  __imp__sub_821722D0(ctx, base);
+  static int avisos = 0;
+  if (bbt_ancho::Prueba() && avisos < 40) {
+    ++avisos;
+    std::string t;
+    char h[24];
+    for (uint32_t o = 8; o <= 84; o += 4) {
+      uint32_t b = REX_LOAD_U32(obj + o);
+      float f;
+      std::memcpy(&f, &b, sizeof f);
+      std::snprintf(h, sizeof h, " +%u=%g", o, f);
+      t += h;
+    }
+    REXLOG_INFO("BBT ancho: rectángulo 16:9 (lr {:08X}, objeto {:08X}):{}", lr, obj, t);
+  }
+}
+// El juego no dibuja lo que queda fuera del rectángulo de la cámara (+8 de la cámara: izquierda, derecha, arriba,
+// abajo). Para que la franja nueva no parpadee, el rectángulo se ensancha DESPUÉS de que sub_8220AAD0 (cámara que se
+// mueve suave) y sub_8220AE88 (cámara fija) lo actualicen, y ANTES de la siguiente actualización se le devuelve su
+// ancho original si sigue tal cual lo dejamos: así la cámara suave parte de lo de siempre y no se acumula.
+namespace bbt_ancho {
+struct Rect { float iz, de, iz_ancho, de_ancho, factor; };
+std::unordered_map<uint32_t, Rect> g_rects;
+
+float LeerF(uint8_t* base, uint32_t a) {
+  uint32_t b = REX_LOAD_U32(a);
+  float f;
+  std::memcpy(&f, &b, sizeof f);
+  return f;
+}
+
+void EscribirF(uint8_t* base, uint32_t a, float f) {
+  uint32_t b;
+  std::memcpy(&b, &f, sizeof b);
+  REX_STORE_U32(a, b);
+}
+
+void Restaurar(uint8_t* base, uint32_t rect) {
+  auto it = g_rects.find(rect);
+  if (it == g_rects.end()) return;
+  const float iz = LeerF(base, rect), de = LeerF(base, rect + 4);
+  if (!std::isfinite(iz) || !std::isfinite(de)) return;
+  if (iz == it->second.iz_ancho && de == it->second.de_ancho) {
+    EscribirF(base, rect, it->second.iz);
+    EscribirF(base, rect + 4, it->second.de);
+    return;
+  }
+  // Alguien lo cambió entre fotogramas (el editor de niveles al hacer zoom o moverse, partiendo del rectángulo ya
+  // ensanchado): se deshace nuestro ensanchado alrededor de su centro actual, conservando su cambio.
+  // Si su ancho se parece más al original que al ensanchado, son valores nuevos del juego (al pasar de probar el nivel
+  // a editarlo, por ejemplo): no se tocan, y después del fotograma se ensanchan como siempre.
+  const float w = de - iz, wo = it->second.de - it->second.iz, wa = it->second.de_ancho - it->second.iz_ancho;
+  const bool nuevos = std::fabs(w - wo) < std::fabs(w - wa);
+  if (!nuevos && it->second.factor > 1.f) {
+    const float centro = (iz + de) * 0.5f, medio = (de - iz) * 0.5f / it->second.factor;
+    EscribirF(base, rect, centro - medio);
+    EscribirF(base, rect + 4, centro + medio);
+  }
+  static int avisos = 0;
+  if (avisos < 12) {
+    ++avisos;
+    REXLOG_INFO("BBT ancho: rect cambiado entre fotogramas {:08X}: {} {} (lo dejamos en {} {}), {}", rect, iz,
+                de, it->second.iz_ancho, it->second.de_ancho, nuevos ? "son valores nuevos: no se tocan" : "se deshace");
+  }
+}
+
+void Ensanchar(uint8_t* base, uint32_t rect, bool reiniciar) {
+  const float iz = LeerF(base, rect), de = LeerF(base, rect + 4);
+  if (!std::isfinite(iz) || !std::isfinite(de) || de <= iz) return;
+  const float factor = FactorActualizar(rect, de - iz, reiniciar);
+  const float centro = (iz + de) * 0.5f, medio = (de - iz) * 0.5f * factor;
+  const float niz = centro - medio, nde = centro + medio;
+  EscribirF(base, rect, niz);
+  EscribirF(base, rect + 4, nde);
+  g_rects[rect] = {iz, de, niz, nde, factor};
+}
+}  // namespace bbt_ancho
+
+REX_HOOK_RAW(sub_8220AAD0) {
+  const uint32_t rect = ctx.r3.u32 + 8;
+  const bool activo = bbt_ancho::Prueba() && bbt_ancho::g_ancho > 1280;
+  if (activo) bbt_ancho::Restaurar(base, rect);
+  __imp__sub_8220AAD0(ctx, base);
+  if (activo) bbt_ancho::Ensanchar(base, rect, false);
+}
+
+REX_HOOK_RAW(sub_8220AE88) {
+  // Cámara que se coloca de golpe (el editor de niveles la coloca así con valores calculados a partir del rectángulo
+  // que lee): su rectángulo guardado no se ensancha, solo su proyección (sub_821C2A10, no se guarda). Se olvida lo que
+  // quedara de antes y su ancho de referencia se reinicia, así su proyección se ensancha siempre del todo.
+  const uint32_t rect = ctx.r3.u32 + 8;
+  const bool activo = bbt_ancho::Prueba() && bbt_ancho::g_ancho > 1280;
+  if (activo) bbt_ancho::g_rects.erase(rect);
+  __imp__sub_8220AE88(ctx, base);
+  if (activo) {   // ancho de referencia: el del rectángulo ya colocado (derecha - izquierda)
+    const float iz = bbt_ancho::LeerF(base, rect), de = bbt_ancho::LeerF(base, rect + 4);
+    if (std::isfinite(iz) && std::isfinite(de) && de > iz) bbt_ancho::FactorActualizar(rect, de - iz, true);
+  }
+}
+// ===== fin BBT pantalla ancha =====
+
 // ===== BBT: mochila por capas (mod), solo en los jugadores =====
 #include <cstdlib>
 #include <fstream>

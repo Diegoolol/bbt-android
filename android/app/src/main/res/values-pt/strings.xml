@@ -171,4 +171,10 @@
     <string name="lz_restablecer_hecho" formatted="false">Ajustes restaurados</string>
     <string name="lz_ruta_falta" formatted="false">Falta %1$s nessa pasta. Escolha a pasta do jogo, a que tem default.xex e GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Mochila do jogador %1$d</string>
+    <string name="lz_pantalla_ancha" formatted="false">Esticar imagem</string>
+    <string name="lz_pantalla_ancha_sub" formatted="false">Preenche a tela esticando a imagem do jogo (sem faixas pretas)</string>
+    <string name="lz_modo_pantalla">Imagem</string>
+    <string name="lz_modo_original">Original (16:9)</string>
+    <string name="lz_pantalla_ancha_exp">Tela ampla (experimental)</string>
+    <string name="lz_pantalla_ancha_exp_sub">Mais cenário nas laterais na partida e no editor; os menus são esticados. Algumas telas, como a personalização pelo menu de pausa, podem mostrar áreas vazias nas laterais.</string>
 </resources>

@@ -171,4 +171,10 @@
     <string name="lz_restablecer_hecho" formatted="false">Einstellungen zurückgesetzt</string>
     <string name="lz_ruta_falta" formatted="false">In diesem Ordner fehlt %1$s. Wähle den Spielordner mit default.xex und GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Rucksack von Spieler %1$d</string>
+    <string name="lz_pantalla_ancha" formatted="false">Bild strecken</string>
+    <string name="lz_pantalla_ancha_sub" formatted="false">Füllt den Bildschirm, indem das Spielbild gestreckt wird (ohne schwarze Balken)</string>
+    <string name="lz_modo_pantalla">Bild</string>
+    <string name="lz_modo_original">Original (16:9)</string>
+    <string name="lz_pantalla_ancha_exp">Breitbild (experimentell)</string>
+    <string name="lz_pantalla_ancha_exp_sub">Mehr Umgebung an den Seiten im Spiel und im Editor; Menüs werden gestreckt. Manche Bildschirme, z. B. die Anpassung aus dem Pausenmenü, können leere Bereiche an den Seiten zeigen.</string>
 </resources>

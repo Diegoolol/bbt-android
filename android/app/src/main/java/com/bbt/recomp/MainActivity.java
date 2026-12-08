@@ -580,6 +580,9 @@ public class MainActivity extends Activity {
                         v -> Toast.makeText(this, t(R.string.lz_proximamente), Toast.LENGTH_SHORT).show())));
                 break;
             case 3:   // Pantalla
+                panelAjustes.addView(fila(t(R.string.lz_modo_pantalla),
+                        t(modoPantalla(prefs) == 2 ? R.string.lz_pantalla_ancha_exp_sub : R.string.lz_al_iniciar),
+                        pildora(t(NOMBRES_MODO_PANTALLA[modoPantalla(prefs)]), v -> elegirModoPantalla())));
                 panelAjustes.addView(fila(t(R.string.lz_fps), null, interruptor("mostrar_fps", false)));
                 panelAjustes.addView(fila(t(R.string.lz_renderizador), t(R.string.lz_al_iniciar),
                         pildora(t(prefs.getInt("renderizador", 0) == 1 ? R.string.lz_nativo : R.string.lz_emulado),
@@ -769,7 +772,7 @@ public class MainActivity extends Activity {
     private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "teatro_live",
             "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion",
             "movimiento", "joystick_fijo", "camara_sensibilidad", "mp_tactil_mando", "vibracion", "vibracion_nivel",
-            "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "mochila", "mochila_2", "mochila_3", "mochila_4"};
+            "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "pantalla_ancha", "modo_pantalla", "mochila", "mochila_2", "mochila_3", "mochila_4"};
 
     private void restablecerAjustes() {
         new Dialogo()
@@ -1832,6 +1835,27 @@ public class MainActivity extends Activity {
                 .setTitle(t(R.string.lz_renderizador))
                 .setItems(new String[] {t(R.string.lz_emulado), t(R.string.lz_nativo)}, (di, cual) -> {
                     prefs.edit().putInt("renderizador", cual).apply();
+                    dibujarPanel();
+                })
+                .show();
+    }
+
+    // ---- Imagen (Ajustes > Pantalla): 0 original 16:9, 1 estirar, 2 pantalla ancha (experimental) ----
+    private static final int[] NOMBRES_MODO_PANTALLA = {R.string.lz_modo_original, R.string.lz_pantalla_ancha,
+            R.string.lz_pantalla_ancha_exp};
+
+    /** Modo de imagen elegido; quien tenía el interruptor viejo "pantalla_ancha" entra como Estirar. */
+    static int modoPantalla(SharedPreferences p) {
+        if (p.contains("modo_pantalla")) return Math.max(0, Math.min(2, p.getInt("modo_pantalla", 0)));
+        return p.getBoolean("pantalla_ancha", false) ? 1 : 0;
+    }
+
+    private void elegirModoPantalla() {
+        new Dialogo()
+                .setTitle(t(R.string.lz_modo_pantalla))
+                .setItems(new String[] {t(R.string.lz_modo_original), t(R.string.lz_pantalla_ancha),
+                        t(R.string.lz_pantalla_ancha_exp)}, (di, cual) -> {
+                    prefs.edit().putInt("modo_pantalla", cual).remove("pantalla_ancha").apply();
                     dibujarPanel();
                 })
                 .show();

@@ -171,4 +171,10 @@
     <string name="lz_restablecer_hecho" formatted="false">Settings reset</string>
     <string name="lz_ruta_falta" formatted="false">That folder is missing %1$s. Choose the game folder, the one with default.xex and GameData</string>
     <string name="lz_mochila_jugador" formatted="false">Player %1$d backpack</string>
+    <string name="lz_pantalla_ancha" formatted="false">Stretch image</string>
+    <string name="lz_pantalla_ancha_sub" formatted="false">Fills the screen by stretching the game image (no black bars)</string>
+    <string name="lz_modo_pantalla">Picture</string>
+    <string name="lz_modo_original">Original (16:9)</string>
+    <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
+    <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
 </resources>

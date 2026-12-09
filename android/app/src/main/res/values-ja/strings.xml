@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">プレイリストを作成中…</string>
     <string name="lz_gen_hecha" formatted="true">プレイリストを作成しました：%1$s。レベルエディターで開いてください</string>
     <string name="lz_gen_error" formatted="false">プレイリストを作成できませんでした。ゲームフォルダを確認してください（データ > ゲームフォルダ）。</string>
-    <string name="lz_teatro" formatted="false">コミュニティシアター</string>
-    <string name="lz_teatro_sub" formatted="false">「Playlists I created」から自分のプレイリストを遊べます（Xbox Live を模擬。読み込みに数秒かかります）</string>
+    <string name="lz_teatro" formatted="false">LANマルチプレイ</string>
+    <string name="lz_teatro_sub" formatted="false">同じネットワークの端末とWi-Fiでオンラインモードを遊べます。「Playlists I created」の自分のプレイリストも遊べます（Xbox Live を模擬）</string>
     <string name="lz_mods" formatted="false">MOD</string>
     <string name="lz_mods_sub" formatted="false">ゲーム用の追加ファイルとテクスチャ（元のコピーは変更しません）</string>
     <string name="lz_mods_ayuda" formatted="false">MODはゲーム起動時に適用されます。2つのMODが同じファイルを変更する場合は、リストの上にあるMODが優先されます。mod.jsonを含む.zipからMODをインストールできます。</string>

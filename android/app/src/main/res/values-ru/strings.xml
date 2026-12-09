@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Создание плейлиста…</string>
     <string name="lz_gen_hecha" formatted="true">Плейлист создан: %1$s. Откройте его в редакторе уровней</string>
     <string name="lz_gen_error" formatted="false">Не удалось создать плейлист. Проверьте папку игры (Данные > Папка игры).</string>
-    <string name="lz_teatro" formatted="false">Театр сообщества</string>
-    <string name="lz_teatro_sub" formatted="false">Играйте в свои плейлисты через «Playlists I created» (имитация Xbox Live; загрузка занимает несколько секунд)</string>
+    <string name="lz_teatro" formatted="false">Сетевая игра (LAN)</string>
+    <string name="lz_teatro_sub" formatted="false">Играйте в сетевые режимы по Wi-Fi с устройствами в той же сети, а также в свои плейлисты из «Playlists I created» (имитация Xbox Live)</string>
     <string name="lz_mods" formatted="false">Моды</string>
     <string name="lz_mods_sub" formatted="false">Дополнительные файлы и текстуры для игры, без изменения вашей копии</string>
     <string name="lz_mods_ayuda" formatted="false">Моды применяются при запуске игры. Если два мода меняют один и тот же файл, побеждает тот, что выше в списке. Установите мод из .zip с файлом mod.json.</string>

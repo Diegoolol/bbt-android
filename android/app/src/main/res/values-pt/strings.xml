@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Gerando a playlist…</string>
     <string name="lz_gen_hecha" formatted="true">Playlist criada: %1$s. Abra no editor de níveis</string>
     <string name="lz_gen_error" formatted="false">Não foi possível gerar a playlist. Verifique a pasta do jogo (Dados > Pasta do jogo).</string>
-    <string name="lz_teatro" formatted="false">Teatro da comunidade</string>
-    <string name="lz_teatro_sub" formatted="false">Jogue suas playlists em «Playlists I created» (simula o Xbox Live; o carregamento leva alguns segundos)</string>
+    <string name="lz_teatro" formatted="false">Multijogador LAN</string>
+    <string name="lz_teatro_sub" formatted="false">Jogue os modos online por Wi-Fi com dispositivos da mesma rede e suas playlists em «Playlists I created» (simula o Xbox Live)</string>
     <string name="lz_mods" formatted="false">Mods</string>
     <string name="lz_mods_sub" formatted="false">Arquivos e texturas extras para o jogo, sem mexer na sua cópia</string>
     <string name="lz_mods_ayuda" formatted="false">Os mods são aplicados ao iniciar o jogo. Se dois mods mudam o mesmo arquivo, vence o que está mais acima. Instale um mod a partir de um .zip com mod.json.</string>

@@ -517,6 +517,9 @@ REX_HOOK_RAW(sub_821AE6F8) {
   BbtDiagTexto(bbt_texto_id, ctx.r3.u32, base);
   // 931: noticias sin Xbox Live; 1153: "el servicio no está disponible" con la sesión simulada (Teatro / LAN)
   if (bbt_texto_id == 931 || bbt_texto_id == 1153) BbtNoticias(ctx, base);
+  // Red LAN: salir al menú. En LAN el diálogo "guardar y salir" (texto 100) se dibuja desde otra línea:
+  // se reconoce por su texto.
+  if (bbt_texto_id == 100) BbtNotaSalidaMenu();
   if (es_aviso && obj && REXCVAR_GET(bbt_skip_live_warning) && REX_LOAD_U32(obj + 20) == 2) {
     const PPCContext guardado = ctx;         // estamos en medio de sub_821F63F0: no tocar sus registros
     ctx.r3.u64 = obj;
@@ -1316,7 +1319,17 @@ static jint BbtContextoCalculado() {
                ? (bbt_ctx::g_titulo_superado.load(std::memory_order_relaxed) ? 1 : 5)
                : 4;   // 5 título, 4 cinemática
   // Tras confirmar "salir al menú" hay ~1 s de transición sin interfaz: seguir en menú.
-  if (t - bbt_ctx::g_salida_menu.load(std::memory_order_relaxed) < 1500) return 1;
+  {   // tras "salir al menú" hay una transición sin interfaz: seguir en menú
+    const int64_t ds = t - bbt_ctx::g_salida_menu.load(std::memory_order_relaxed);
+    // Local: 1,5 s. LAN (el juego sigue corriendo detrás del diálogo): hasta 4 s mientras no pida
+    // acciones de partida; si se dijo "no", las vuelve a pedir y se juega de nuevo.
+    if (BbtRolRed() == 0 ? ds < 1500 : (ds < 4000 && !BbtAccionesSostenidas(t, 250))) return 1;
+  }
+  // Red LAN: la pausa se cierra antes de abrir la ventana elegida; mientras se cierra,
+  // si su lista de opciones sigue en pantalla no se eligió "continuar": seguir con los botones de pausa.
+  if (BbtRolRed() != 0 &&
+      t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) < kVentana &&
+      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
   if (t - bbt_ctx::g_mundo.load(std::memory_order_relaxed) < kVentana) {
     // En la zona del editor, o justo después del menú principal, la escena sola no basta: hace
     // falta que el juego consulte botones de acción. La primera vez que lo hace, se juega ya.

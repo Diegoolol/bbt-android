@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Playlist wird erzeugt…</string>
     <string name="lz_gen_hecha" formatted="true">Playlist erstellt: %1$s. Öffne sie im Level-Editor</string>
     <string name="lz_gen_error" formatted="false">Die Playlist konnte nicht erzeugt werden. Prüfe den Spielordner (Daten > Spielordner).</string>
-    <string name="lz_teatro" formatted="false">Community Theater</string>
-    <string name="lz_teatro_sub" formatted="false">Spiele deine Playlists über „Playlists I created“ (simuliert Xbox Live; das Laden dauert einige Sekunden)</string>
+    <string name="lz_teatro" formatted="false">LAN-Mehrspieler</string>
+    <string name="lz_teatro_sub" formatted="false">Spiele die Online-Modi per WLAN mit Geräten im selben Netzwerk und deine Playlists aus „Playlists I created“ (simuliert Xbox Live)</string>
     <string name="lz_mods" formatted="false">Mods</string>
     <string name="lz_mods_sub" formatted="false">Zusätzliche Dateien und Texturen für das Spiel, ohne deine Kopie zu verändern</string>
     <string name="lz_mods_ayuda" formatted="false">Mods werden beim Spielstart angewendet. Ändern zwei Mods dieselbe Datei, gewinnt der weiter oben. Installiere einen Mod aus einer .zip mit mod.json.</string>

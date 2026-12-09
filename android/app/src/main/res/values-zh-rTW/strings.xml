@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">正在產生關卡列表…</string>
     <string name="lz_gen_hecha" formatted="true">已建立關卡列表：%1$s。請在關卡編輯器中開啟</string>
     <string name="lz_gen_error" formatted="false">無法產生關卡列表。請檢查遊戲資料夾（資料 > 遊戲資料夾）。</string>
-    <string name="lz_teatro" formatted="false">社群劇場</string>
-    <string name="lz_teatro_sub" formatted="false">從「Playlists I created」遊玩你的播放清單（模擬 Xbox Live，載入需要幾秒）</string>
+    <string name="lz_teatro" formatted="false">區域網路多人遊戲</string>
+    <string name="lz_teatro_sub" formatted="false">透過 Wi-Fi 與同一網路中的裝置遊玩線上模式，並可遊玩「Playlists I created」中的播放清單（模擬 Xbox Live）</string>
     <string name="lz_mods" formatted="false">模組</string>
     <string name="lz_mods_sub" formatted="false">為遊戲加入額外的檔案和材質，不修改你的副本</string>
     <string name="lz_mods_ayuda" formatted="false">模組會在遊戲啟動時套用。如果兩個模組修改同一個檔案，清單中較上方的優先。可從包含 mod.json 的 .zip 安裝模組。</string>

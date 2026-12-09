@@ -643,7 +643,7 @@ public class MainActivity extends Activity {
                         pildora("›", v -> elegirGenerar())));
                 panelAjustes.addView(fila(t(R.string.lz_mods), t(R.string.lz_mods_sub), pildora("›", v -> mostrarMods())));
                 panelAjustes.addView(fila(t(R.string.lz_copia), t(R.string.lz_copia_sub), pildora("›", v -> comprobarCopiaAhora())));
-                panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("teatro_live", false)));
+                panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("red_lan", true)));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
                 if (!prefs.getString("ruta_juego", "").isEmpty())
@@ -811,7 +811,7 @@ public class MainActivity extends Activity {
     }
 
     // ---- Restablecer ajustes: solo los ajustes; se conservan nombre, ruta del juego y datos internos ----
-    private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "teatro_live",
+    private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "red_lan",
             "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion",
             "movimiento", "joystick_fijo", "camara_sensibilidad", "mp_tactil_mando", "vibracion", "vibracion_nivel",
             "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "pantalla_ancha", "modo_pantalla", "mochila", "mochila_2", "mochila_3", "mochila_4"};

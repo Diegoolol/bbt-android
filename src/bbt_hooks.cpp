@@ -515,7 +515,8 @@ REX_HOOK_RAW(sub_821AE6F8) {
   const uint32_t obj = ctx.r29.u32;          // objeto de la ventana emergente
   __imp__sub_821AE6F8(ctx, base);            // dibujar la línea con normalidad
   BbtDiagTexto(bbt_texto_id, ctx.r3.u32, base);
-  if (bbt_texto_id == 931) BbtNoticias(ctx, base);   // mensaje de las noticias
+  // 931: noticias sin Xbox Live; 1153: "el servicio no está disponible" con la sesión simulada (Teatro / LAN)
+  if (bbt_texto_id == 931 || bbt_texto_id == 1153) BbtNoticias(ctx, base);
   if (es_aviso && obj && REXCVAR_GET(bbt_skip_live_warning) && REX_LOAD_U32(obj + 20) == 2) {
     const PPCContext guardado = ctx;         // estamos en medio de sub_821F63F0: no tocar sus registros
     ctx.r3.u64 = obj;
@@ -2074,5 +2075,110 @@ REX_HOOK_RAW(sub_823095A8) {
   static const bool lan = [] { const char* s = std::getenv("BBT_RED_PRUEBA"); return s && s[0] == '1'; }();
   __imp__sub_823095A8(ctx, base);
   if (lan) ctx.r3.u64 = 1;
+}
+
+// ---- Diagnóstico (BBT_JUEGO_DICE=1 en env.txt): mensajes de depuración del propio juego (sub_8225C830) ----
+#include <cstdlib>
+#include <mutex>
+#include <string>
+REX_HOOK_RAW(sub_8225C830) {
+  static const bool activo = [] { const char* v = std::getenv("BBT_JUEGO_DICE"); return v && v[0] == '1'; }();
+  if (activo) {
+    const uint32_t a = ctx.r3.u32;
+    if (a >= 0x82000000u && a < 0x82700000u) {   // solo textos fijos del ejecutable
+      std::string t;
+      bool legible = true;
+      for (uint32_t i = 0; i < 200; ++i) {
+        const unsigned char c = REX_LOAD_U8(a + i);
+        if (!c) break;
+        if (c == '\n' || c == '\r' || c == '\t') { t += ' '; continue; }
+        if (c < 0x20 || c > 0x7E) { legible = false; break; }
+        t += static_cast<char>(c);
+      }
+      if (legible && t.size() > 2) {
+        static std::mutex m;
+        static std::string ultimo;
+        static int64_t cuando = 0;
+        const int64_t ahora = bbt_ctx::AhoraMs();
+        std::lock_guard<std::mutex> g(m);
+        if (t != ultimo || ahora - cuando > 2000) {
+          ultimo = t;
+          cuando = ahora;
+          REXLOG_INFO("BBT juego dice: {} [{:08X} {:08X} {:08X} {:08X}] desde {:08X}", t, ctx.r4.u32, ctx.r5.u32,
+                      ctx.r6.u32, ctx.r7.u32, static_cast<uint32_t>(ctx.lr));
+        }
+      }
+    }
+  }
+  __imp__sub_8225C830(ctx, base);
+}
+
+// ---- Sen (servicios en línea de The Behemoth, ya sin servidores) ----
+// sub_821C8ED8 pide el tamaño de la configuración dinámica (SenDynamicConfigGetSize, sub_82447618) y deja su objeto
+// en el estado 23 hasta que responda sub_821C8990. El hilo que atiende Sen (sub_82446648) está apagado, así que la
+// respuesta solo llegaba al agotarse el tiempo (0x80580008), ~13 s de pantalla de carga al arrancar con la sesión de
+// Xbox Live simulada y al entrar a las arenas. Se deja lo que dejaría esa respuesta con "sin conexión": resultado
+// 0x80580003, estado de salida 9 y objeto terminado (22).
+REX_HOOK_RAW(sub_821C8ED8) {
+  const uint32_t obj = ctx.r3.u32;
+  __imp__sub_821C8ED8(ctx, base);
+  if (obj && REX_LOAD_U32(obj + 16) == 23u) {
+    REX_STORE_U32(obj + 20, 0x80580003u);
+    REX_STORE_U32(obj + 24, 9u);
+    REX_STORE_U32(obj + 16, 22u);
+    static int avisos = 0;
+    if (avisos < 3) {
+      ++avisos;
+      REXLOG_INFO("BBT Sen: configuración dinámica sin servidor -> terminada al momento");
+    }
+  }
+}
+
+// ---- Sen en el Teatro de la comunidad: autómata sub_821C8FA8 (paso en +0, peticiones pendientes en +4,
+// resultado en +8, desenlace en +12). Espera mientras +4 no sea 0, y Sen solo respondía al agotarse el tiempo
+// (~13 s por petición: SenUserIsInRole al entrar, SenUGCGetFeed al buscar). Las pendientes se dan por terminadas
+// con "sin conexión" (0x80580003): el autómata sigue al momento por su camino de error. Si Sen respondiera tarde,
+// el contador quedaría distinto de 0 y se cierra de nuevo aquí.
+REX_HOOK_RAW(sub_821C8FA8) {
+  const uint32_t obj = ctx.r3.u32;
+  if (obj && REX_LOAD_U32(obj + 4) != 0) {
+    REX_STORE_U32(obj + 8, 0x80580003u);
+    REX_STORE_U32(obj + 4, 0u);
+    static int avisos = 0;
+    if (avisos < 5) {
+      ++avisos;
+      REXLOG_INFO("BBT Sen: Teatro de la comunidad, paso {} sin servidor -> terminado al momento",
+                  static_cast<uint32_t>(REX_LOAD_U32(obj + 0)));
+    }
+  }
+  __imp__sub_821C8FA8(ctx, base);
+}
+
+// ---- Red local: plazas privadas. sub_821BC318(sesión, invitados que entran) devuelve las plazas libres para quien
+// se une, descontando las privadas aún reservadas para invitaciones de Xbox Live (+172 totales, +176 usadas). En la
+// red local no hay invitaciones: con una playlist sin subir (partida solo privada) el anfitrión rechazaba al que
+// llegaba desde la lista. Se cuenta como si todos trajeran invitación: no se reserva nada; el máximo por equipo y
+// los jugadores dentro se siguen respetando.
+#include <cstdlib>
+REX_HOOK_RAW(sub_821BC318) {
+  static const bool lan = [] { const char* v = std::getenv("BBT_RED_PRUEBA"); return v && v[0] == '1'; }();
+  if (lan) ctx.r4.u64 = 0xFFFFu;
+  __imp__sub_821BC318(ctx, base);
+}
+
+// ---- Red local: plazas privadas del lado del invitado. sub_821C0858 (entrada de un jugador) calcula
+// equipos x jugadores por equipo - jugadores dentro y, si quien entra no trae invitación, descuenta las privadas
+// sin usar (+172 totales, +176 usadas): con una partida solo privada daba 0 ("no more available slots", motivo 25).
+// Durante la llamada la sesión se ve sin plazas privadas y después se deja como estaba.
+REX_HOOK_RAW(sub_821C0858) {
+  static const bool lan = [] { const char* v = std::getenv("BBT_RED_PRUEBA"); return v && v[0] == '1'; }();
+  const uint32_t ses = ctx.r3.u32;
+  uint32_t privadas = 0;
+  if (lan && ses) {
+    privadas = REX_LOAD_U32(ses + 172);
+    REX_STORE_U32(ses + 172, 0u);
+  }
+  __imp__sub_821C0858(ctx, base);
+  if (lan && ses && privadas) REX_STORE_U32(ses + 172, privadas);
 }
 

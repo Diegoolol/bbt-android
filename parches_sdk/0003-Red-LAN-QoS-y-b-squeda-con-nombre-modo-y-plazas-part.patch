@@ -1,0 +1,174 @@
+From f239b4f839782526fd65600eabac9b2011776de6 Mon Sep 17 00:00:00 2001
+From: Diego <dieegoo.gaarciaa@gmail.com>
+Date: Wed, 9 Dec 2026 00:07:12 -0500
+Subject: [PATCH] =?UTF-8?q?Red=20LAN:=20QoS=20y=20b=C3=BAsqueda=20con=20no?=
+ =?UTF-8?q?mbre,=20modo=20y=20plazas;=20partidas=20privadas=20con=20playli?=
+ =?UTF-8?q?sts=20propias?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- XNetQosLookup/Listen por LAN (bbt_qos, puerto 37021) y propiedades de la sesión en la búsqueda
+  (nombre del anfitrión, PUID, contextos y propiedades)
+- Plazas: públicas + privadas abiertas para que entren los invitados
+- bbt_red_rol (anfitrión/invitado) para los controles táctiles del lobby
+- Registros de red solo con BBT_RED_LOG
+---
+ .../rex/graphics/pipeline/shader/interpreter.h        | 11 +++++++++++
+ sdk/include/rex/ui/vulkan/device.h                    |  1 +
+ sdk/include/rex/ui/vulkan/functions/device_1_0.inc    |  7 +++++++
+ sdk/src/graphics/pipeline/shader/interpreter.cpp      |  5 ++++-
+ sdk/src/graphics/pipeline/shader/spirv_translator.cpp |  9 +++++++++
+ sdk/src/kernel/xam/apps/xgi_app.cpp                   |  7 +++++--
+ sdk/src/ui/vulkan/vulkan_device.cpp                   |  1 +
+ tools/fetch_thirdparty.py                             |  5 ++++-
+ 8 files changed, 42 insertions(+), 4 deletions(-)
+
+diff --git a/sdk/include/rex/graphics/pipeline/shader/interpreter.h b/sdk/include/rex/graphics/pipeline/shader/interpreter.h
+index 3e4fe7c..7319edf 100644
+--- a/sdk/include/rex/graphics/pipeline/shader/interpreter.h
++++ b/sdk/include/rex/graphics/pipeline/shader/interpreter.h
+@@ -26,6 +26,15 @@ namespace rex::graphics {
+ 
+ class ShaderInterpreter {
+  public:
++  // BBT (de BattleBlockRecomp-NX): observador de cada lectura de vértice completa, antes de leer memoria.
++  // Si devuelve false, no se lee (el resultado es cero).
++  class VertexFetchObserver {
++   public:
++    virtual ~VertexFetchObserver() = default;
++    virtual bool OnVertexFetch(uint32_t fetch_constant, uint32_t vertex_index) = 0;
++  };
++  void SetVertexFetchObserver(VertexFetchObserver* observer) { vertex_fetch_observer_ = observer; }
++
+   ShaderInterpreter(const RegisterFile& register_file, const memory::Memory& memory)
+       : register_file_(register_file), memory_(memory) {}
+ 
+@@ -122,6 +131,8 @@ class ShaderInterpreter {
+   const memory::Memory& memory_;
+ 
+   ExportSink* export_sink_ = nullptr;
++  VertexFetchObserver* vertex_fetch_observer_ = nullptr;
++  bool vfetch_read_allowed_ = true;
+ 
+   xenos::ShaderType shader_type_ = xenos::ShaderType::kVertex;
+   const uint32_t* ucode_ = nullptr;
+diff --git a/sdk/include/rex/ui/vulkan/device.h b/sdk/include/rex/ui/vulkan/device.h
+index ebe673d..d9743cd 100644
+--- a/sdk/include/rex/ui/vulkan/device.h
++++ b/sdk/include/rex/ui/vulkan/device.h
+@@ -76,6 +76,7 @@ class VulkanDevice {
+     uint32_t maxFragmentInputComponents = 64;
+     uint32_t maxFragmentCombinedOutputResources = 4;
+     float maxSamplerAnisotropy = 1.0f;
++    float timestampPeriod = 0.0f;
+     uint32_t maxViewportDimensions[2] = {4096, 4096};
+     VkDeviceSize minUniformBufferOffsetAlignment = 256;
+     VkDeviceSize minStorageBufferOffsetAlignment = 256;
+diff --git a/sdk/include/rex/ui/vulkan/functions/device_1_0.inc b/sdk/include/rex/ui/vulkan/functions/device_1_0.inc
+index aa55a4a..cd9d24b 100644
+--- a/sdk/include/rex/ui/vulkan/functions/device_1_0.inc
++++ b/sdk/include/rex/ui/vulkan/functions/device_1_0.inc
+@@ -82,3 +82,10 @@ XE_UI_VULKAN_FUNCTION(vkQueueSubmit)
+ XE_UI_VULKAN_FUNCTION(vkUnmapMemory)
+ XE_UI_VULKAN_FUNCTION(vkUpdateDescriptorSets)
+ XE_UI_VULKAN_FUNCTION(vkWaitForFences)
++// BBT: funciones que usa el renderizador nativo (de BattleBlockRecomp-NX).
++XE_UI_VULKAN_FUNCTION(vkCmdCopyImage)
++XE_UI_VULKAN_FUNCTION(vkCmdWriteTimestamp)
++XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
++XE_UI_VULKAN_FUNCTION(vkDestroyPipelineCache)
++XE_UI_VULKAN_FUNCTION(vkGetPipelineCacheData)
++XE_UI_VULKAN_FUNCTION(vkGetQueryPoolResults)
+diff --git a/sdk/src/graphics/pipeline/shader/interpreter.cpp b/sdk/src/graphics/pipeline/shader/interpreter.cpp
+index cc726b7..9d59ee6 100644
+--- a/sdk/src/graphics/pipeline/shader/interpreter.cpp
++++ b/sdk/src/graphics/pipeline/shader/interpreter.cpp
+@@ -933,6 +933,9 @@ void ShaderInterpreter::ExecuteVertexFetchInstruction(ucode::VertexFetchInstruct
+         std::floor(GetTempRegister(instr.src(), instr.is_src_relative())[instr.src_swizzle()] +
+                    (instr.is_index_rounded() ? 0.5f : 0.0f)));
+     state_.vfetch_address_dwords = instr.stride() * vertex_index + fetch_constant.address;
++    vfetch_read_allowed_ =
++        !vertex_fetch_observer_ ||
++        vertex_fetch_observer_->OnVertexFetch(instr.fetch_constant_index(), vertex_index);
+   }
+ 
+   // TODO(Triang3l): Find the default values for unused components.
+@@ -947,7 +950,7 @@ void ShaderInterpreter::ExecuteVertexFetchInstruction(ucode::VertexFetchInstruct
+   }
+   uint32_t needed_dwords =
+       xenos::GetVertexFormatNeededWords(instr.data_format(), used_result_components);
+-  if (needed_dwords) {
++  if (needed_dwords && vfetch_read_allowed_) {
+     uint32_t data[4] = {};
+     const uint32_t* memory_dwords = reinterpret_cast<const uint32_t*>(memory_.physical_membase());
+     uint32_t buffer_end_dwords = fetch_constant.address + fetch_constant.size;
+diff --git a/sdk/src/graphics/pipeline/shader/spirv_translator.cpp b/sdk/src/graphics/pipeline/shader/spirv_translator.cpp
+index 1774f97..f7cb2a1 100644
+--- a/sdk/src/graphics/pipeline/shader/spirv_translator.cpp
++++ b/sdk/src/graphics/pipeline/shader/spirv_translator.cpp
+@@ -25,6 +25,15 @@
+ #include <rex/graphics/pipeline/shader/spirv_translator.h>
+ #include <rex/math.h>
+ #include <rex/string/buffer.h>
++#include <rex/cvar.h>
++#include <rex/platform.h>
++
++// On by default on the Switch, where explicit-gradient sampling is several
++// times the cost of a plain sample; off elsewhere, as the PC port was tuned.
++REXCVAR_DEFINE_BOOL(gpu_implicit_lod_sampling, bool(REX_PLATFORM_SWITCH), "GPU",
++                    "In pixel shaders, sample 2D and cube textures with an implicit LOD and a "
++                    "bias instead of explicit gradients scaled by the fetch constant LOD bias")
++    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+ 
+ namespace rex::graphics {
+ 
+diff --git a/sdk/src/kernel/xam/apps/xgi_app.cpp b/sdk/src/kernel/xam/apps/xgi_app.cpp
+index 10bd4ae..1d0334f 100644
+--- a/sdk/src/kernel/xam/apps/xgi_app.cpp
++++ b/sdk/src/kernel/xam/apps/xgi_app.cpp
+@@ -78,8 +78,11 @@ X_HRESULT XgiApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+       uint8_t* r = p + 8 + i * kTam;
+       std::memset(r, 0, kTam);
+       std::memcpy(r, se.info, 60);
+-      memory::store_and_swap<uint32_t>(r + 60, se.publicas > 1 ? se.publicas - 1 : 0);
+-      memory::store_and_swap<uint32_t>(r + 64, se.privadas);
++      // En la red local no hay invitaciones: las plazas privadas (partidas con playlists sin subir) se ofrecen como
++      // públicas, que son las que usa quien entra desde la lista. Una la ocupa el anfitrión.
++      const uint32_t bbt_plazas = se.publicas + se.privadas;
++      memory::store_and_swap<uint32_t>(r + 60, bbt_plazas > 1 ? bbt_plazas - 1 : 0);
++      memory::store_and_swap<uint32_t>(r + 64, 0);
+       memory::store_and_swap<uint32_t>(r + 68, 1);
+       memory::store_and_swap<uint32_t>(r + 72, 0);
+       const uint32_t zona = 8 + n * kTam + i * kZona;
+diff --git a/sdk/src/ui/vulkan/vulkan_device.cpp b/sdk/src/ui/vulkan/vulkan_device.cpp
+index 0fc9d7a..e4f4707 100644
+--- a/sdk/src/ui/vulkan/vulkan_device.cpp
++++ b/sdk/src/ui/vulkan/vulkan_device.cpp
+@@ -632,6 +632,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+   XE_UI_VULKAN_LIMIT(maxFragmentInputComponents)
+   XE_UI_VULKAN_LIMIT(maxFragmentCombinedOutputResources)
+   XE_UI_VULKAN_LIMIT(maxSamplerAnisotropy)
++  XE_UI_VULKAN_LIMIT(timestampPeriod)
+   XE_UI_VULKAN_LIMIT(maxViewportDimensions[0])
+   XE_UI_VULKAN_LIMIT(maxViewportDimensions[1])
+   XE_UI_VULKAN_LIMIT(minUniformBufferOffsetAlignment)
+diff --git a/tools/fetch_thirdparty.py b/tools/fetch_thirdparty.py
+index be934a2..1b3d419 100644
+--- a/tools/fetch_thirdparty.py
++++ b/tools/fetch_thirdparty.py
+@@ -102,7 +102,10 @@ def main():
+                     else:
+                         copied += 1
+                 else:
+-                    shutil.copy2(src, dst)
++                    try:
++                        shutil.copy2(src, dst)
++                    except (FileNotFoundError, IsADirectoryError) as e:
++                        print(f"  OMITIDO: {src} ({e.__class__.__name__})")
+                     copied += 1
+         print(f'{copied} files copied into sdk/thirdparty, {kept} files of this port kept')
+     finally:
+-- 
+2.53.0
+

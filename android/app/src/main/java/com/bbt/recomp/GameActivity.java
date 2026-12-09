@@ -78,6 +78,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 if (bbtRed == null) bbtRed = MainActivity.noticiaRed;
                 if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
                 Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
+                Os.setenv("BBT_LAN_GAME_TEXT", bbtCtx.getString(R.string.lz_lan_game), true);   // "Xbox LIVE Game" del menú -> LAN
             }
             SharedPreferences bbtPrefs = getSharedPreferences("bbt", MODE_PRIVATE);
             Os.setenv("BBT_VIBRATION", bbtPrefs.getBoolean("vibracion", true) ? "1" : "0", true);

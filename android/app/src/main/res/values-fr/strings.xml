@@ -177,4 +177,5 @@
     <string name="lz_modo_original">Originale (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Écran large (expérimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">Plus de décor sur les côtés en jeu et dans l\'éditeur ; les menus sont étirés. Certains écrans, comme la personnalisation depuis la pause, peuvent montrer des zones vides sur les côtés.</string>
+    <string name="lz_lan_game" formatted="false">Partie LAN</string>
 </resources>

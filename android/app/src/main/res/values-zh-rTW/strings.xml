@@ -177,4 +177,5 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">區域網路遊戲</string>
 </resources>

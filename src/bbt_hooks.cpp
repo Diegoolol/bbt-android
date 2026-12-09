@@ -487,6 +487,7 @@ REXCVAR_DEFINE_BOOL(bbt_skip_live_warning, true, "BBT",
                     "Elegir 'jugar sin iniciar sesión' automáticamente en el aviso de Xbox Live");
 void BbtDiagNota(uint32_t etiqueta, uint32_t lr);   // definida más abajo
 void BbtDiagTexto(uint32_t id, uint32_t ptr, uint8_t* base);   // definida más abajo
+void BbtTextoLanGame(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNoticias(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
@@ -517,6 +518,7 @@ REX_HOOK_RAW(sub_821AE6F8) {
   BbtDiagTexto(bbt_texto_id, ctx.r3.u32, base);
   // 931: noticias sin Xbox Live; 1153: "el servicio no está disponible" con la sesión simulada (Teatro / LAN)
   if (bbt_texto_id == 931 || bbt_texto_id == 1153) BbtNoticias(ctx, base);
+  if (bbt_texto_id == 2) BbtTextoLanGame(ctx, base);   // "Xbox LIVE Game" -> "LAN Game"
   // Red LAN: salir al menú. En LAN el diálogo "guardar y salir" (texto 100) se dibuja desde otra línea:
   // se reconoce por su texto.
   if (bbt_texto_id == 100) BbtNotaSalidaMenu();
@@ -1645,6 +1647,38 @@ void BbtNoticias(PPCContext& ctx, uint8_t* base) {
   }
   if (texto_guest) ctx.r3.u64 = texto_guest;
 }
+// "Xbox LIVE Game" (texto 2) en el menú principal: con la LAN activada, el texto que pone el lanzador
+// (BBT_LAN_GAME_TEXT, ya traducido). Sin LAN o sin texto, el original.
+void BbtTextoLanGame(PPCContext& ctx, uint8_t* base) {
+  static uint32_t texto_guest = 0;
+  static bool intentado = false;
+  if (!intentado) {
+    intentado = true;
+    const char* lan = std::getenv("BBT_RED_PRUEBA");
+    const char* v = std::getenv("BBT_LAN_GAME_TEXT");
+    if (!lan || lan[0] != '1' || !v || !*v) return;
+    std::vector<uint16_t> u16;
+    for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 64;) {
+      uint32_t cp;
+      if (*c < 0x80) { cp = *c++; }
+      else if ((*c & 0xE0) == 0xC0 && c[1]) { cp = ((c[0] & 0x1F) << 6) | (c[1] & 0x3F); c += 2; }
+      else if ((*c & 0xF0) == 0xE0 && c[1] && c[2]) {
+        cp = ((c[0] & 0x0F) << 12) | ((c[1] & 0x3F) << 6) | (c[2] & 0x3F); c += 3;
+      } else { ++c; continue; }
+      u16.push_back(uint16_t(cp));
+    }
+    u16.push_back(0);
+    auto* ks = rex::system::kernel_state();
+    if (!ks) return;
+    texto_guest = ks->memory()->SystemHeapAlloc(uint32_t(u16.size() * 2));
+    if (!texto_guest) return;
+    for (size_t i = 0; i < u16.size(); ++i) {
+      base[texto_guest + 2 * i] = uint8_t(u16[i] >> 8);
+      base[texto_guest + 2 * i + 1] = uint8_t(u16[i] & 0xFF);
+    }
+  }
+  if (texto_guest) ctx.r3.u64 = texto_guest;
+}
 #endif
 // ===== fin BBT =====
 
@@ -2195,3 +2229,30 @@ REX_HOOK_RAW(sub_821C0858) {
   if (lan && ses && privadas) REX_STORE_U32(ses + 172, privadas);
 }
 
+
+// ===== BBT: crédito del port en los créditos del menú =====
+// Help & Options > Credits: el juego pinta (sub_821AE0C8, frase en r10) desde 0x821D80C0 una tabla de frases
+// del ejecutable. La tercera es una línea vacía (0x820CBCC4) que separa el copyright: ahí va el crédito.
+// Solo si de verdad está vacía (si el juego fuera otro, no se toca nada).
+void BbtCreditoPort(PPCContext& ctx, uint8_t* base) {
+  constexpr uint32_t kVacia = 0x820CBCC4u;
+  if (uint32_t(ctx.lr) != 0x821D80C0u || ctx.r10.u32 != kVacia) return;
+  if (base[kVacia] || base[kVacia + 1]) return;
+  static uint32_t texto = 0;
+  if (!texto) {
+    static const char kTexto[] = "Android port: Curved (Diegoolol)";
+    auto* ks = rex::system::kernel_state();
+    if (!ks) return;
+    const uint32_t n = uint32_t(sizeof(kTexto));   // incluye el 0 final
+    const uint32_t g = ks->memory()->SystemHeapAlloc(n * 2);
+    if (!g) return;
+    for (uint32_t i = 0; i < n; ++i) { base[g + 2 * i] = 0; base[g + 2 * i + 1] = uint8_t(kTexto[i]); }
+    texto = g;
+  }
+  ctx.r10.u64 = texto;
+}
+REX_HOOK_RAW(sub_821AE0C8) {
+  BbtCreditoPort(ctx, base);
+  __imp__sub_821AE0C8(ctx, base);
+}
+// ===== fin BBT =====

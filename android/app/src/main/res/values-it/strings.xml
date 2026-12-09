@@ -177,4 +177,5 @@
     <string name="lz_modo_original">Originale (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Schermo largo (sperimentale)</string>
     <string name="lz_pantalla_ancha_exp_sub">Più scenario ai lati in partita e nell\'editor; i menu vengono allungati. Alcune schermate, come la personalizzazione dalla pausa, possono mostrare zone vuote ai lati.</string>
+    <string name="lz_lan_game" formatted="false">Partita LAN</string>
 </resources>

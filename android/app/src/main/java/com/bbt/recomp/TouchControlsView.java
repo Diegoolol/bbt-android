@@ -27,7 +27,7 @@ public class TouchControlsView extends View {
     static native boolean nativeEnEditor();      // zona del editor de niveles   // botones que consulta la pantalla (formato XInput)
 
     // ---- Situación del juego (la detecta C++): qué controles mostrar ----
-    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8, CTX_SALA = 9;
+    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8, CTX_SALA = 9, CTX_SALA_INVITADO = 10, CTX_LISTA_LAN = 11;
     private int gameContext = CTX_NONE;
     private int candidate = CTX_NONE;
     private long candidateSince = 0;
@@ -120,6 +120,11 @@ public class TouchControlsView extends View {
             case CTX_CUSTOM:   bits = A | B | LT | RT; break;
             // Sala en línea: listo, salir, color, expulsar; joystick = equipo; arrastre a la derecha = RS (elegir jugador)
             case CTX_SALA:     bits = A | B | LT | RT | LB | RB; camera = true; break;
+            // Sala del invitado: como la del anfitrión sin LB ni RB (listo, salir, color; arrastre = RS)
+            case CTX_SALA_INVITADO: bits = A | B | LT | RT; camera = true; break;
+            // Lista de partidas: A descarga la playlist, B cancela, joystick recorre (sin LB: su panel de ayuda
+            // tapa el cartel que la identifica)
+            case CTX_LISTA_LAN: bits = A | B; break;
             case CTX_CUTSCENE: bits = START; stick = false; break;
             case CTX_TITLE:    bits = START; stick = false; break;   // tres rayas, no "Skip"
             case CTX_NONE:     bits = 0; stick = false; break;       // logos: sin botones
@@ -1043,7 +1048,7 @@ public class TouchControlsView extends View {
         }
         if (gameContext == CTX_GAME) return null;   // partida sin siluetas (APK público): letras
         // Personalización del personaje: LT y RT cambian de opción.
-        if (gameContext == CTX_CUSTOM || gameContext == CTX_SALA) {
+        if (gameContext == CTX_CUSTOM || gameContext == CTX_SALA || gameContext == CTX_SALA_INVITADO) {
             if (b.label.equals("LT")) return vIzquierda;
             if (b.label.equals("RT")) return vDerecha;
         }

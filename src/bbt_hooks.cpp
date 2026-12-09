@@ -499,6 +499,7 @@ REX_HOOK_RAW(sub_821AE6F8) {
   // Sala de espera en línea (normal: 0x821E59E4; ranked: 0x821E5698-0x821E58C0).
   if (uint32_t(ctx.lr) >= 0x821E5600u && uint32_t(ctx.lr) < 0x821E5A80u)
     BbtNotaSala();
+  if (bbt_texto_id == 901u) BbtNotaSala();   // cartel "LB Buttons": lista de partidas y salas en línea
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
       uint32_t(ctx.lr) == 0x821EA344u ||
@@ -555,6 +556,10 @@ std::atomic<int64_t> g_panel{0};            // paneles de submenús
 std::atomic<bool> g_desde_menu{false};
 std::atomic<bool> g_tras_custom{false};     // tras la personalización: pantalla de carga en camino      // venimos del menú principal y aún no se ha jugado   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
+
+// Papel en la partida en red local (lo pone el SDK: 1 anfitrión, 2 invitado). Débil: si no existe, 0.
+extern "C" __attribute__((weak)) volatile int bbt_red_rol;
+static int BbtRolRed() { return &bbt_red_rol ? bbt_red_rol : 0; }
 
 void BbtNotaSala() { bbt_ctx::g_sala.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed); }
 
@@ -1262,10 +1267,24 @@ static jint BbtContextoCalculado() {
   if (bbt_ctx::g_frontend.load(std::memory_order_relaxed) == 0) return 6;   // logos: sin botones
   // Pausa: el componente de pausa CON su lista de opciones. La tienda usa el mismo componente
   // (misma cadena de llamadas), pero sin lista: así se distinguen.
-  if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana &&
-      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
+  if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana) {
+    static int64_t pausa_con_lista = 0;
+    if (t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) {
+      pausa_con_lista = t;
+      return 2;
+    }
+    // Al cambiar de submenú la lista desaparece un instante; en línea el juego no se detiene y parecería la
+    // partida. Si la lista se vio hace poco y el menú no se está cerrando, sigue siendo la pausa.
+    if (t - pausa_con_lista < 600 && t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana)
+      return 2;
+  }
   // Sala de espera en línea: antes que la cinemática (dibuja el mundo sin consultar acciones).
-  if (t - bbt_ctx::g_sala.load(std::memory_order_relaxed) < 400) return 9;
+  // El invitado ve la misma sala con otros controles (descargar playlist, cancelar, recorrer playlists).
+  // Pantallas en línea: sin partida aún = lista de partidas (11), anfitrión = sala (9), invitado = su sala (10).
+  if (t - bbt_ctx::g_sala.load(std::memory_order_relaxed) < 400) {
+    const int rol = BbtRolRed();
+    return rol == 2 ? 10 : rol == 1 ? 9 : 11;
+  }
   // Personalización antes que la tienda: al salir de ella puede abrirse la personalización.
   if (t - bbt_ctx::g_custom.load(std::memory_order_relaxed) < kVentana) return 3;
   // Tienda de prisioneros: partida, aunque reutilice el panel del menú de pausa.

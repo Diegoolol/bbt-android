@@ -1,1 +1,1 @@
-Nuevo: multijugador local de hasta 4 jugadores.
+Nuevo: multijugador en lan. :D

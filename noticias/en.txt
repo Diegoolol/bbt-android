@@ -1,1 +1,1 @@
-New: local multiplayer for up to 4 players.
+New: lan multiplayer. :D

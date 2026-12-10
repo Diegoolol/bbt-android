@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">正在產生關卡列表…</string>
     <string name="lz_gen_hecha" formatted="true">已建立關卡列表：%1$s。請在關卡編輯器中開啟</string>
     <string name="lz_gen_error" formatted="false">無法產生關卡列表。請檢查遊戲資料夾（資料 > 遊戲資料夾）。</string>
-    <string name="lz_teatro" formatted="false">社群劇場</string>
-    <string name="lz_teatro_sub" formatted="false">從「Playlists I created」遊玩你的播放清單（模擬 Xbox Live，載入需要幾秒）</string>
+    <string name="lz_teatro" formatted="false">區域網路多人遊戲</string>
+    <string name="lz_teatro_sub" formatted="false">透過 Wi-Fi 與同一網路中的裝置遊玩線上模式，並可遊玩「Playlists I created」中的播放清單（模擬 Xbox Live）</string>
     <string name="lz_mods" formatted="false">模組</string>
     <string name="lz_mods_sub" formatted="false">為遊戲加入額外的檔案和材質，不修改你的副本</string>
     <string name="lz_mods_ayuda" formatted="false">模組會在遊戲啟動時套用。如果兩個模組修改同一個檔案，清單中較上方的優先。可從包含 mod.json 的 .zip 安裝模組。</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">區域網路遊戲</string>
+    <string name="lz_nombre_pedir" formatted="false">請選擇玩家名稱。它用於你的進度和區域網路遊戲，之後無法變更。</string>
+    <string name="lz_nombre_fijo" formatted="false">名稱無法變更：你的進度和區域網路遊戲依賴於它。</string>
+    <string name="lz_nombre_invalido" formatted="false">請使用 1–15 個字母、數字、空格、_ 或 -</string>
+    <string name="lz_mochila_elegir" formatted="false">選擇背包</string>
+    <string name="lz_lan_vpn">通过互联网游玩 (VPN)</string>
+    <string name="lz_lan_vpn_sub">使用你的 Tailscale 或 ZeroTier IP。每部手机都要开启。</string>
+    <string name="lz_lan_ips">主机 IP</string>
+    <string name="lz_lan_ips_sub">通过互联网加入。多个用逗号分隔。</string>
+    <string name="lz_lan_ips_vacia">无</string>
+    <string name="lz_lan_ips_invalida">无效的 IP：%1$s</string>
 </resources>

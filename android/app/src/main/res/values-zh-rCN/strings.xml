@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">正在生成关卡列表…</string>
     <string name="lz_gen_hecha" formatted="true">已创建关卡列表：%1$s。请在关卡编辑器中打开</string>
     <string name="lz_gen_error" formatted="false">无法生成关卡列表。请检查游戏文件夹（数据 > 游戏文件夹）。</string>
-    <string name="lz_teatro" formatted="false">社区剧场</string>
-    <string name="lz_teatro_sub" formatted="false">从“Playlists I created”游玩你的播放列表（模拟 Xbox Live，加载需要几秒）</string>
+    <string name="lz_teatro" formatted="false">局域网多人游戏</string>
+    <string name="lz_teatro_sub" formatted="false">通过 Wi-Fi 与同一网络中的设备游玩在线模式，并可游玩“Playlists I created”中的播放列表（模拟 Xbox Live）</string>
     <string name="lz_mods" formatted="false">模组</string>
     <string name="lz_mods_sub" formatted="false">为游戏添加额外的文件和纹理，不修改你的副本</string>
     <string name="lz_mods_ayuda" formatted="false">模组在游戏启动时生效。如果两个模组修改同一个文件，列表中靠上的优先。可从包含 mod.json 的 .zip 安装模组。</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">局域网游戏</string>
+    <string name="lz_nombre_pedir" formatted="false">请选择玩家名称。它用于你的进度和局域网游戏，之后无法更改。</string>
+    <string name="lz_nombre_fijo" formatted="false">名称无法更改：你的进度和局域网游戏依赖于它。</string>
+    <string name="lz_nombre_invalido" formatted="false">请使用 1–15 个字母、数字、空格、_ 或 -</string>
+    <string name="lz_mochila_elegir" formatted="false">选择背包</string>
+    <string name="lz_lan_vpn">通过互联网游玩 (VPN)</string>
+    <string name="lz_lan_vpn_sub">使用你的 Tailscale 或 ZeroTier IP。每部手机都要开启。</string>
+    <string name="lz_lan_ips">主机 IP</string>
+    <string name="lz_lan_ips_sub">通过互联网加入。多个用逗号分隔。</string>
+    <string name="lz_lan_ips_vacia">无</string>
+    <string name="lz_lan_ips_invalida">无效的 IP：%1$s</string>
 </resources>

@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Génération de la playlist…</string>
     <string name="lz_gen_hecha" formatted="true">Playlist créée : %1$s. Ouvre-la dans l\'éditeur de niveaux</string>
     <string name="lz_gen_error" formatted="false">Impossible de générer la playlist. Vérifie le dossier du jeu (Données > Dossier du jeu).</string>
-    <string name="lz_teatro" formatted="false">Théâtre communautaire</string>
-    <string name="lz_teatro_sub" formatted="false">Joue tes playlists depuis « Playlists I created » (simule Xbox Live ; le chargement prend quelques secondes)</string>
+    <string name="lz_teatro" formatted="false">Multijoueur LAN</string>
+    <string name="lz_teatro_sub" formatted="false">Joue aux modes en ligne en Wi-Fi avec les appareils du même réseau, et tes playlists de « Playlists I created » (simule Xbox Live)</string>
     <string name="lz_mods" formatted="false">Mods</string>
     <string name="lz_mods_sub" formatted="false">Fichiers et textures en plus pour le jeu, sans toucher à ta copie</string>
     <string name="lz_mods_ayuda" formatted="false">Les mods sont appliqués au lancement du jeu. Si deux mods modifient le même fichier, celui placé plus haut gagne. Installe un mod depuis un .zip contenant mod.json.</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Originale (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Écran large (expérimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">Plus de décor sur les côtés en jeu et dans l\'éditeur ; les menus sont étirés. Certains écrans, comme la personnalisation depuis la pause, peuvent montrer des zones vides sur les côtés.</string>
+    <string name="lz_lan_game" formatted="false">Partie LAN</string>
+    <string name="lz_nombre_pedir" formatted="false">Choisis ton nom de joueur. Il sert pour ta progression et les parties LAN, et ne pourra plus être modifié.</string>
+    <string name="lz_nombre_fijo" formatted="false">Le nom ne peut pas être modifié : ta progression et les parties LAN en dépendent.</string>
+    <string name="lz_nombre_invalido" formatted="false">Utilise 1 à 15 lettres, chiffres, espaces, _ ou -</string>
+    <string name="lz_mochila_elegir" formatted="false">Choisir le sac</string>
+    <string name="lz_lan_vpn">Jouer par internet (VPN)</string>
+    <string name="lz_lan_vpn_sub">Utilise votre IP Tailscale ou ZeroTier. Activez-le sur chaque téléphone.</string>
+    <string name="lz_lan_ips">IP de l hôte</string>
+    <string name="lz_lan_ips_sub">Pour rejoindre par internet. Séparez-en plusieurs par des virgules.</string>
+    <string name="lz_lan_ips_vacia">Aucune</string>
+    <string name="lz_lan_ips_invalida">IP non valide : %1$s</string>
 </resources>

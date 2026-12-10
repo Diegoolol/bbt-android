@@ -1,0 +1,106 @@
+From 57ebf0c299e4bcd288794e0a1d757989f88df521 Mon Sep 17 00:00:00 2001
+From: Diego <dieegoo.gaarciaa@gmail.com>
+Date: Thu, 10 Dec 2026 10:39:35 -0500
+Subject: [PATCH] =?UTF-8?q?LAN=20por=20internet:=20preguntar=20directo=20a?=
+ =?UTF-8?q?=20las=20IP=20del=20anfitri=C3=B3n=20y=20usar=20la=20IP=20de=20?=
+ =?UTF-8?q?la=20VPN?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ sdk/src/kernel/xam/bbt_lan.h | 48 +++++++++++++++++++++++++++++++-----
+ 1 file changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/sdk/src/kernel/xam/bbt_lan.h b/sdk/src/kernel/xam/bbt_lan.h
+index 6869101..04340f2 100644
+--- a/sdk/src/kernel/xam/bbt_lan.h
++++ b/sdk/src/kernel/xam/bbt_lan.h
+@@ -16,6 +16,7 @@
+ #include <chrono>
+ #include <cstring>
+ #include <mutex>
++#include <string>
+ #include <thread>
+ #include <vector>
+ #include "bbt_red_log.h"
+@@ -35,21 +36,28 @@ struct Sesion {
+   uint8_t props[320];
+ };
+ 
+-// IP del teléfono en la red local (orden de red), preferentemente la del Wi-Fi.
++// IP del teléfono en la red local (orden de red), preferentemente la del Wi-Fi. Con BBT_LAN_VPN=1 (jugar por
++// internet con Tailscale/ZeroTier) se prefiere la de la VPN (tun*/zt*), que es la que los demás pueden alcanzar.
+ inline uint32_t IpLocal() {
+-  uint32_t ip = 0;
++  const char* e = std::getenv("BBT_LAN_VPN");
++  const bool quiere_vpn = e && e[0] == '1';
++  uint32_t cualquiera = 0, wifi = 0, vpn = 0;
+   ifaddrs* lista = nullptr;
+   if (getifaddrs(&lista) == 0) {
+     for (ifaddrs* a = lista; a; a = a->ifa_next) {
+       if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET) continue;
+       if (!(a->ifa_flags & IFF_UP) || (a->ifa_flags & IFF_LOOPBACK)) continue;
+-      bool wifi = a->ifa_name && std::strncmp(a->ifa_name, "wlan", 4) == 0;
+-      if (!ip || wifi) ip = reinterpret_cast<sockaddr_in*>(a->ifa_addr)->sin_addr.s_addr;
+-      if (wifi) break;
++      const uint32_t v = reinterpret_cast<sockaddr_in*>(a->ifa_addr)->sin_addr.s_addr;
++      const char* n = a->ifa_name ? a->ifa_name : "";
++      if (!cualquiera) cualquiera = v;
++      if (!wifi && std::strncmp(n, "wlan", 4) == 0) wifi = v;
++      if (!vpn && (std::strncmp(n, "tun", 3) == 0 || std::strncmp(n, "zt", 2) == 0 ||
++                   std::strncmp(n, "tailscale", 9) == 0)) vpn = v;
+     }
+     freeifaddrs(lista);
+   }
+-  return ip;
++  if (quiere_vpn && vpn) return vpn;
++  return wifi ? wifi : cualquiera;
+ }
+ 
+ // XNADDR (36 bytes) con la IP: el mismo formato que devuelve XNetGetTitleXnAddr.
+@@ -182,6 +190,23 @@ inline std::vector<Sesion> Buscar(int ms) {
+         enviar(reinterpret_cast<sockaddr_in*>(i->ifa_broadaddr)->sin_addr.s_addr);
+     freeifaddrs(lista);
+   }
++  // Por internet: además del broadcast, se pregunta directo a las IP del lanzador (BBT_LAN_IPS="ip1,ip2").
++  if (const char* ips = std::getenv("BBT_LAN_IPS")) {
++    const std::string l(ips);
++    size_t i = 0;
++    while (i < l.size()) {
++      size_t j = l.find(',', i);
++      if (j == std::string::npos) j = l.size();
++      const std::string u = l.substr(i, j - i);
++      in_addr d{};
++      if (!u.empty() && inet_pton(AF_INET, u.c_str(), &d) == 1) {
++        enviar(d.s_addr);
++        enviar(d.s_addr);   // dos veces: por internet se puede perder un paquete
++        BBT_RED("LAN", "pregunto directo a %s", u.c_str());
++      }
++      i = j + 1;
++    }
++  }
+   const auto fin = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+   for (;;) {
+     int resta = static_cast<int>(
+@@ -200,6 +225,17 @@ inline std::vector<Sesion> Buscar(int ms) {
+     se.nombre[sizeof(se.nombre) - 1] = 0;
+     if (se.nctx > 8) se.nctx = 8;
+     if (se.props_len > sizeof(se.props)) se.props_len = 0;
++    // Si la partida dice tener otra IP que la que respondió (p. ej. su Wi-Fi en vez de la VPN), se usa la que
++    // respondió: es la que sabemos que llega.
++    uint32_t ip_dice;
++    std::memcpy(&ip_dice, se.info + 8, 4);
++    if (ip_dice != de.sin_addr.s_addr) {
++      char dice[INET_ADDRSTRLEN] = {}, real[INET_ADDRSTRLEN] = {};
++      inet_ntop(AF_INET, &ip_dice, dice, sizeof(dice));
++      inet_ntop(AF_INET, &de.sin_addr, real, sizeof(real));
++      BBT_RED("LAN", "la partida dice %s pero responde desde %s: uso %s", dice, real, real);
++      LlenarXnAddr(se.info + 8, de.sin_addr.s_addr);
++    }
+     bool repetida = false;
+     for (auto& r : res) if (std::memcmp(r.info, se.info, 8) == 0) repetida = true;
+     if (!repetida) {
+-- 
+2.53.0
+

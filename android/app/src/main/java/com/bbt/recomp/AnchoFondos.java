@@ -25,7 +25,7 @@ import java.util.TreeSet;
  */
 final class AnchoFondos {
     /** Súbelo al cambiar la receta: el mod se vuelve a generar. */
-    static final int VERSION = 1;
+    static final int VERSION = 5;
     static final String CARPETA = "pantalla_ancha_fondos";
     private static final String MARCA = ".receta";
     private static final int SPR = 12, CAMBIO = 0x24;
@@ -108,7 +108,7 @@ final class AnchoFondos {
         n += guardar(anim, destino, "playerselect.baf", cortinas(leer(anim, "playerselect.baf"), 5136));
         // Intro de The Behemoth: bordes, ladrillos, cortinas de arriba y el parpadeo/fundido negro
         d = leer(anim, "workingtitle.baf");
-        d = espejo(d, 22, new int[] {13, 14}, 6000, 222, false, false);
+        d = bordesOscuros(d, 22, new int[] {13, 14}, 6.0, 2700, 222);   // ladrillo oscuro por fuera, sin curva
         d = espejo(d, 22, new int[] {9, 10, 11, 12}, 4910, -456, true, false);
         d = espejo(d, 13, new int[] {2, 3}, 6000, 208, false, false);
         d = escalar(d, 22, 2, 1.5, false);
@@ -123,6 +123,13 @@ final class AnchoFondos {
         d = simbolo(d, 0, new int[] {8, 10}, 8, 7);
         d = ajustar(d, 0, new int[] {8, 10}, 6390, 1068, 4200, 3.0, true);
         n += guardar(anim, destino, "Menu_MovieTheater.baf", d);
+        // Lobby multijugador: piso reflejado por fuera, 1.5 veces más ancho (solo se ve su borde oscuro, sin la luz
+        // del centro) y por debajo del original (su borde tapa la costura); fondo estirado x1.5 desde su borde interior
+        // (sin copia, así no queda línea donde terminaba)
+        d = leer(anim, "MenuMultiplayerLobby.baf");
+        d = espejo(d, 0, new int[] {3, 6}, 11462, 6384, false, false, 1.5, true);
+        d = estirar(d, 3, new int[] {0, 1}, 1.5, 0, 2630);
+        n += guardar(anim, destino, "MenuMultiplayerLobby.baf", d);
         // Cortinas y jaula del nivel: tela del borde repetida (al final de la lista) y jaula ensanchada x1.25
         byte[] orig = leer(anim, "curtains.baf");
         List<Integer> jaulas = usan(orig, 10);
@@ -162,6 +169,15 @@ final class AnchoFondos {
      * capa, o al final de la lista si alFinal (así las capas originales conservan su número).
      */
     static byte[] espejo(byte[] d, int spr, int[] sel, double ancho, double centro, boolean repetir, boolean alFinal) {
+        return espejo(d, spr, sel, ancho, centro, repetir, alFinal, 1.0, false);
+    }
+
+    /**
+     * Igual, y además la copia queda k veces más ancha (para que lo que se ve por fuera sea solo el borde) y, si
+     * debajo, va justo antes de su capa (así el borde de la pieza original tapa la costura).
+     */
+    static byte[] espejo(byte[] d, int spr, int[] sel, double ancho, double centro, boolean repetir, boolean alFinal,
+            double k, boolean debajo) {
         int e0 = entrada(d, spr), nl = u32(d, e0 + 4), pl = u32(d, e0 + 8);
         Set<Integer> capasSel = conjunto(sel);
         for (int l : capasSel) if (l >= nl) throw new IllegalArgumentException("el sprite " + spr + " tiene " + nl + " capas");
@@ -169,8 +185,8 @@ final class AnchoFondos {
         List<byte[]> capas = new ArrayList<>(), copias = new ArrayList<>();
         for (int l = 0; l < nl; l++) {
             byte[] ent = Arrays.copyOfRange(d, pl + l * 8, pl + l * 8 + 8);
-            capas.add(ent);
-            if (!capasSel.contains(l)) continue;
+            if (!capasSel.contains(l)) { capas.add(ent); continue; }
+            if (!debajo) capas.add(ent);
             int nobj = u16(d, pl + l * 8 + 2), op = u32(d, pl + l * 8 + 4);
             byte[] ch = Arrays.copyOfRange(d, op, op + nobj * CAMBIO);
             for (int q = 0; q < nobj; q++) {
@@ -179,10 +195,12 @@ final class AnchoFondos {
                 double a = f32(ch, c + 12), b = f32(ch, c + 16), tx = f32(ch, c + 20);
                 double lado = tx >= centro ? 1.0 : -1.0;
                 if (repetir) {
+                    putF(ch, c + 12, a * k);
+                    putF(ch, c + 16, b * k);
                     putF(ch, c + 20, tx + lado * ancho);
                 } else {
-                    putF(ch, c + 12, -a);
-                    putF(ch, c + 16, -b);
+                    putF(ch, c + 12, -a * k);
+                    putF(ch, c + 16, -b * k);
                     putF(ch, c + 20, tx + lado * ancho);
                     ch[c + 4] = 0x01;
                 }
@@ -190,8 +208,77 @@ final class AnchoFondos {
             byte[] nueva = Arrays.copyOf(ent, 8);
             put32(nueva, 4, x.poner(ch));
             (alFinal ? copias : capas).add(nueva);
+            if (debajo) capas.add(ent);
         }
         capas.addAll(copias);
+        int tabla = x.poner(unir(capas));
+        byte[] o = x.terminar(d);
+        put32(o, e0 + 4, capas.size());
+        put32(o, e0 + 8, tabla);
+        return o;
+    }
+
+    /**
+     * Estira k veces a lo ancho las piezas de esas capas, dejando fijo su borde interior: el punto a PIVOTE del centro,
+     * hacia el lado en que está cada pieza (sin copias, así no queda costura).
+     */
+    static byte[] estirar(byte[] d0, int spr, int[] sel, double k, double centro, double pivote) {
+        byte[] d = d0.clone();
+        int e0 = entrada(d, spr), pl = u32(d, e0 + 8), n = 0;
+        for (int l : conjunto(sel)) {
+            int nobj = u16(d, pl + l * 8 + 2), op = u32(d, pl + l * 8 + 4);
+            for (int q = 0; q < nobj; q++) {
+                int c = op + q * CAMBIO;
+                if (u16(d, c + 2) == 0) continue;
+                double a = f32(d, c + 12), b = f32(d, c + 16), tx = f32(d, c + 20);
+                double p = centro + (tx >= centro ? pivote : -pivote);
+                putF(d, c + 12, a * k);
+                putF(d, c + 16, b * k);
+                putF(d, c + 20, p + (tx - p) * k);
+                d[c + 4] = 0x01;
+                n++;
+            }
+        }
+        if (n == 0) throw new IllegalArgumentException("no hay piezas en esas capas");
+        return d;
+    }
+
+    /**
+     * bordes.py (intro): por fuera de cada borde de ladrillo oscuro (símbolo 6, imagen centrada en su punto) va una
+     * copia volteada, estirada k veces y metida SOLAPE bajo el original, con su columna totalmente oscura en la
+     * costura: la franja nueva queda oscura y plana, sin la curva ni el ladrillo claro. Las copias van justo antes
+     * de su capa (debajo del original).
+     */
+    static byte[] bordesOscuros(byte[] d, int spr, int[] sel, double k, double solape, double centro) {
+        int e6 = entrada(d, 6), op6 = u32(d, u32(d, e6 + 8) + 4);
+        double ox = f32(d, op6 + 20), w = 512 * 20 * f32(d, op6 + 12);
+        int e0 = entrada(d, spr), nl = u32(d, e0 + 4), pl = u32(d, e0 + 8);
+        Set<Integer> capasSel = conjunto(sel);
+        Extra x = new Extra(d.length);
+        List<byte[]> capas = new ArrayList<>();
+        for (int l = 0; l < nl; l++) {
+            byte[] ent = Arrays.copyOfRange(d, pl + l * 8, pl + l * 8 + 8);
+            if (capasSel.contains(l)) {
+                int nobj = u16(d, pl + l * 8 + 2), op = u32(d, pl + l * 8 + 4);
+                byte[] ch = Arrays.copyOfRange(d, op, op + nobj * CAMBIO);
+                for (int q = 0; q < nobj; q++) {
+                    int c = q * CAMBIO;
+                    if (u16(ch, c + 2) == 0) continue;
+                    double a = f32(ch, c + 12), tx = f32(ch, c + 20);
+                    double x1 = tx + a * (ox - w / 2), x2 = tx + a * (ox + w / 2);
+                    double lado = (x1 + x2) / 2 >= centro ? 1.0 : -1.0;
+                    double fin = lado > 0 ? Math.max(x1, x2) : Math.min(x1, x2);
+                    double costura = fin - lado * solape, na = -lado * k;
+                    putF(ch, c + 12, na);
+                    putF(ch, c + 20, costura + lado * k * w / 2 - na * ox);
+                    ch[c + 4] = 0x01;
+                }
+                byte[] nueva = Arrays.copyOf(ent, 8);
+                put32(nueva, 4, x.poner(ch));
+                capas.add(nueva);
+            }
+            capas.add(ent);
+        }
         int tabla = x.poner(unir(capas));
         byte[] o = x.terminar(d);
         put32(o, e0 + 4, capas.size());

@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Generating the playlist…</string>
     <string name="lz_gen_hecha" formatted="true">Playlist created: %1$s. Open it in the level editor</string>
     <string name="lz_gen_error" formatted="false">Couldn\'t generate the playlist. Check the game folder (Data > Game folder).</string>
-    <string name="lz_teatro" formatted="false">Community Theater</string>
-    <string name="lz_teatro_sub" formatted="false">Play your playlists from “Playlists I created” (simulates Xbox Live; loading takes a few seconds)</string>
+    <string name="lz_teatro" formatted="false">LAN multiplayer</string>
+    <string name="lz_teatro_sub" formatted="false">Play the online modes over Wi-Fi with devices on the same network, and your playlists from “Playlists I created” (simulates Xbox Live)</string>
     <string name="lz_mods" formatted="false">Mods</string>
     <string name="lz_mods_sub" formatted="false">Extra files and textures for the game, without touching your copy</string>
     <string name="lz_mods_ayuda" formatted="false">Mods are applied when the game starts. If two mods change the same file, the one higher in the list wins. Install a mod from a .zip that contains mod.json.</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">LAN Game</string>
+    <string name="lz_nombre_pedir" formatted="false">Choose your player name. It\'s used for your progress and in LAN games, and it can\'t be changed later.</string>
+    <string name="lz_nombre_fijo" formatted="false">The name can\'t be changed: your progress and LAN games depend on it.</string>
+    <string name="lz_nombre_invalido" formatted="false">Use 1–15 letters, numbers, spaces, _ or -</string>
+    <string name="lz_mochila_elegir" formatted="false">Choose backpack</string>
+    <string name="lz_lan_vpn">Play over the internet (VPN)</string>
+    <string name="lz_lan_vpn_sub">Uses your Tailscale or ZeroTier IP. Turn it on in every phone.</string>
+    <string name="lz_lan_ips">Host IP</string>
+    <string name="lz_lan_ips_sub">To join over the internet. Separate several with commas.</string>
+    <string name="lz_lan_ips_vacia">None</string>
+    <string name="lz_lan_ips_invalida">Invalid IP: %1$s</string>
 </resources>

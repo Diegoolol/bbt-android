@@ -41,6 +41,8 @@ endif()
 function(bbt_patch_sdk_source target file_rel match_regex original replacement)
     set(src "${REXSDK_DIR}/${file_rel}")
     file(READ "${src}" content)
+    # BBT: si cambia el archivo del SDK, CMake se reconfigura y la copia parcheada se regenera.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${src}")
     string(FIND "${content}" "${original}" pos)
     if(pos EQUAL -1)
         message(FATAL_ERROR "BBT: el texto a parchear ya no existe en ${file_rel}; revisa el parche")
@@ -93,6 +95,8 @@ bbt_patch_sdk_source(rexgpu-xenos "src/graphics/vulkan/command_processor.cpp"
 function(bbt_patch_sdk_source_multi target file_rel match_regex)
     set(src "${REXSDK_DIR}/${file_rel}")
     file(READ "${src}" content)
+    # BBT: si cambia el archivo del SDK, CMake se reconfigura y la copia parcheada se regenera.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${src}")
     set(pairs ${ARGN})
     list(LENGTH pairs n)
     math(EXPR last "${n} - 1")

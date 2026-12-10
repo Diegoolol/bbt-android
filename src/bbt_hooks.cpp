@@ -487,14 +487,20 @@ REXCVAR_DEFINE_BOOL(bbt_skip_live_warning, true, "BBT",
                     "Elegir 'jugar sin iniciar sesión' automáticamente en el aviso de Xbox Live");
 void BbtDiagNota(uint32_t etiqueta, uint32_t lr);   // definida más abajo
 void BbtDiagTexto(uint32_t id, uint32_t ptr, uint8_t* base);   // definida más abajo
+void BbtTextoLanGame(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNoticias(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
+void BbtNotaSala();                                   // definida más abajo
 void BbtNotaSalidaMenu();                             // definida más abajo
 void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto);  // definida más abajo
 REX_HOOK_RAW(sub_821AE6F8) {
   const uint32_t bbt_texto_id = ctx.r4.u32;
   BbtDiagNota(3, uint32_t(ctx.lr));
+  // Sala de espera en línea (normal: 0x821E59E4; ranked: 0x821E5698-0x821E58C0).
+  if (uint32_t(ctx.lr) >= 0x821E5600u && uint32_t(ctx.lr) < 0x821E5A80u)
+    BbtNotaSala();
+  if (bbt_texto_id == 901u) BbtNotaSala();   // cartel "LB Buttons": lista de partidas y salas en línea
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
       uint32_t(ctx.lr) == 0x821EA344u ||
@@ -510,7 +516,12 @@ REX_HOOK_RAW(sub_821AE6F8) {
   const uint32_t obj = ctx.r29.u32;          // objeto de la ventana emergente
   __imp__sub_821AE6F8(ctx, base);            // dibujar la línea con normalidad
   BbtDiagTexto(bbt_texto_id, ctx.r3.u32, base);
-  if (bbt_texto_id == 931) BbtNoticias(ctx, base);   // mensaje de las noticias
+  // 931: noticias sin Xbox Live; 1153: "el servicio no está disponible" con la sesión simulada (Teatro / LAN)
+  if (bbt_texto_id == 931 || bbt_texto_id == 1153) BbtNoticias(ctx, base);
+  if (bbt_texto_id == 2) BbtTextoLanGame(ctx, base);   // "Xbox LIVE Game" -> "LAN Game"
+  // Red LAN: salir al menú. En LAN el diálogo "guardar y salir" (texto 100) se dibuja desde otra línea:
+  // se reconoce por su texto.
+  if (bbt_texto_id == 100) BbtNotaSalidaMenu();
   if (es_aviso && obj && REXCVAR_GET(bbt_skip_live_warning) && REX_LOAD_U32(obj + 20) == 2) {
     const PPCContext guardado = ctx;         // estamos en medio de sub_821F63F0: no tocar sus registros
     ctx.r3.u64 = obj;
@@ -542,6 +553,7 @@ std::atomic<int64_t> g_lista{0};          // lista de opciones de los menús (mo
 std::atomic<int64_t> g_pausa_cierre{0};   // menú de pausa en su animación de cierre
 std::atomic<int64_t> g_salida_menu{0};
 std::atomic<int64_t> g_tienda{0};
+std::atomic<int64_t> g_sala{0};             // sala de espera en línea (textos dibujados desde sub_821E5xxx)
 std::atomic<bool> g_titulo_superado{false};
 std::atomic<int64_t> g_editor{0};           // paneles del editor de niveles (0 = fuera del editor)
 std::atomic<int64_t> g_popup{0};            // ventana emergente (sub_821F63F0)
@@ -550,6 +562,12 @@ std::atomic<int64_t> g_panel{0};            // paneles de submenús
 std::atomic<bool> g_desde_menu{false};
 std::atomic<bool> g_tras_custom{false};     // tras la personalización: pantalla de carga en camino      // venimos del menú principal y aún no se ha jugado   // se pulsó un botón en "pulsa cualquier botón"         // tienda de prisioneros (es partida, aunque use el panel de pausa)    // diálogo "salir al menú" (texto 100) en pantalla
 }  // namespace bbt_ctx
+
+// Papel en la partida en red local (lo pone el SDK: 1 anfitrión, 2 invitado). Débil: si no existe, 0.
+extern "C" __attribute__((weak)) volatile int bbt_red_rol;
+static int BbtRolRed() { return &bbt_red_rol ? bbt_red_rol : 0; }
+
+void BbtNotaSala() { bbt_ctx::g_sala.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed); }
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
 REXCVAR_DEFINE_BOOL(bbt_ui_diag, false, "BBT",
@@ -1030,9 +1048,11 @@ int Cuadro() {
 // La espalda elegida para el jugador de esa instancia (si no se sabe de quién es, la del jugador 1). Con g_mutex tomado.
 int CuadroDe(uint32_t inst) {
   Cuadro();
+  // Solo el jugador local 1 (plaza 0). Los personajes que no pasan por la espalda de un jugador local (los
+  // remotos en LAN) no se anotan: sin mochila nuestra (cada celular solo decide la de su propio jugador).
   auto it = g_jugador.find(inst);
-  const int j = it == g_jugador.end() ? 0 : it->second;
-  return (j >= 0 && j < 4) ? g_cuadros[j] : -1;
+  if (it == g_jugador.end() || it->second != 0) return -1;
+  return g_cuadros[0];
 }
 
 
@@ -1182,6 +1202,18 @@ REX_HOOK_RAW(sub_82259DE0) {
   int jugador = -1;
   if (lr == 0x8229DF40u) jugador = static_cast<int>(ctx.r29.u32);
   else if (lr == 0x821EE380u) jugador = static_cast<int>(ctx.r28.u32);
+  // En LAN los personajes remotos también pasan por aquí como plaza 0. El local tiene su objeto de control en +0x10
+  // del objeto del jugador (r31); el remoto (lo mueve la red) no: sin objeto de control -> no es nuestro jugador.
+  if (lr == 0x8229DF40u && BbtRolRed() != 0 && ctx.r31.u32 >= 0x10000u && REX_LOAD_U32(ctx.r31.u32 + 16) == 0) {
+    if (pj >= 0x10000u) {
+      std::lock_guard<std::mutex> l(bbt_mochila::g_mutex);
+      if (bbt_mochila::g_jugador.erase(REX_LOAD_U32(pj + 4))) {
+        static int avisos_r = 0;
+        if (avisos_r < 8) { ++avisos_r; REXLOG_INFO("BBT mochila: instancia {:08X} es remota (sin control)", REX_LOAD_U32(pj + 4)); }
+      }
+    }
+    jugador = -1;
+  }
   if (pj >= 0x10000u && jugador >= 0 && jugador < 4) {
     const uint32_t inst = REX_LOAD_U32(pj + 4);
     std::lock_guard<std::mutex> l(bbt_mochila::g_mutex);
@@ -1255,8 +1287,24 @@ static jint BbtContextoCalculado() {
   if (bbt_ctx::g_frontend.load(std::memory_order_relaxed) == 0) return 6;   // logos: sin botones
   // Pausa: el componente de pausa CON su lista de opciones. La tienda usa el mismo componente
   // (misma cadena de llamadas), pero sin lista: así se distinguen.
-  if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana &&
-      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
+  if (t - bbt_ctx::g_pausa.load(std::memory_order_relaxed) < kVentana) {
+    static int64_t pausa_con_lista = 0;
+    if (t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) {
+      pausa_con_lista = t;
+      return 2;
+    }
+    // Al cambiar de submenú la lista desaparece un instante; en línea el juego no se detiene y parecería la
+    // partida. Si la lista se vio hace poco y el menú no se está cerrando, sigue siendo la pausa.
+    if (t - pausa_con_lista < 600 && t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana)
+      return 2;
+  }
+  // Sala de espera en línea: antes que la cinemática (dibuja el mundo sin consultar acciones).
+  // El invitado ve la misma sala con otros controles (descargar playlist, cancelar, recorrer playlists).
+  // Pantallas en línea: sin partida aún = lista de partidas (11), anfitrión = sala (9), invitado = su sala (10).
+  if (t - bbt_ctx::g_sala.load(std::memory_order_relaxed) < 400) {
+    const int rol = BbtRolRed();
+    return rol == 2 ? 10 : rol == 1 ? 9 : 11;
+  }
   // Personalización antes que la tienda: al salir de ella puede abrirse la personalización.
   if (t - bbt_ctx::g_custom.load(std::memory_order_relaxed) < kVentana) return 3;
   // Tienda de prisioneros: partida, aunque reutilice el panel del menú de pausa.
@@ -1287,7 +1335,17 @@ static jint BbtContextoCalculado() {
                ? (bbt_ctx::g_titulo_superado.load(std::memory_order_relaxed) ? 1 : 5)
                : 4;   // 5 título, 4 cinemática
   // Tras confirmar "salir al menú" hay ~1 s de transición sin interfaz: seguir en menú.
-  if (t - bbt_ctx::g_salida_menu.load(std::memory_order_relaxed) < 1500) return 1;
+  {   // tras "salir al menú" hay una transición sin interfaz: seguir en menú
+    const int64_t ds = t - bbt_ctx::g_salida_menu.load(std::memory_order_relaxed);
+    // Local: 1,5 s. LAN (el juego sigue corriendo detrás del diálogo): hasta 4 s mientras no pida
+    // acciones de partida; si se dijo "no", las vuelve a pedir y se juega de nuevo.
+    if (BbtRolRed() == 0 ? ds < 1500 : (ds < 4000 && !BbtAccionesSostenidas(t, 250))) return 1;
+  }
+  // Red LAN: la pausa se cierra antes de abrir la ventana elegida; mientras se cierra,
+  // si su lista de opciones sigue en pantalla no se eligió "continuar": seguir con los botones de pausa.
+  if (BbtRolRed() != 0 &&
+      t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) < kVentana &&
+      t - bbt_ctx::g_lista.load(std::memory_order_relaxed) < kVentana) return 2;
   if (t - bbt_ctx::g_mundo.load(std::memory_order_relaxed) < kVentana) {
     // En la zona del editor, o justo después del menú principal, la escena sola no basta: hace
     // falta que el juego consulte botones de acción. La primera vez que lo hace, se juega ya.
@@ -1600,6 +1658,38 @@ void BbtNoticias(PPCContext& ctx, uint8_t* base) {
       base[texto_guest + 2 * i + 1] = uint8_t(u16[i] & 0xFF);
     }
     REXLOG_INFO("BBT: mensaje de noticias personalizado ({} caracteres)", u16.size() - 1);
+  }
+  if (texto_guest) ctx.r3.u64 = texto_guest;
+}
+// "Xbox LIVE Game" (texto 2) en el menú principal: con la LAN activada, el texto que pone el lanzador
+// (BBT_LAN_GAME_TEXT, ya traducido). Sin LAN o sin texto, el original.
+void BbtTextoLanGame(PPCContext& ctx, uint8_t* base) {
+  static uint32_t texto_guest = 0;
+  static bool intentado = false;
+  if (!intentado) {
+    intentado = true;
+    const char* lan = std::getenv("BBT_RED_PRUEBA");
+    const char* v = std::getenv("BBT_LAN_GAME_TEXT");
+    if (!lan || lan[0] != '1' || !v || !*v) return;
+    std::vector<uint16_t> u16;
+    for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 64;) {
+      uint32_t cp;
+      if (*c < 0x80) { cp = *c++; }
+      else if ((*c & 0xE0) == 0xC0 && c[1]) { cp = ((c[0] & 0x1F) << 6) | (c[1] & 0x3F); c += 2; }
+      else if ((*c & 0xF0) == 0xE0 && c[1] && c[2]) {
+        cp = ((c[0] & 0x0F) << 12) | ((c[1] & 0x3F) << 6) | (c[2] & 0x3F); c += 3;
+      } else { ++c; continue; }
+      u16.push_back(uint16_t(cp));
+    }
+    u16.push_back(0);
+    auto* ks = rex::system::kernel_state();
+    if (!ks) return;
+    texto_guest = ks->memory()->SystemHeapAlloc(uint32_t(u16.size() * 2));
+    if (!texto_guest) return;
+    for (size_t i = 0; i < u16.size(); ++i) {
+      base[texto_guest + 2 * i] = uint8_t(u16[i] >> 8);
+      base[texto_guest + 2 * i + 1] = uint8_t(u16[i] & 0xFF);
+    }
   }
   if (texto_guest) ctx.r3.u64 = texto_guest;
 }
@@ -2039,3 +2129,144 @@ extern "C" void rex_on_exit_to_dashboard() {
   if (env->ExceptionCheck()) env->ExceptionClear();
 }
 
+
+// ---- Red local: tipo de NAT (sub_823095A8; 1 abierta, 2 moderada, 3 estricta). En la red local siempre abierta. ----
+#include <cstdlib>
+REX_HOOK_RAW(sub_823095A8) {
+  static const bool lan = [] { const char* s = std::getenv("BBT_RED_PRUEBA"); return s && s[0] == '1'; }();
+  __imp__sub_823095A8(ctx, base);
+  if (lan) ctx.r3.u64 = 1;
+}
+
+// ---- Diagnóstico (BBT_JUEGO_DICE=1 en env.txt): mensajes de depuración del propio juego (sub_8225C830) ----
+#include <cstdlib>
+#include <mutex>
+#include <string>
+REX_HOOK_RAW(sub_8225C830) {
+  static const bool activo = [] { const char* v = std::getenv("BBT_JUEGO_DICE"); return v && v[0] == '1'; }();
+  if (activo) {
+    const uint32_t a = ctx.r3.u32;
+    if (a >= 0x82000000u && a < 0x82700000u) {   // solo textos fijos del ejecutable
+      std::string t;
+      bool legible = true;
+      for (uint32_t i = 0; i < 200; ++i) {
+        const unsigned char c = REX_LOAD_U8(a + i);
+        if (!c) break;
+        if (c == '\n' || c == '\r' || c == '\t') { t += ' '; continue; }
+        if (c < 0x20 || c > 0x7E) { legible = false; break; }
+        t += static_cast<char>(c);
+      }
+      if (legible && t.size() > 2) {
+        static std::mutex m;
+        static std::string ultimo;
+        static int64_t cuando = 0;
+        const int64_t ahora = bbt_ctx::AhoraMs();
+        std::lock_guard<std::mutex> g(m);
+        if (t != ultimo || ahora - cuando > 2000) {
+          ultimo = t;
+          cuando = ahora;
+          REXLOG_INFO("BBT juego dice: {} [{:08X} {:08X} {:08X} {:08X}] desde {:08X}", t, ctx.r4.u32, ctx.r5.u32,
+                      ctx.r6.u32, ctx.r7.u32, static_cast<uint32_t>(ctx.lr));
+        }
+      }
+    }
+  }
+  __imp__sub_8225C830(ctx, base);
+}
+
+// ---- Sen (servicios en línea de The Behemoth, ya sin servidores) ----
+// sub_821C8ED8 pide el tamaño de la configuración dinámica (SenDynamicConfigGetSize, sub_82447618) y deja su objeto
+// en el estado 23 hasta que responda sub_821C8990. El hilo que atiende Sen (sub_82446648) está apagado, así que la
+// respuesta solo llegaba al agotarse el tiempo (0x80580008), ~13 s de pantalla de carga al arrancar con la sesión de
+// Xbox Live simulada y al entrar a las arenas. Se deja lo que dejaría esa respuesta con "sin conexión": resultado
+// 0x80580003, estado de salida 9 y objeto terminado (22).
+REX_HOOK_RAW(sub_821C8ED8) {
+  const uint32_t obj = ctx.r3.u32;
+  __imp__sub_821C8ED8(ctx, base);
+  if (obj && REX_LOAD_U32(obj + 16) == 23u) {
+    REX_STORE_U32(obj + 20, 0x80580003u);
+    REX_STORE_U32(obj + 24, 9u);
+    REX_STORE_U32(obj + 16, 22u);
+    static int avisos = 0;
+    if (avisos < 3) {
+      ++avisos;
+      REXLOG_INFO("BBT Sen: configuración dinámica sin servidor -> terminada al momento");
+    }
+  }
+}
+
+// ---- Sen en el Teatro de la comunidad: autómata sub_821C8FA8 (paso en +0, peticiones pendientes en +4,
+// resultado en +8, desenlace en +12). Espera mientras +4 no sea 0, y Sen solo respondía al agotarse el tiempo
+// (~13 s por petición: SenUserIsInRole al entrar, SenUGCGetFeed al buscar). Las pendientes se dan por terminadas
+// con "sin conexión" (0x80580003): el autómata sigue al momento por su camino de error. Si Sen respondiera tarde,
+// el contador quedaría distinto de 0 y se cierra de nuevo aquí.
+REX_HOOK_RAW(sub_821C8FA8) {
+  const uint32_t obj = ctx.r3.u32;
+  if (obj && REX_LOAD_U32(obj + 4) != 0) {
+    REX_STORE_U32(obj + 8, 0x80580003u);
+    REX_STORE_U32(obj + 4, 0u);
+    static int avisos = 0;
+    if (avisos < 5) {
+      ++avisos;
+      REXLOG_INFO("BBT Sen: Teatro de la comunidad, paso {} sin servidor -> terminado al momento",
+                  static_cast<uint32_t>(REX_LOAD_U32(obj + 0)));
+    }
+  }
+  __imp__sub_821C8FA8(ctx, base);
+}
+
+// ---- Red local: plazas privadas. sub_821BC318(sesión, invitados que entran) devuelve las plazas libres para quien
+// se une, descontando las privadas aún reservadas para invitaciones de Xbox Live (+172 totales, +176 usadas). En la
+// red local no hay invitaciones: con una playlist sin subir (partida solo privada) el anfitrión rechazaba al que
+// llegaba desde la lista. Se cuenta como si todos trajeran invitación: no se reserva nada; el máximo por equipo y
+// los jugadores dentro se siguen respetando.
+#include <cstdlib>
+REX_HOOK_RAW(sub_821BC318) {
+  static const bool lan = [] { const char* v = std::getenv("BBT_RED_PRUEBA"); return v && v[0] == '1'; }();
+  if (lan) ctx.r4.u64 = 0xFFFFu;
+  __imp__sub_821BC318(ctx, base);
+}
+
+// ---- Red local: plazas privadas del lado del invitado. sub_821C0858 (entrada de un jugador) calcula
+// equipos x jugadores por equipo - jugadores dentro y, si quien entra no trae invitación, descuenta las privadas
+// sin usar (+172 totales, +176 usadas): con una partida solo privada daba 0 ("no more available slots", motivo 25).
+// Durante la llamada la sesión se ve sin plazas privadas y después se deja como estaba.
+REX_HOOK_RAW(sub_821C0858) {
+  static const bool lan = [] { const char* v = std::getenv("BBT_RED_PRUEBA"); return v && v[0] == '1'; }();
+  const uint32_t ses = ctx.r3.u32;
+  uint32_t privadas = 0;
+  if (lan && ses) {
+    privadas = REX_LOAD_U32(ses + 172);
+    REX_STORE_U32(ses + 172, 0u);
+  }
+  __imp__sub_821C0858(ctx, base);
+  if (lan && ses && privadas) REX_STORE_U32(ses + 172, privadas);
+}
+
+
+// ===== BBT: crédito del port en los créditos del menú =====
+// Help & Options > Credits: el juego pinta (sub_821AE0C8, frase en r10) desde 0x821D80C0 una tabla de frases
+// del ejecutable. La tercera es una línea vacía (0x820CBCC4) que separa el copyright: ahí va el crédito.
+// Solo si de verdad está vacía (si el juego fuera otro, no se toca nada).
+void BbtCreditoPort(PPCContext& ctx, uint8_t* base) {
+  constexpr uint32_t kVacia = 0x820CBCC4u;
+  if (uint32_t(ctx.lr) != 0x821D80C0u || ctx.r10.u32 != kVacia) return;
+  if (base[kVacia] || base[kVacia + 1]) return;
+  static uint32_t texto = 0;
+  if (!texto) {
+    static const char kTexto[] = "Android port: Curved (Diegoolol)";
+    auto* ks = rex::system::kernel_state();
+    if (!ks) return;
+    const uint32_t n = uint32_t(sizeof(kTexto));   // incluye el 0 final
+    const uint32_t g = ks->memory()->SystemHeapAlloc(n * 2);
+    if (!g) return;
+    for (uint32_t i = 0; i < n; ++i) { base[g + 2 * i] = 0; base[g + 2 * i + 1] = uint8_t(kTexto[i]); }
+    texto = g;
+  }
+  ctx.r10.u64 = texto;
+}
+REX_HOOK_RAW(sub_821AE0C8) {
+  BbtCreditoPort(ctx, base);
+  __imp__sub_821AE0C8(ctx, base);
+}
+// ===== fin BBT =====

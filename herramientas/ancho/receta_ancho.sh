@@ -8,7 +8,7 @@ paso() { python3 "$@" >/dev/null || fallo "$*"; }
 # Personalización: cortinas reflejadas por fuera
 paso $H/cortinas.py $A/playerselect.baf $T/playerselect.baf 5136
 # Intro de The Behemoth: bordes, ladrillos, cortinas de arriba y el parpadeo/fundido negro
-paso $H/espejo.py $A/workingtitle.baf /tmp/r1.baf 22 13,14 6000 222
+paso $H/bordes.py $A/workingtitle.baf /tmp/r1.baf 6 2700
 paso $H/espejo.py /tmp/r1.baf /tmp/r2.baf 22 9,10,11,12 4910 -456 repetir
 paso $H/espejo.py /tmp/r2.baf /tmp/r3.baf 13 2,3 6000 208
 paso $H/escalar.py /tmp/r3.baf /tmp/r4.baf 22 2 1.5

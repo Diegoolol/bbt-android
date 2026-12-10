@@ -1,0 +1,1430 @@
+From 26c869567b491d4202f178e1cf7e9c566c86ae57 Mon Sep 17 00:00:00 2001
+From: Diego <dieegoo.gaarciaa@gmail.com>
+Date: Tue, 8 Dec 2026 17:30:25 -0500
+Subject: [PATCH] =?UTF-8?q?Red=20local:=20partidas=20de=20Xbox=20Live=20po?=
+ =?UTF-8?q?r=20la=20Wi-Fi=20(anuncio=20y=20b=C3=BAsqueda=20por=20difusi?=
+ =?UTF-8?q?=C3=B3n,=20QoS,=20env=C3=ADo=20directo=20al=20socket=20nativo,?=
+ =?UTF-8?q?=20recepci=C3=B3n=20con=20WSARecvFrom,=20ioctl=20FIONBIO/FIONRE?=
+ =?UTF-8?q?AD=20y=20puertos=20menores=20de=201024=20desplazados)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ sdk/include/rex/system/xam/user_profile.h |   7 +-
+ sdk/src/kernel/xam/apps/xgi_app.cpp       |  73 +++-
+ sdk/src/kernel/xam/bbt_lan.h              | 165 +++++++
+ sdk/src/kernel/xam/bbt_qos.h              |  79 ++++
+ sdk/src/kernel/xam/bbt_red_log.h          |  47 ++
+ sdk/src/kernel/xam/xam_misc.cpp           |  15 +-
+ sdk/src/kernel/xam/xam_msg.cpp            |   4 +
+ sdk/src/kernel/xam/xam_net.cpp            | 501 ++++++++++++++++++++--
+ sdk/src/kernel/xam/xam_user.cpp           |  27 ++
+ sdk/src/system/xsocket.cpp                |  28 ++
+ 10 files changed, 914 insertions(+), 32 deletions(-)
+ create mode 100644 sdk/src/kernel/xam/bbt_lan.h
+ create mode 100644 sdk/src/kernel/xam/bbt_qos.h
+ create mode 100644 sdk/src/kernel/xam/bbt_red_log.h
+
+diff --git a/sdk/include/rex/system/xam/user_profile.h b/sdk/include/rex/system/xam/user_profile.h
+index ec37017..12605a6 100644
+--- a/sdk/include/rex/system/xam/user_profile.h
++++ b/sdk/include/rex/system/xam/user_profile.h
+@@ -1,3 +1,4 @@
++#include <cstdlib>  // BBT: std::getenv
+ /**
+  ******************************************************************************
+  * Xenia : Xbox 360 Emulator Research Project                                 *
+@@ -218,7 +219,11 @@ class UserProfile {
+ 
+   uint64_t xuid() const { return xuid_; }
+   std::string name() const { return name_; }
+-  uint32_t signin_state() const { return 1; }
++  // BBT: 1 = sesión local; 2 = sesión de Xbox Live (con BBT_RED_PRUEBA=1, para el multijugador por red local).
++  uint32_t signin_state() const {
++    const char* bbt = std::getenv("BBT_RED_PRUEBA");
++    return (bbt && bbt[0] == '1') ? 2 : 1;
++  }
+   uint32_t type() const { return 1 | 2; /* local | online profile? */ }
+ 
+   void set_kernel_state(KernelState* ks) { kernel_state_ = ks; }
+diff --git a/sdk/src/kernel/xam/apps/xgi_app.cpp b/sdk/src/kernel/xam/apps/xgi_app.cpp
+index 2b222da..204d264 100644
+--- a/sdk/src/kernel/xam/apps/xgi_app.cpp
++++ b/sdk/src/kernel/xam/apps/xgi_app.cpp
+@@ -9,7 +9,11 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <atomic>
+ #include <rex/kernel/xam/apps/xgi_app.h>
++#include "../bbt_red_log.h"
++#include "../bbt_lan.h"
++#include <random>
+ #include <rex/logging.h>
+ #include <rex/thread.h>
+ 
+@@ -25,10 +29,55 @@ XgiApp::XgiApp(KernelState* kernel_state) : App(kernel_state, 0xFB) {}
+ 
+ // http://mb.mirage.org/bugzilla/xliveless/main.c
+ 
++static std::atomic<bool> g_bbt_ranked{false};   // BBT: el juego anunció una partida ranked
++
+ X_HRESULT XgiApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+                                       uint32_t buffer_length) {
+   // NOTE: buffer_length may be zero or valid.
+   auto buffer = memory_->TranslateVirtual(buffer_ptr);
++  BBT_RED("XGI", "msg %08X largo %u", message, buffer_length);
++  if (bbt_red::Prueba()) {  // BBT: ranked fuera (necesitan los servidores de arbitraje de Xbox Live)
++    if (message == 0x000B0006u && buffer_length >= 24 && buffer) {
++      const uint8_t* bbt_b = reinterpret_cast<const uint8_t*>(buffer);
++      auto bbt_be = [&](int o) {
++        return (uint32_t(bbt_b[o]) << 24) | (uint32_t(bbt_b[o + 1]) << 16) | (uint32_t(bbt_b[o + 2]) << 8) | bbt_b[o + 3];
++      };
++      const uint32_t bbt_id = bbt_be(16), bbt_valor = bbt_be(20);
++      BBT_RED("contexto", "%08X = %u", bbt_id, bbt_valor);
++      if (bbt_id == 0x0000800Au) g_bbt_ranked = (bbt_valor == 0);   // X_CONTEXT_GAME_TYPE: 0 ranked, 1 normal
++    }
++    if (g_bbt_ranked && (message == 0x000B0010u || message == 0x000B0016u || message == 0x000B001Cu)) {
++      BBT_RED("ranked", "msg %08X bloqueado", static_cast<uint32_t>(message));
++      return X_E_FAIL;
++    }
++  }
++
++  // BBT: búsqueda de partidas en la red local (XSessionSearch/Ex) con BBT_RED_PRUEBA=1. tam puede ser el tamaño o
++  // un puntero al tamaño (en la API original es un puntero).
++  auto bbt_buscar = [&](uint32_t num_results, uint32_t tam, uint32_t resultados) -> X_HRESULT {
++    if (!resultados) return X_E_SUCCESS;
++    const bool puntero = tam >= 0x40000000u;
++    const uint32_t capacidad = puntero ? memory::load_and_swap<uint32_t>(memory_->TranslateVirtual(tam)) : tam;
++    auto lista = bbt_lan::Buscar(800);
++    const uint32_t kTam = 92;   // XSESSION_SEARCHRESULT
++    uint32_t n = std::min<uint32_t>(static_cast<uint32_t>(lista.size()), num_results);
++    if (capacidad < 8 + n * kTam) n = capacidad >= 8 ? (capacidad - 8) / kTam : 0;
++    uint8_t* p = memory_->TranslateVirtual(resultados);
++    memory::store_and_swap<uint32_t>(p + 0, n);
++    memory::store_and_swap<uint32_t>(p + 4, n ? resultados + 8 : 0);
++    for (uint32_t i = 0; i < n; ++i) {
++      uint8_t* r = p + 8 + i * kTam;
++      std::memset(r, 0, kTam);
++      std::memcpy(r, lista[i].info, 60);
++      memory::store_and_swap<uint32_t>(r + 60, lista[i].publicas > 1 ? lista[i].publicas - 1 : 0);
++      memory::store_and_swap<uint32_t>(r + 64, lista[i].privadas);
++      memory::store_and_swap<uint32_t>(r + 68, 1);
++      memory::store_and_swap<uint32_t>(r + 72, 0);
++    }
++    BBT_RED("XSessionSearch", "red local: %u partidas (caben %u, capacidad %u)",
++            static_cast<uint32_t>(lista.size()), n, capacidad);
++    return X_E_SUCCESS;
++  };
+   switch (message) {
+     case 0x000B0006: {
+       assert_true(!buffer_length || buffer_length == 24);
+@@ -113,6 +162,26 @@ X_HRESULT XgiApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+           "{:08X})",
+           session_ptr, flags, num_slots_public, num_slots_private, user_xuid, session_info_ptr,
+           nonce_ptr);
++      // BBT: con BBT_RED_PRUEBA=1, el anfitrión (flags & 1) llena la sesión con su dirección en la red local y la
++      // anuncia; quien se une recibe aquí la sesión que encontró la búsqueda.
++      if (bbt_red::Prueba() && session_info_ptr) {
++        uint8_t* info = memory_->TranslateVirtual(session_info_ptr);
++        if (flags & 1) {
++          std::random_device rd;
++          for (int i = 0; i < 8; ++i) info[i] = static_cast<uint8_t>(rd());
++          info[0] = static_cast<uint8_t>((info[0] & 0x0F) | 0x80);   // XNKID de partida entre jugadores
++          bbt_lan::LlenarXnAddr(info + 8, bbt_lan::IpLocal());
++          for (int i = 0; i < 16; ++i) info[44 + i] = static_cast<uint8_t>(rd());
++          if (nonce_ptr)
++            memory::store_and_swap<uint64_t>(memory_->TranslateVirtual(nonce_ptr),
++                                             (uint64_t(rd()) << 32) | uint64_t(rd()));
++          bbt_lan::Anunciar(info, num_slots_public, num_slots_private);
++          BBT_RED("XSessionCreate", "anfitrion: flags %08X plazas %u+%u, anunciada en la red local", flags,
++                  num_slots_public, num_slots_private);
++        } else {
++          BBT_RED("XSessionCreate", "unirse a %u.%u.%u.%u (flags %08X)", info[8], info[9], info[10], info[11], flags);
++        }
++      }
+       return X_E_SUCCESS;
+     }
+     case 0x000B0011: {
+@@ -123,6 +192,7 @@ X_HRESULT XgiApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+       uint64_t session_nonce = memory::load_and_swap<uint64_t>(buffer + 8);
+ 
+       REXKRNL_DEBUG("XGISessionDelete({:08X}, {:08X}, {:016X})", obj_ptr, flags, session_nonce);
++      if (bbt_red::Prueba()) bbt_lan::Retirar();
+ 
+       return X_E_SUCCESS;
+     }
+@@ -179,6 +249,7 @@ X_HRESULT XgiApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+       REXKRNL_DEBUG("XSessionSearch({}, {}, {}, {}, {}, {:08X}, {:08X}, {}, {:08X})", proc_index,
+                     user_index, num_results, num_props, num_ctx, props_ptr, ctx_ptr,
+                     results_buffer_size, search_results_ptr);
++      if (bbt_red::Prueba()) return bbt_buscar(num_results, results_buffer_size, search_results_ptr);
+       return X_E_SUCCESS;
+     }
+     case 0x000B0018: {
+@@ -213,7 +284,7 @@ X_HRESULT XgiApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+       REXKRNL_DEBUG("XSessionSearchEx({}, {}, {}, {}, {}, {:08X}, {:08X}, {}, {:08X}, {})",
+                     proc_index, user_index, num_results, num_props, num_ctx, props_ptr, ctx_ptr,
+                     results_buffer_size, search_results_ptr, num_users);
+-
++      if (bbt_red::Prueba()) return bbt_buscar(num_results, results_buffer_size, search_results_ptr);
+       return X_E_SUCCESS;
+     }
+     case 0x000B001D: {
+diff --git a/sdk/src/kernel/xam/bbt_lan.h b/sdk/src/kernel/xam/bbt_lan.h
+new file mode 100644
+index 0000000..de6f8de
+--- /dev/null
++++ b/sdk/src/kernel/xam/bbt_lan.h
+@@ -0,0 +1,165 @@
++#pragma once
++// BBT: partidas por la red local en lugar de las sesiones de Xbox Live (con BBT_RED_PRUEBA=1).
++// El anfitrión contesta en el puerto UDP kPuerto a quien pregunte; la búsqueda pregunta por difusión y
++// reúne las respuestas. Lo que viaja es el XSESSION_INFO del anfitrión (60 bytes, tal como lo ve el juego)
++// y sus plazas.
++#include <arpa/inet.h>
++#include <ifaddrs.h>
++#include <net/if.h>
++#include <netinet/in.h>
++#include <poll.h>
++#include <sys/socket.h>
++#include <unistd.h>
++#include <algorithm>
++#include <cerrno>
++#include <chrono>
++#include <cstring>
++#include <mutex>
++#include <thread>
++#include <vector>
++#include "bbt_red_log.h"
++
++namespace bbt_lan {
++inline constexpr uint16_t kPuerto = 37020;
++inline constexpr char kPregunta[4] = {'B', 'B', 'T', '?'};
++inline constexpr char kRespuesta[4] = {'B', 'B', 'T', '!'};
++
++struct Sesion {
++  uint8_t info[60];   // XNKID (8) + XNADDR (36) + XNKEY (16), en el formato del juego
++  uint32_t publicas, privadas;
++};
++
++// IP del teléfono en la red local (orden de red), preferentemente la del Wi-Fi.
++inline uint32_t IpLocal() {
++  uint32_t ip = 0;
++  ifaddrs* lista = nullptr;
++  if (getifaddrs(&lista) == 0) {
++    for (ifaddrs* a = lista; a; a = a->ifa_next) {
++      if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET) continue;
++      if (!(a->ifa_flags & IFF_UP) || (a->ifa_flags & IFF_LOOPBACK)) continue;
++      bool wifi = a->ifa_name && std::strncmp(a->ifa_name, "wlan", 4) == 0;
++      if (!ip || wifi) ip = reinterpret_cast<sockaddr_in*>(a->ifa_addr)->sin_addr.s_addr;
++      if (wifi) break;
++    }
++    freeifaddrs(lista);
++  }
++  return ip;
++}
++
++// XNADDR (36 bytes) con la IP: el mismo formato que devuelve XNetGetTitleXnAddr.
++inline void LlenarXnAddr(uint8_t* x, uint32_t ip) {
++  const uint8_t* b = reinterpret_cast<const uint8_t*>(&ip);
++  std::memset(x, 0, 36);
++  std::memcpy(x + 0, &ip, 4);
++  std::memcpy(x + 4, &ip, 4);
++  x[8] = 0x03; x[9] = 0xE8;   // puerto 1000
++  const uint8_t mac[6] = {0x02, 0xBB, b[0], b[1], b[2], b[3]};
++  std::memcpy(x + 10, mac, 6);
++  std::memcpy(x + 16, b, 4);
++  x[35] = 1;
++}
++
++inline std::mutex& Cerrojo() { static std::mutex m; return m; }
++inline bool& Anunciando() { static bool v = false; return v; }
++inline Sesion& Propia() { static Sesion s{}; return s; }
++
++inline void Escuchar() {
++  int s = socket(AF_INET, SOCK_DGRAM, 0);
++  int uno = 1;
++  setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &uno, sizeof(uno));
++  setsockopt(s, SOL_SOCKET, SO_BROADCAST, &uno, sizeof(uno));
++  sockaddr_in a{};
++  a.sin_family = AF_INET;
++  a.sin_port = htons(kPuerto);
++  a.sin_addr.s_addr = htonl(INADDR_ANY);
++  if (s < 0 || bind(s, reinterpret_cast<sockaddr*>(&a), sizeof(a)) != 0) {
++    BBT_RED("LAN", "no pude escuchar en el puerto %u (errno %d)", kPuerto, errno);
++    if (s >= 0) close(s);
++    return;
++  }
++  BBT_RED("LAN", "anfitrion: escuchando busquedas en el puerto %u", kPuerto);
++  for (;;) {
++    uint8_t buf[64];
++    sockaddr_in de{};
++    socklen_t largo = sizeof(de);
++    ssize_t n = recvfrom(s, buf, sizeof(buf), 0, reinterpret_cast<sockaddr*>(&de), &largo);
++    if (n < 4 || std::memcmp(buf, kPregunta, 4) != 0) continue;
++    uint8_t r[4 + sizeof(Sesion)];
++    {
++      std::lock_guard<std::mutex> g(Cerrojo());
++      if (!Anunciando()) continue;
++      std::memcpy(r, kRespuesta, 4);
++      std::memcpy(r + 4, &Propia(), sizeof(Sesion));
++    }
++    sendto(s, r, sizeof(r), 0, reinterpret_cast<sockaddr*>(&de), largo);
++    BBT_RED("LAN", "respondi a %s", inet_ntoa(de.sin_addr));
++  }
++}
++
++inline void Anunciar(const uint8_t* info, uint32_t publicas, uint32_t privadas) {
++  {
++    std::lock_guard<std::mutex> g(Cerrojo());
++    std::memcpy(Propia().info, info, 60);
++    Propia().publicas = publicas;
++    Propia().privadas = privadas;
++    Anunciando() = true;
++  }
++  static std::once_flag una;
++  std::call_once(una, [] { std::thread(Escuchar).detach(); });
++}
++
++inline void Retirar() {
++  std::lock_guard<std::mutex> g(Cerrojo());
++  if (Anunciando()) BBT_RED("LAN", "partida retirada");
++  Anunciando() = false;
++}
++
++inline std::vector<Sesion> Buscar(int ms) {
++  std::vector<Sesion> res;
++  int s = socket(AF_INET, SOCK_DGRAM, 0);
++  if (s < 0) return res;
++  int uno = 1;
++  setsockopt(s, SOL_SOCKET, SO_BROADCAST, &uno, sizeof(uno));
++  const uint32_t propia = IpLocal();
++  auto enviar = [&](uint32_t destino) {
++    sockaddr_in a{};
++    a.sin_family = AF_INET;
++    a.sin_port = htons(kPuerto);
++    a.sin_addr.s_addr = destino;
++    sendto(s, kPregunta, 4, 0, reinterpret_cast<sockaddr*>(&a), sizeof(a));
++  };
++  enviar(htonl(INADDR_BROADCAST));
++  ifaddrs* lista = nullptr;   // también la difusión de la subred (algunos routers no pasan 255.255.255.255)
++  if (getifaddrs(&lista) == 0) {
++    for (ifaddrs* i = lista; i; i = i->ifa_next)
++      if (i->ifa_addr && i->ifa_addr->sa_family == AF_INET && (i->ifa_flags & IFF_BROADCAST) &&
++          !(i->ifa_flags & IFF_LOOPBACK) && i->ifa_broadaddr)
++        enviar(reinterpret_cast<sockaddr_in*>(i->ifa_broadaddr)->sin_addr.s_addr);
++    freeifaddrs(lista);
++  }
++  const auto fin = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
++  for (;;) {
++    int resta = static_cast<int>(
++        std::chrono::duration_cast<std::chrono::milliseconds>(fin - std::chrono::steady_clock::now()).count());
++    if (resta <= 0) break;
++    pollfd p{s, POLLIN, 0};
++    if (poll(&p, 1, resta) <= 0) break;
++    uint8_t buf[4 + sizeof(Sesion)];
++    sockaddr_in de{};
++    socklen_t largo = sizeof(de);
++    ssize_t n = recvfrom(s, buf, sizeof(buf), 0, reinterpret_cast<sockaddr*>(&de), &largo);
++    if (n != static_cast<ssize_t>(sizeof(buf)) || std::memcmp(buf, kRespuesta, 4) != 0) continue;
++    if (de.sin_addr.s_addr == propia) continue;   // nuestra propia partida
++    Sesion se;
++    std::memcpy(&se, buf + 4, sizeof(se));
++    bool repetida = false;
++    for (auto& r : res) if (std::memcmp(r.info, se.info, 8) == 0) repetida = true;
++    if (!repetida) {
++      res.push_back(se);
++      BBT_RED("LAN", "partida encontrada en %s", inet_ntoa(de.sin_addr));
++    }
++  }
++  close(s);
++  return res;
++}
++}  // namespace bbt_lan
+diff --git a/sdk/src/kernel/xam/bbt_qos.h b/sdk/src/kernel/xam/bbt_qos.h
+new file mode 100644
+index 0000000..cd5b2cc
+--- /dev/null
++++ b/sdk/src/kernel/xam/bbt_qos.h
+@@ -0,0 +1,79 @@
++#pragma once
++// BBT: datos de QoS entre celulares de la red local. El anfitrión responde en el puerto 37021 a "QOS?"
++// con "QOS!" + los datos que el juego le dio a XNetQosListen (nombre del anfitrión, datos de la partida...).
++// El cliente los pide en XNetQosLookup.
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <poll.h>
++#include <sys/socket.h>
++#include <unistd.h>
++#include <cstdint>
++#include <cstring>
++#include <mutex>
++#include <thread>
++#include <vector>
++
++namespace bbt_qos {
++inline constexpr uint16_t kPuerto = 37021;
++inline std::mutex& Mx() { static std::mutex m; return m; }
++inline std::vector<uint8_t>& Datos() { static std::vector<uint8_t> d; return d; }
++
++inline void Fijar(const uint8_t* p, uint32_t n) {
++  {
++    std::lock_guard<std::mutex> l(Mx());
++    if (p && n) Datos().assign(p, p + (n > 1024 ? 1024 : n));
++  }
++  static std::once_flag hilo;
++  std::call_once(hilo, [] {
++    std::thread([] {
++      int s = socket(AF_INET, SOCK_DGRAM, 0);
++      if (s < 0) return;
++      int uno = 1;
++      setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &uno, sizeof(uno));
++      sockaddr_in a{};
++      a.sin_family = AF_INET;
++      a.sin_port = htons(kPuerto);
++      a.sin_addr.s_addr = htonl(INADDR_ANY);
++      if (bind(s, reinterpret_cast<sockaddr*>(&a), sizeof(a)) < 0) { close(s); return; }
++      uint8_t buf[64];
++      for (;;) {
++        sockaddr_in de{};
++        socklen_t l = sizeof(de);
++        ssize_t n = recvfrom(s, buf, sizeof(buf), 0, reinterpret_cast<sockaddr*>(&de), &l);
++        if (n < 4 || std::memcmp(buf, "QOS?", 4) != 0) continue;
++        std::vector<uint8_t> r = {'Q', 'O', 'S', '!'};
++        {
++          std::lock_guard<std::mutex> g(Mx());
++          r.insert(r.end(), Datos().begin(), Datos().end());
++        }
++        sendto(s, r.data(), r.size(), 0, reinterpret_cast<sockaddr*>(&de), l);
++      }
++    }).detach();
++  });
++}
++
++// Pide los datos al anfitrión (ip_red: IP en orden de red, tal cual está en el XNADDR).
++inline bool Pedir(uint32_t ip_red, std::vector<uint8_t>& out, int ms = 450) {
++  int s = socket(AF_INET, SOCK_DGRAM, 0);
++  if (s < 0) return false;
++  sockaddr_in a{};
++  a.sin_family = AF_INET;
++  a.sin_port = htons(kPuerto);
++  a.sin_addr.s_addr = ip_red;
++  bool ok = false;
++  for (int intento = 0; intento < 3 && !ok; ++intento) {
++    sendto(s, "QOS?", 4, 0, reinterpret_cast<sockaddr*>(&a), sizeof(a));
++    pollfd p{s, POLLIN, 0};
++    if (poll(&p, 1, ms / 3) > 0) {
++      uint8_t buf[1100];
++      ssize_t n = recv(s, buf, sizeof(buf), 0);
++      if (n >= 4 && std::memcmp(buf, "QOS!", 4) == 0) {
++        out.assign(buf + 4, buf + n);
++        ok = true;
++      }
++    }
++  }
++  close(s);
++  return ok;
++}
++}  // namespace bbt_qos
+diff --git a/sdk/src/kernel/xam/bbt_red_log.h b/sdk/src/kernel/xam/bbt_red_log.h
+new file mode 100644
+index 0000000..9d02573
+--- /dev/null
++++ b/sdk/src/kernel/xam/bbt_red_log.h
+@@ -0,0 +1,47 @@
++#pragma once
++// BBT: registro de las llamadas de red y de Xbox Live (etiqueta "BBT red"). Una línea se repite solo si cambia
++// o si pasaron 2 s, para no llenar el registro con las consultas de cada cuadro.
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++#include <mutex>
++#include <string>
++#include <unordered_map>
++#include <rex/logging.h>
++
++namespace bbt_red {
++inline bool Toca(const char* sitio, const std::string& texto) {
++  static std::mutex m;
++  static std::unordered_map<std::string, std::pair<std::string, std::chrono::steady_clock::time_point>> ult;
++  std::lock_guard<std::mutex> g(m);
++  auto ahora = std::chrono::steady_clock::now();
++  auto& e = ult[sitio];
++  if (e.first == texto && ahora - e.second < std::chrono::seconds(2)) return false;
++  e = {texto, ahora};
++  return true;
++}
++// Prueba del multijugador por red local: BBT_RED_PRUEBA=1 en env.txt.
++inline bool Prueba() {
++  static const bool v = [] { const char* s = std::getenv("BBT_RED_PRUEBA"); return s && s[0] == '1'; }();
++  return v;
++}
++}  // namespace bbt_red
++
++#define BBT_RED_SIEMPRE(sitio, ...)                                                   \
++  do {                                                                        \
++    char bbt_b_[256];                                                         \
++    std::snprintf(bbt_b_, sizeof(bbt_b_), __VA_ARGS__);                       \
++    if (bbt_red::Toca(sitio, bbt_b_)) REXKRNL_INFO("BBT red: {}: {}", sitio, std::string(bbt_b_)); \
++  } while (0)
++
++namespace bbt_red {
++// Registro detallado de la red solo con BBT_RED_LOG=1 (en env.txt): registrar cada paquete cuesta rendimiento.
++inline bool Registro() {
++  static const bool r = [] {
++    const char* v = std::getenv("BBT_RED_LOG");
++    return v && v[0] == '1';
++  }();
++  return r;
++}
++}  // namespace bbt_red
++#define BBT_RED(...) do { if (bbt_red::Registro()) BBT_RED_SIEMPRE(__VA_ARGS__); } while (0)
+diff --git a/sdk/src/kernel/xam/xam_misc.cpp b/sdk/src/kernel/xam/xam_misc.cpp
+index ff6cb56..ff3aa3d 100644
+--- a/sdk/src/kernel/xam/xam_misc.cpp
++++ b/sdk/src/kernel/xam/xam_misc.cpp
+@@ -9,6 +9,7 @@
+  */
+ 
+ #include <rex/kernel/xam/private.h>
++#include "bbt_red_log.h"
+ #include <rex/logging.h>
+ #include <rex/hook.h>
+ 
+@@ -243,7 +244,6 @@ REX_EXPORT_STUB(__imp__XNetLogonGetServiceInfo);
+ REX_EXPORT_STUB(__imp__XNetLogonGetServiceNetworkID);
+ REX_EXPORT_STUB(__imp__XNetLogonGetState);
+ REX_EXPORT_STUB(__imp__XNetLogonGetTicketOpt);
+-REX_EXPORT_STUB(__imp__XNetLogonGetTitleID);
+ REX_EXPORT_STUB(__imp__XNetLogonGetTitleVersion);
+ REX_EXPORT_STUB(__imp__XNetLogonGetUserPrivileges);
+ REX_EXPORT_STUB(__imp__XNetLogonInitOverrideInfo);
+@@ -1033,3 +1033,16 @@ REX_EXPORT_STUB(__imp__lstrlenA);
+ REX_EXPORT_STUB(__imp__lstrlenW);
+ REX_EXPORT_STUB(__imp__wsprintfA);
+ REX_EXPORT_STUB(__imp__wsprintfW);
++
++// BBT: XNetLogonGetTitleID registrado (antes relleno que devolvía 0).
++namespace rex {
++namespace kernel {
++namespace xam {
++u32 BbtXNetLogonGetTitleID_entry(u32 a0) {
++  BBT_RED("XNetLogonGetTitleID", "%08X -> 0", static_cast<uint32_t>(a0));
++  return 0;
++}
++}  // namespace xam
++}  // namespace kernel
++}  // namespace rex
++REX_EXPORT(__imp__XNetLogonGetTitleID, rex::kernel::xam::BbtXNetLogonGetTitleID_entry)
+diff --git a/sdk/src/kernel/xam/xam_msg.cpp b/sdk/src/kernel/xam/xam_msg.cpp
+index 704eb0c..e40b96e 100644
+--- a/sdk/src/kernel/xam/xam_msg.cpp
++++ b/sdk/src/kernel/xam/xam_msg.cpp
+@@ -13,6 +13,7 @@
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
+ #include <rex/kernel/xam/private.h>
++#include "bbt_red_log.h"
+ #include <rex/kernel/xboxkrnl/error.h>
+ #include <rex/logging.h>
+ #include <rex/hook.h>
+@@ -31,6 +32,7 @@ using namespace rex::system::xam;
+ 
+ u32 XMsgInProcessCall_entry(u32 app, u32 message, u32 arg1, u32 arg2) {
+   auto result = REX_KERNEL_STATE()->app_manager()->DispatchMessageSync(app, message, arg1, arg2);
++  BBT_RED("XMsgInProcessCall", "app %08X msg %08X -> %08X", static_cast<uint32_t>(app), static_cast<uint32_t>(message), static_cast<uint32_t>(result));
+   if (result == X_ERROR_NOT_FOUND) {
+     REXKRNL_ERROR("XMsgInProcessCall: app {:08X} undefined", app);
+   }
+@@ -56,6 +58,8 @@ X_HRESULT xeXMsgStartIORequestEx(uint32_t app, uint32_t message, uint32_t overla
+                                  XMSGSTARTIOREQUEST_UNKNOWNARG* unknown) {
+   auto result = REX_KERNEL_STATE()->app_manager()->DispatchMessageAsync(app, message, buffer_ptr,
+                                                                         buffer_length);
++  BBT_RED("XMsgStartIORequest", "app %08X msg %08X largo %u -> %08X", static_cast<uint32_t>(app), static_cast<uint32_t>(message), static_cast<uint32_t>(buffer_length),
++          static_cast<uint32_t>(result));
+   if (result == X_E_NOTFOUND) {
+     REXKRNL_ERROR("XMsgStartIORequestEx: app {:08X} undefined", app);
+     result = X_E_INVALIDARG;
+diff --git a/sdk/src/kernel/xam/xam_net.cpp b/sdk/src/kernel/xam/xam_net.cpp
+index 58e36a4..43fd4bd 100644
+--- a/sdk/src/kernel/xam/xam_net.cpp
++++ b/sdk/src/kernel/xam/xam_net.cpp
+@@ -12,6 +12,12 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <vector>
++#include <cerrno>
++#include <map>
++#include <mutex>
++#include <thread>
++#include <chrono>
+ #include <cstring>
+ 
+ #if REX_PLATFORM_MAC
+@@ -21,6 +27,8 @@
+ #include <rex/chrono/clock.h>
+ #include <rex/kernel/xam/module.h>
+ #include <rex/kernel/xam/private.h>
++#include "bbt_red_log.h"
++#include "bbt_qos.h"
+ #include <rex/kernel/xboxkrnl/error.h>
+ #include <rex/kernel/xboxkrnl/threading.h>
+ #include <rex/logging.h>
+@@ -42,6 +50,8 @@
+ #include <netinet/in.h>
+ #include <netinet/ip.h>
+ #include <sys/socket.h>
++#include <ifaddrs.h>
++#include <net/if.h>
+ #endif
+ 
+ namespace rex {
+@@ -183,6 +193,7 @@ struct XNetStartupParams {
+ XNetStartupParams xnet_startup_params = {};
+ 
+ u32 NetDll_XNetStartup_entry(u32 caller, ppc_ptr_t<XNetStartupParams> params) {
++  BBT_RED("XNetStartup", "llamada");
+   if (params) {
+     assert_true(params->cfgSizeOfStruct == sizeof(XNetStartupParams));
+     std::memcpy(&xnet_startup_params, params, sizeof(XNetStartupParams));
+@@ -239,6 +250,7 @@ u32 NetDll_XNetRandom_entry(u32 caller, mapped_void buffer_ptr, u32 length) {
+ }
+ 
+ u32 NetDll_WSAStartup_entry(u32 caller, u16 version, ppc_ptr_t<X_WSADATA> data_ptr) {
++  BBT_RED("WSAStartup", "llamada");
+ // TODO(benvanik): abstraction layer needed.
+ #if REX_PLATFORM_WIN32
+   WSADATA wsaData;
+@@ -295,22 +307,109 @@ u32 NetDll_WSAGetLastError_entry() {
+   return XThread::GetLastError();
+ }
+ 
++// ===== BBT: recepción con WSARecvFrom (antes devolvía siempre error: el anfitrión no recibía nada) =====
++static void BbtPuertoAlJuego(void* campo);   // definida más abajo
++static void BbtPuertoAlNativo(void* campo);  // definida más abajo
++static uint32_t BbtPuertoCrudo(const void* campo);  // definida más abajo
++static std::mutex g_bbt_ov_mx;
++static std::map<uint32_t, uint32_t> g_bbt_ov;   // overlapped pendiente -> socket
++static constexpr uint32_t kBbtPendiente = 0x103;   // STATUS_PENDING
++// Lee un datagrama en el búfer del juego y rellena su dirección de origen. *err = errno de la lectura.
++static int BbtRecibir(XSocket* s, uint32_t buf, uint32_t len, uint32_t from_guest, int* err) {
++  auto* mem = REX_KERNEL_MEMORY();
++  N_XSOCKADDR_IN nf;
++  uint32_t nfl = 16;
++  int r = s->RecvFrom(mem->TranslateVirtual<uint8_t*>(buf), len, 0, &nf, &nfl);
++  *err = errno;
++  if (r >= 0) {
++    if (bbt_red::Prueba()) BbtPuertoAlJuego(&nf.sin_port);
++    if (from_guest) {
++      auto* f = mem->TranslateVirtual<XSOCKADDR_IN*>(from_guest);
++      f->sin_family = nf.sin_family;
++      f->sin_port = nf.sin_port;
++      f->sin_addr = nf.sin_addr;
++      std::memset(f->x_sin_zero, 0, sizeof(f->x_sin_zero));
++    }
++  }
++  return r;
++}
++static void BbtCompletar(uint32_t ov_guest, uint32_t estado, uint32_t bytes) {
++  auto* ov = REX_KERNEL_MEMORY()->TranslateVirtual<XWSAOVERLAPPED*>(ov_guest);
++  ov->internal_high = bytes;
++  ov->internal = estado;
++  const uint32_t ev_handle = ov->event_handle;
++  if (ev_handle) {
++    auto ev = REX_KERNEL_OBJECTS()->LookupObject<XEvent>(ev_handle);
++    if (ev) ev->Set(0, false);
++  }
++}
++static uint32_t BbtWsaError(int e) {
++  switch (e) {
++    case EAGAIN: return 10035;
++    case ECONNRESET: return 10054;
++    case EMSGSIZE: return 10040;
++    case ECONNREFUSED: return 10061;
++    default: return 10004;
++  }
++}
++
+ u32 NetDll_WSARecvFrom_entry(u32 caller, u32 socket, ppc_ptr_t<XWSABUF> buffers_ptr,
+                              u32 buffer_count, mapped_u32 num_bytes_recv, mapped_u32 flags_ptr,
+                              ppc_ptr_t<XSOCKADDR_IN> from_addr,
+                              ppc_ptr_t<XWSAOVERLAPPED> overlapped_ptr,
+                              mapped_void completion_routine_ptr) {
+-  if (overlapped_ptr) {
+-    // auto evt = REX_KERNEL_OBJECTS()->LookupObject<XEvent>(
+-    //    overlapped_ptr->event_handle);
+-
+-    // if (evt) {
+-    //  //evt->Set(0, false);
+-    //}
++  auto bbt_sock = REX_KERNEL_OBJECTS()->LookupObject<XSocket>(socket);
++  if (!bbt_sock) {
++    XThread::SetLastError(0x2736);  // WSAENOTSOCK
++    return -1;
+   }
+-
+-  // we're not going to be receiving packets any time soon
+-  // return error so we don't wait on that - Cancerous
++  if (!buffers_ptr || !buffer_count) {
++    XThread::SetLastError(10014);  // WSAEFAULT
++    return -1;
++  }
++  const uint32_t bbt_buf = buffers_ptr[0].buf_ptr;
++  const uint32_t bbt_len = buffers_ptr[0].len;
++  const uint32_t bbt_from = from_addr.guest_address();
++  const uint32_t bbt_ov = overlapped_ptr.guest_address();
++  if (flags_ptr) *flags_ptr = 0;
++  int bbt_err = 0;
++  const int bbt_r = BbtRecibir(bbt_sock.get(), bbt_buf, bbt_len, bbt_from, &bbt_err);
++  if (bbt_r >= 0) {
++    if (bbt_red::Prueba()) BBT_RED("WSARecvFrom", "%d bytes (socket %08X)", bbt_r, static_cast<uint32_t>(socket));
++    if (num_bytes_recv) *num_bytes_recv = static_cast<uint32_t>(bbt_r);
++    if (bbt_ov) BbtCompletar(bbt_ov, 0, static_cast<uint32_t>(bbt_r));
++    return 0;
++  }
++  if (bbt_err != EAGAIN || !bbt_ov) {
++    if (bbt_red::Prueba() && bbt_err != EAGAIN)
++      BBT_RED("WSARecvFrom", "error errno %d (socket %08X)", bbt_err, static_cast<uint32_t>(socket));
++    XThread::SetLastError(BbtWsaError(bbt_err));
++    return -1;
++  }
++  // Superpuesta y sin datos todavía: queda pendiente; un hilo la completa cuando llegue un datagrama.
++  if (bbt_red::Prueba()) BBT_RED("WSARecvFrom", "pendiente (socket %08X)", static_cast<uint32_t>(socket));
++  REX_KERNEL_MEMORY()->TranslateVirtual<XWSAOVERLAPPED*>(bbt_ov)->internal = kBbtPendiente;
++  {
++    std::lock_guard<std::mutex> l(g_bbt_ov_mx);
++    g_bbt_ov[bbt_ov] = socket;
++  }
++  std::thread([s = bbt_sock, bbt_buf, bbt_len, bbt_from, bbt_ov]() {
++    for (;;) {
++      auto* ov = REX_KERNEL_MEMORY()->TranslateVirtual<XWSAOVERLAPPED*>(bbt_ov);
++      if (static_cast<uint32_t>(ov->internal) != kBbtPendiente) break;   // cancelada
++      int e = 0;
++      const int r = BbtRecibir(s.get(), bbt_buf, bbt_len, bbt_from, &e);
++      if (r >= 0 || e != EAGAIN) {
++        if (bbt_red::Prueba() && r >= 0) BBT_RED("WSARecvFrom", "%d bytes (completada)", r);
++        BbtCompletar(bbt_ov, r >= 0 ? 0u : 0xC0000001u, r >= 0 ? static_cast<uint32_t>(r) : 0u);
++        break;
++      }
++      std::this_thread::sleep_for(std::chrono::milliseconds(2));
++    }
++    std::lock_guard<std::mutex> l(g_bbt_ov_mx);
++    g_bbt_ov.erase(bbt_ov);
++  }).detach();
++  XThread::SetLastError(997);  // WSA_IO_PENDING
+   return -1;
+ }
+ 
+@@ -346,13 +445,60 @@ u32 NetDll_WSASendTo_entry(u32 caller, u32 socket_handle, ppc_ptr_t<XWSABUF> buf
+   }
+ 
+   N_XSOCKADDR_IN native_to(to_ptr);
+-  socket->SendTo(combined_buffer_mem.data(), combined_buffer_size, flags, &native_to, to_len);
++  if (bbt_red::Prueba()) BbtPuertoAlNativo(&native_to.sin_port);
++  if (bbt_red::Prueba() && flags) BBT_RED("WSASendTo flags", "el juego pedía %08X (se envía sin flags)", static_cast<uint32_t>(flags));
++  int bbt_env;
++  if (bbt_red::Prueba()) {  // BBT: WSASendTo directo al socket nativo (XSocket::SendTo no entrega los paquetes)
++    sockaddr_in bbt_sa{};
++    bbt_sa.sin_family = AF_INET;
++    std::memcpy(&bbt_sa.sin_port, &native_to.sin_port, 2);
++    std::memcpy(&bbt_sa.sin_addr, &native_to.sin_addr, 4);
++    bbt_env = static_cast<int>(::sendto(static_cast<int>(socket->native_handle()), combined_buffer_mem.data(),
++                                        combined_buffer_size, 0, reinterpret_cast<sockaddr*>(&bbt_sa), sizeof(bbt_sa)));
++  } else {
++    bbt_env = socket->SendTo(combined_buffer_mem.data(), combined_buffer_size, flags, &native_to, to_len);
++  }
++  if (bbt_red::Prueba())
++    BBT_RED("WSASendTo", "%u bytes -> %d (puerto %04X)", combined_buffer_size, bbt_env,
++            BbtPuertoCrudo(&native_to.sin_port));
++  if (bbt_env >= 0) {
++    if (num_bytes_sent) *num_bytes_sent = static_cast<uint32_t>(bbt_env);
++    if (overlapped) BbtCompletar(overlapped.guest_address(), 0, static_cast<uint32_t>(bbt_env));
++  }
+ 
+   // TODO: Instantly complete overlapped
+ 
+   return 0;
+ }
+ 
++// BBT: resultado de una operación superpuesta (WSARecvFrom pendiente).
++u32 BbtWSAGetOverlappedResult_entry(u32 caller, u32 socket, ppc_ptr_t<XWSAOVERLAPPED> ov,
++                                    mapped_u32 bytes, u32 wait, mapped_u32 flags) {
++  if (!ov) {
++    XThread::SetLastError(87);
++    return 0;
++  }
++  while (wait && static_cast<uint32_t>(ov->internal) == kBbtPendiente)
++    std::this_thread::sleep_for(std::chrono::milliseconds(1));
++  if (static_cast<uint32_t>(ov->internal) == kBbtPendiente) {
++    XThread::SetLastError(996);  // WSA_IO_INCOMPLETE
++    return 0;
++  }
++  if (bytes) *bytes = static_cast<uint32_t>(ov->internal_high);
++  if (flags) *flags = 0;
++  if (static_cast<uint32_t>(ov->internal) != 0) {
++    XThread::SetLastError(10054);
++    return 0;
++  }
++  return 1;
++}
++u32 BbtWSACancelOverlappedIO_entry(u32 caller, u32 socket) {
++  std::lock_guard<std::mutex> l(g_bbt_ov_mx);
++  for (auto& [ov, s] : g_bbt_ov)
++    if (s == socket) REX_KERNEL_MEMORY()->TranslateVirtual<XWSAOVERLAPPED*>(ov)->internal = 0xC0000120u;
++  return 0;
++}
++
+ u32 NetDll_WSAWaitForMultipleEvents_entry(u32 num_events, mapped_u32 events, u32 wait_all,
+                                           u32 timeout, u32 alertable) {
+   if (num_events > 64) {
+@@ -435,7 +581,40 @@ struct XnAddrStatus {
+   static const uint32_t XNET_GET_XNADDR_TROUBLESHOOT = 0x00008000;
+ };
+ 
++// BBT: IP del teléfono en la red local (orden de red), preferentemente la del Wi-Fi; 0 si no hay ninguna.
++static uint32_t BbtIpLocal() {
++  uint32_t ip = 0;
++  ifaddrs* lista = nullptr;
++  if (getifaddrs(&lista) == 0) {
++    for (ifaddrs* a = lista; a; a = a->ifa_next) {
++      if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET) continue;
++      if (!(a->ifa_flags & IFF_UP) || (a->ifa_flags & IFF_LOOPBACK)) continue;
++      bool wifi = a->ifa_name && std::strncmp(a->ifa_name, "wlan", 4) == 0;
++      if (!ip || wifi) ip = reinterpret_cast<sockaddr_in*>(a->ifa_addr)->sin_addr.s_addr;
++      if (wifi) break;
++    }
++    freeifaddrs(lista);
++  }
++  return ip;
++}
++
+ u32 NetDll_XNetGetTitleXnAddr_entry(u32 caller, ppc_ptr_t<XNADDR> addr_ptr) {
++  // BBT: con BBT_RED_PRUEBA=1, la dirección real del teléfono en la red local y la marca "en línea".
++  if (bbt_red::Prueba()) {
++    uint32_t ip = BbtIpLocal();
++    const uint8_t* b = reinterpret_cast<const uint8_t*>(&ip);
++    addr_ptr->ina.s_addr = ip;
++    addr_ptr->inaOnline.s_addr = ip;
++    addr_ptr->wPortOnline = 1000;
++    const uint8_t mac[6] = {0x02, 0xBB, b[0], b[1], b[2], b[3]};
++    std::memcpy(addr_ptr->abEnet, mac, 6);
++    std::memset(addr_ptr->abOnline, 0, 20);
++    std::memcpy(addr_ptr->abOnline, b, 4);
++    addr_ptr->abOnline[19] = 1;
++    BBT_RED("XNetGetTitleXnAddr", "ip %u.%u.%u.%u -> en linea", b[0], b[1], b[2], b[3]);
++    return 0x08 | 0x20 | 0x40 | 0x80;   // DHCP, puerta de enlace, DNS y conectado al servicio en línea
++  }
++  BBT_RED("XNetGetTitleXnAddr", "llamada");
+   // Just return a loopback address atm.
+   addr_ptr->ina.s_addr = htonl(INADDR_LOOPBACK);
+   addr_ptr->inaOnline.s_addr = 0;
+@@ -466,7 +645,18 @@ u32 NetDll_XNetGetDebugXnAddr_entry(u32 caller, ppc_ptr_t<XNADDR> addr_ptr) {
+   return XnAddrStatus::XNET_GET_XNADDR_NONE;
+ }
+ 
+-u32 NetDll_XNetXnAddrToMachineId_entry(u32 caller, ppc_ptr_t<XNADDR> addr_ptr, mapped_u32 id_ptr) {
++u32 NetDll_XNetXnAddrToMachineId_entry(u32 caller, ppc_ptr_t<XNADDR> addr_ptr, mapped_u64 id_ptr) {
++  // BBT: ID de consola a partir de la IP de la dirección (con BBT_RED_PRUEBA=1).
++  if (bbt_red::Prueba() && addr_ptr && id_ptr) {
++    const uint8_t* b = reinterpret_cast<const uint8_t*>(&addr_ptr->ina.s_addr);
++    uint64_t id = 0xFA00000000000000ull | (uint64_t(b[0]) << 24) | (uint64_t(b[1]) << 16) |
++                  (uint64_t(b[2]) << 8) | uint64_t(b[3]);
++    *id_ptr = id;
++    BBT_RED("XNetXnAddrToMachineId", "%u.%u.%u.%u -> %016llX", b[0], b[1], b[2], b[3],
++            static_cast<unsigned long long>(id));
++    return 0;
++  }
++  BBT_RED("XNetXnAddrToMachineId", "llamada -> 1");
+   // Tell the caller we're not signed in to live (non-zero ret)
+   return 1;
+ }
+@@ -480,13 +670,38 @@ void NetDll_XNetInAddrToString_entry(u32 caller, u32 in_addr, mapped_string stri
+ // subsequent socket calls (like a handle to a XNet address)
+ u32 NetDll_XNetXnAddrToInAddr_entry(u32 caller, ppc_ptr_t<XNADDR> xn_addr, mapped_void xid,
+                                     mapped_void in_addr) {
++  // BBT: en la red local, la dirección Xbox ya lleva la IP real (con BBT_RED_PRUEBA=1).
++  if (bbt_red::Prueba() && xn_addr && in_addr) {
++    std::memcpy(in_addr, &xn_addr->ina.s_addr, 4);
++    const uint8_t* b = reinterpret_cast<const uint8_t*>(&xn_addr->ina.s_addr);
++    BBT_RED("XNetXnAddrToInAddr", "-> %u.%u.%u.%u", b[0], b[1], b[2], b[3]);
++    return 0;
++  }
++  BBT_RED("XNetXnAddrToInAddr", "llamada -> 1");
+   return 1;
+ }
+ 
+ // Does the reverse of the above.
+ // FIXME: Arguments may not be correct.
+-u32 NetDll_XNetInAddrToXnAddr_entry(u32 caller, mapped_void in_addr, ppc_ptr_t<XNADDR> xn_addr,
++u32 NetDll_XNetInAddrToXnAddr_entry(u32 caller, u32 in_addr, ppc_ptr_t<XNADDR> xn_addr,
+                                     mapped_void xid) {
++  // BBT: el juego pasa la IP por valor (no un puntero). Con BBT_RED_PRUEBA=1, la dirección Xbox de esa IP,
++  // con el mismo formato que XNetGetTitleXnAddr.
++  if (bbt_red::Prueba() && xn_addr) {
++    uint32_t ip = htonl(static_cast<uint32_t>(in_addr));
++    const uint8_t* b = reinterpret_cast<const uint8_t*>(&ip);
++    xn_addr->ina.s_addr = ip;
++    xn_addr->inaOnline.s_addr = ip;
++    xn_addr->wPortOnline = 1000;
++    const uint8_t mac[6] = {0x02, 0xBB, b[0], b[1], b[2], b[3]};
++    std::memcpy(xn_addr->abEnet, mac, 6);
++    std::memset(xn_addr->abOnline, 0, 20);
++    std::memcpy(xn_addr->abOnline, b, 4);
++    xn_addr->abOnline[19] = 1;
++    BBT_RED("XNetInAddrToXnAddr", "%u.%u.%u.%u -> direccion", b[0], b[1], b[2], b[3]);
++    return 0;
++  }
++  BBT_RED("XNetInAddrToXnAddr", "llamada -> 1");
+   return 1;
+ }
+ 
+@@ -506,10 +721,14 @@ struct XEthernetStatus {
+ };
+ 
+ u32 NetDll_XNetGetEthernetLinkStatus_entry(u32 caller) {
+-  return 0;
++  // BBT: con BBT_RED_PRUEBA=1, cable conectado (activo, 100 Mbps, dúplex completo).
++  uint32_t estado = bbt_red::Prueba() ? 0x0B : 0;
++  BBT_RED("XNetGetEthernetLinkStatus", "-> %u", estado);
++  return estado;
+ }
+ 
+ u32 NetDll_XNetDnsLookup_entry(u32 caller, mapped_string host, u32 event_handle, mapped_u32 pdns) {
++  BBT_RED("XNetDnsLookup", "%s", host ? std::string(host.value()).c_str() : "(nada)");
+   // TODO(gibbed): actually implement this
+   if (pdns) {
+     auto dns_guest = REX_KERNEL_MEMORY()->SystemHeapAlloc(sizeof(XNDNS));
+@@ -534,6 +753,7 @@ u32 NetDll_XNetDnsRelease_entry(u32 caller, ppc_ptr_t<XNDNS> dns) {
+ }
+ 
+ u32 NetDll_XNetQosServiceLookup_entry(u32 caller, u32 flags, u32 event_handle, mapped_u32 pqos) {
++  BBT_RED("XNetQosServiceLookup", "flags %08X", static_cast<uint32_t>(flags));
+   // Set pqos as some games will try accessing it despite non-successful result
+   if (pqos) {
+     auto qos_guest = REX_KERNEL_MEMORY()->SystemHeapAlloc(sizeof(XNQOS));
+@@ -549,6 +769,59 @@ u32 NetDll_XNetQosServiceLookup_entry(u32 caller, u32 flags, u32 event_handle, m
+   return 0;
+ }
+ 
++// BBT: XNetQosLookup en red local: pide a cada anfitrión sus datos de QoS (puerto 37021) y arma el XNQOS.
++u32 BbtXNetQosLookupLan_entry(u32 caller, u32 cxna, u32 apxna, u32 apxnkid, u32 apxnkey, u32 cina,
++                              u32 aina, u32 adwsvc, u32 probes, u32 bits, u32 flags, u32 event_handle,
++                              mapped_u32 pqos) {
++  auto* mem = REX_KERNEL_MEMORY();
++  const uint32_t n = cxna > 16 ? 16 : cxna;
++  std::vector<std::vector<uint8_t>> datos(n);
++  std::vector<bool> ok(n, false);
++  uint32_t extra = 0;
++  for (uint32_t i = 0; i < n && apxna; ++i) {
++    const uint32_t pxna = mem->TranslateVirtual<rex::be<uint32_t>*>(apxna)[i];
++    if (!pxna) continue;
++    uint32_t ip;
++    std::memcpy(&ip, mem->TranslateVirtual<uint8_t*>(pxna), 4);
++    ok[i] = bbt_qos::Pedir(ip, datos[i]);
++    extra += (static_cast<uint32_t>(datos[i].size()) + 7u) & ~7u;
++    const uint8_t* b = reinterpret_cast<const uint8_t*>(&ip);
++    BBT_RED("XNetQosLookup", "%u.%u.%u.%u -> %s, %u bytes", b[0], b[1], b[2], b[3],
++            ok[i] ? "responde" : "sin respuesta", static_cast<uint32_t>(datos[i].size()));
++  }
++  const uint32_t cabecera = 8 + 24 * (n ? n : 1);
++  const uint32_t g = mem->SystemHeapAlloc(cabecera + extra);
++  uint8_t* h = mem->TranslateVirtual<uint8_t*>(g);
++  std::memset(h, 0, cabecera + extra);
++  auto* qos = reinterpret_cast<XNQOS*>(h);
++  qos->count = n;
++  qos->count_pending = 0;
++  XNQOSINFO* info = qos->info;
++  uint32_t off = cabecera;
++  for (uint32_t i = 0; i < n; ++i) {
++    if (!ok[i]) { info[i].flags = 0x01; continue; }   // terminado, sin contacto
++    info[i].flags = 0x0B;                            // terminado + contactado + datos recibidos
++    info[i].probes_xmit = 4;
++    info[i].probes_recv = 4;
++    info[i].rtt_min_in_msecs = 5;
++    info[i].rtt_med_in_msecs = 5;
++    info[i].up_bits_per_sec = 10000000;
++    info[i].down_bits_per_sec = 10000000;
++    if (!datos[i].empty()) {
++      std::memcpy(h + off, datos[i].data(), datos[i].size());
++      info[i].data_len = static_cast<uint16_t>(datos[i].size());
++      info[i].data_ptr = g + off;
++      off += (static_cast<uint32_t>(datos[i].size()) + 7u) & ~7u;
++    }
++  }
++  if (pqos) *pqos = g;
++  if (event_handle) {
++    auto ev = REX_KERNEL_OBJECTS()->LookupObject<XEvent>(event_handle);
++    if (ev) ev->Set(0, false);
++  }
++  return 0;
++}
++
+ u32 NetDll_XNetQosRelease_entry(u32 caller, ppc_ptr_t<XNQOS> qos) {
+   if (!qos) {
+     return X_STATUS_INVALID_PARAMETER;
+@@ -559,6 +832,13 @@ u32 NetDll_XNetQosRelease_entry(u32 caller, ppc_ptr_t<XNQOS> qos) {
+ 
+ u32 NetDll_XNetQosListen_entry(u32 caller, mapped_void id, mapped_void data, u32 data_size, u32 r7,
+                                u32 flags) {
++  if (bbt_red::Prueba()) {  // BBT: QoS en red local: se acepta (los datos viajan con el anuncio de la LAN)
++    BBT_RED("XNetQosListen", "flags %08X -> aceptado (red local)", static_cast<uint32_t>(flags));
++    if ((flags & 4) && data && data_size) bbt_qos::Fijar(static_cast<uint8_t*>(data), data_size);
++    else bbt_qos::Fijar(nullptr, 0);
++    return 0;
++  }
++  BBT_RED("XNetQosListen", "datos %u flags %08X -> falla", static_cast<uint32_t>(data_size), static_cast<uint32_t>(flags));
+   return X_ERROR_FUNCTION_FAILED;
+ }
+ 
+@@ -578,11 +858,53 @@ u32 NetDll_inet_addr_entry(mapped_string addr_ptr) {
+   return rex::byte_swap(addr);
+ }
+ 
++// BBT: VDP (protocolo 254 de Xbox: UDP con cabecera de datos de juego) -> UDP. En los dos extremos corre este mismo
++// runtime, así que el contenido viaja tal cual.
++static uint32_t BbtProtocolo(uint32_t p) { return (bbt_red::Prueba() && p == 254) ? 17 : p; }
++// BBT: Android no deja abrir puertos < 1024 (el de Xbox Live es el 1000): se desplazan a kBbtDesplazamiento + puerto
++// al abrir y al enviar; al recibir se deshace. El campo puede venir en orden de red o del host: se detecta.
++static constexpr uint16_t kBbtDesplazamiento = 30000;
++static void BbtPuertoAlNativo(void* campo) {
++  uint16_t p;
++  std::memcpy(&p, campo, 2);
++  const uint16_t red = ntohs(p);
++  if (red >= 1 && red < 1024) p = htons(static_cast<uint16_t>(red + kBbtDesplazamiento));
++  else if (p >= 1 && p < 1024) p = static_cast<uint16_t>(p + kBbtDesplazamiento);
++  std::memcpy(campo, &p, 2);
++}
++static void BbtPuertoAlJuego(void* campo) {
++  uint16_t p;
++  std::memcpy(&p, campo, 2);
++  const uint16_t red = ntohs(p);
++  if (red > kBbtDesplazamiento && red < kBbtDesplazamiento + 1024)
++    p = htons(static_cast<uint16_t>(red - kBbtDesplazamiento));
++  else if (p > kBbtDesplazamiento && p < kBbtDesplazamiento + 1024)
++    p = static_cast<uint16_t>(p - kBbtDesplazamiento);
++  std::memcpy(campo, &p, 2);
++}
++// BBT: error del socket nativo -> código de Winsock que espera el juego (antes siempre 0).
++static uint32_t BbtErrorSocket() {
++  switch (errno) {
++    case EAGAIN: return 10035;        // WSAEWOULDBLOCK: socket sin bloqueo, no hay datos
++    case ECONNRESET: return 10054;    // WSAECONNRESET
++    case EMSGSIZE: return 10040;      // WSAEMSGSIZE
++    case ECONNREFUSED: return 10061;  // WSAECONNREFUSED
++    case EINTR: return 10004;         // WSAEINTR
++    default: return 0;
++  }
++}
++static uint32_t BbtPuertoCrudo(const void* campo) {
++  uint16_t p;
++  std::memcpy(&p, campo, 2);
++  return p;
++}
++
+ u32 NetDll_socket_entry(u32 caller, u32 af, u32 type, u32 protocol) {
++  BBT_RED("socket", "af %u tipo %u protocolo %u", static_cast<uint32_t>(af), static_cast<uint32_t>(type), static_cast<uint32_t>(protocol));
+   XSocket* socket = new XSocket(REX_KERNEL_STATE());
+   X_STATUS result =
+       socket->Initialize(XSocket::AddressFamily((uint32_t)af), XSocket::Type((uint32_t)type),
+-                         XSocket::Protocol((uint32_t)protocol));
++                         XSocket::Protocol(BbtProtocolo(static_cast<uint32_t>(protocol))));
+ 
+   if (XFAILED(result)) {
+     socket->Release();
+@@ -624,7 +946,7 @@ i32 NetDll_shutdown_entry(u32 caller, u32 socket_handle, i32 how) {
+     uint32_t error_code = WSAGetLastError();
+     XThread::SetLastError(error_code);
+ #else
+-    XThread::SetLastError(0x0);
++    XThread::SetLastError(BbtErrorSocket());
+ #endif
+   }
+   return ret;
+@@ -639,6 +961,37 @@ u32 NetDll_setsockopt_entry(u32 caller, u32 socket_handle, u32 level, u32 optnam
+     return -1;
+   }
+ 
++  if (bbt_red::Prueba()) {  // BBT: opciones de socket de Xbox/Windows -> las de Linux (antes iban tal cual)
++    const uint8_t* bbt_p = optval_ptr;
++    uint32_t bbt_v = 0;
++    if (bbt_p && optlen >= 4)
++      bbt_v = (uint32_t(bbt_p[0]) << 24) | (uint32_t(bbt_p[1]) << 16) | (uint32_t(bbt_p[2]) << 8) | bbt_p[3];
++    else if (bbt_p && optlen >= 1)
++      bbt_v = bbt_p[0];
++    int bbt_nivel = -1, bbt_nombre = -1;
++    if (level == 0xFFFF) {  // SOL_SOCKET de Windows
++      switch (static_cast<uint32_t>(optname)) {
++        case 0x0004: bbt_nivel = SOL_SOCKET; bbt_nombre = SO_REUSEADDR; break;
++        case 0x0020: bbt_nivel = SOL_SOCKET; bbt_nombre = SO_BROADCAST; break;
++        case 0x1001: bbt_nivel = SOL_SOCKET; bbt_nombre = SO_SNDBUF; break;
++        case 0x1002: bbt_nivel = SOL_SOCKET; bbt_nombre = SO_RCVBUF; break;
++      }
++    } else if (level == 0) {  // IPPROTO_IP
++      switch (static_cast<uint32_t>(optname)) {
++        case 3: bbt_nivel = IPPROTO_IP; bbt_nombre = IP_TOS; break;
++        case 4: bbt_nivel = IPPROTO_IP; bbt_nombre = IP_TTL; break;
++      }
++    }
++    X_STATUS bbt_st = 0;
++    if (bbt_nivel >= 0) {
++      int bbt_iv = static_cast<int>(bbt_v);
++      bbt_st = socket->SetOption(bbt_nivel, bbt_nombre, reinterpret_cast<uint8_t*>(&bbt_iv), sizeof(bbt_iv));
++    }
++    BBT_RED("setsockopt", "socket %08X nivel %X opcion %X valor %u -> %s %08X", static_cast<uint32_t>(socket_handle),
++            static_cast<uint32_t>(level), static_cast<uint32_t>(optname), bbt_v,
++            bbt_nivel >= 0 ? "traducida" : "ignorada", static_cast<uint32_t>(bbt_st));
++    return 0;
++  }
+   X_STATUS status = socket->SetOption(level, optname, optval_ptr, optlen);
+   return XSUCCEEDED(status) ? 0 : -1;
+ }
+@@ -670,7 +1023,10 @@ u32 NetDll_bind_entry(u32 caller, u32 socket_handle, ppc_ptr_t<XSOCKADDR_IN> nam
+   }
+ 
+   N_XSOCKADDR_IN native_name(name);
++  if (bbt_red::Prueba()) BbtPuertoAlNativo(&native_name.sin_port);
+   X_STATUS status = socket->Bind(&native_name, namelen);
++  BBT_RED("bind puerto", "campo %04X errno %d", BbtPuertoCrudo(&native_name.sin_port), errno);
++  BBT_RED("bind", "socket %08X -> %08X", static_cast<uint32_t>(socket_handle), static_cast<uint32_t>(status));
+   if (XFAILED(status)) {
+     XThread::SetLastError(xboxkrnl::xeRtlNtStatusToDosError(status));
+     return -1;
+@@ -840,6 +1196,7 @@ i32 NetDll_select_entry(i32 caller, i32 nfds, ppc_ptr_t<x_fd_set> readfds,
+     host_exceptfds.Store(exceptfds);
+   }
+ 
++  if (bbt_red::Prueba()) BBT_RED("select", "nfds %d -> %d", static_cast<int>(nfds), ret);
+   // TODO(gibbed): modify ret to be what's actually copied to the guest fd_sets?
+   return ret;
+ }
+@@ -852,7 +1209,13 @@ u32 NetDll_recv_entry(u32 caller, u32 socket_handle, mapped_void buf_ptr, u32 bu
+     return -1;
+   }
+ 
+-  return socket->Recv(buf_ptr, buf_len, flags);
++  const int bbt_rr = socket->Recv(buf_ptr, buf_len, flags);
++  if (bbt_red::Prueba()) {
++    const int bbt_e = errno;
++    BBT_RED("recv", "socket %08X -> %d errno %d", static_cast<uint32_t>(socket_handle), bbt_rr, bbt_e);
++    errno = bbt_e;
++  }
++  return bbt_rr;
+ }
+ 
+ u32 NetDll_recvfrom_entry(u32 caller, u32 socket_handle, mapped_void buf_ptr, u32 buf_len,
+@@ -872,6 +1235,15 @@ u32 NetDll_recvfrom_entry(u32 caller, u32 socket_handle, mapped_void buf_ptr, u3
+   int ret =
+       socket->RecvFrom(buf_ptr, buf_len, flags, &native_from, fromlen_ptr ? &native_fromlen : 0);
+ 
++  if (bbt_red::Prueba() && ret <= 0) {
++    const int bbt_e = errno;
++    BBT_RED("recvfrom vacio", "socket %08X -> %d errno %d", static_cast<uint32_t>(socket_handle), ret, bbt_e);
++    errno = bbt_e;
++  }
++  if (bbt_red::Prueba() && ret > 0) {
++    BBT_RED("recvfrom", "%d bytes (puerto %04X)", ret, BbtPuertoCrudo(&native_from.sin_port));
++    BbtPuertoAlJuego(&native_from.sin_port);
++  }
+   if (from_ptr) {
+     from_ptr->sin_family = native_from.sin_family;
+     from_ptr->sin_port = native_from.sin_port;
+@@ -888,7 +1260,7 @@ u32 NetDll_recvfrom_entry(u32 caller, u32 socket_handle, mapped_void buf_ptr, u3
+     uint32_t error_code = WSAGetLastError();
+     XThread::SetLastError(error_code);
+ #else
+-    XThread::SetLastError(0x0);
++    XThread::SetLastError(BbtErrorSocket());
+ #endif
+   }
+ 
+@@ -916,7 +1288,37 @@ u32 NetDll_sendto_entry(u32 caller, u32 socket_handle, mapped_void buf_ptr, u32
+   }
+ 
+   N_XSOCKADDR_IN native_to(to_ptr);
+-  return socket->SendTo(buf_ptr, buf_len, flags, &native_to, to_len);
++  if (bbt_red::Prueba()) BbtPuertoAlNativo(&native_to.sin_port);
++  // BBT: los flags de Xbox no significan lo mismo en Linux (0x10 = MSG_PROBE: no envía nada). En modo red, sin flags.
++  const uint32_t bbt_flags_envio = bbt_red::Prueba() ? 0u : static_cast<uint32_t>(flags);
++  if (bbt_red::Prueba() && flags) BBT_RED("sendto flags", "el juego pedía %08X (se envía sin flags)", static_cast<uint32_t>(flags));
++  int bbt_enviados;
++  if (bbt_red::Prueba()) {  // BBT: envío directo al socket nativo, con la dirección armada aquí
++    {
++      uint8_t bbt_crudo[16] = {};
++      std::memcpy(bbt_crudo, &native_to, sizeof(native_to) < 16 ? sizeof(native_to) : 16);
++      BBT_RED("sendto direccion", "familia %u largo %u crudo %02X%02X %02X%02X %02X%02X%02X%02X",
++              static_cast<uint32_t>(native_to.sin_family), static_cast<uint32_t>(to_len), bbt_crudo[0],
++              bbt_crudo[1], bbt_crudo[2], bbt_crudo[3], bbt_crudo[4], bbt_crudo[5], bbt_crudo[6], bbt_crudo[7]);
++    }
++    sockaddr_in bbt_sa{};
++    bbt_sa.sin_family = AF_INET;
++    std::memcpy(&bbt_sa.sin_port, &native_to.sin_port, 2);
++    std::memcpy(&bbt_sa.sin_addr, &native_to.sin_addr, 4);
++    bbt_enviados = static_cast<int>(::sendto(static_cast<int>(socket->native_handle()),
++                                             static_cast<uint8_t*>(buf_ptr), buf_len, 0,
++                                             reinterpret_cast<sockaddr*>(&bbt_sa), sizeof(bbt_sa)));
++    if (bbt_enviados < 0) BBT_RED("sendto directo", "fallo errno %d", errno);
++  } else {
++    bbt_enviados = socket->SendTo(buf_ptr, buf_len, bbt_flags_envio, &native_to, to_len);
++  }
++  {
++    uint8_t bbt_ip[4];
++    std::memcpy(bbt_ip, &native_to.sin_addr, 4);
++    BBT_RED("sendto", "%u bytes -> %d (a %u.%u.%u.%u puerto %04X)", static_cast<uint32_t>(buf_len), bbt_enviados,
++            bbt_ip[0], bbt_ip[1], bbt_ip[2], bbt_ip[3], BbtPuertoCrudo(&native_to.sin_port));
++  }
++  return bbt_enviados;
+ }
+ 
+ u32 NetDll___WSAFDIsSet_entry(u32 socket_handle, ppc_ptr_t<x_fd_set> fd_set) {
+@@ -1000,9 +1402,9 @@ REX_EXPORT_STUB(__imp__NetDll_UpnpEventUnsubscribe);
+ REX_EXPORT_STUB(__imp__NetDll_UpnpSearchCreate);
+ REX_EXPORT_STUB(__imp__NetDll_UpnpSearchGetDevices);
+ REX_EXPORT_STUB(__imp__NetDll_UpnpStartup);
+-REX_EXPORT_STUB(__imp__NetDll_WSACancelOverlappedIO);
++REX_EXPORT(__imp__NetDll_WSACancelOverlappedIO, rex::kernel::xam::BbtWSACancelOverlappedIO_entry)
+ REX_EXPORT_STUB(__imp__NetDll_WSAEventSelect);
+-REX_EXPORT_STUB(__imp__NetDll_WSAGetOverlappedResult);
++REX_EXPORT(__imp__NetDll_WSAGetOverlappedResult, rex::kernel::xam::BbtWSAGetOverlappedResult_entry)
+ REX_EXPORT_STUB(__imp__NetDll_WSARecv);
+ REX_EXPORT_STUB(__imp__NetDll_WSASend);
+ REX_EXPORT_STUB(__imp__NetDll_WSAStartupEx);
+@@ -1030,25 +1432,18 @@ REX_EXPORT_STUB(__imp__NetDll_XHttpSetStatusCallback);
+ REX_EXPORT_STUB(__imp__NetDll_XHttpShutdown);
+ REX_EXPORT_STUB(__imp__NetDll_XHttpStartup);
+ REX_EXPORT_STUB(__imp__NetDll_XHttpWriteData);
+-REX_EXPORT_STUB(__imp__NetDll_XNetConnect);
+ REX_EXPORT_STUB(__imp__NetDll_XNetCreateKey);
+ REX_EXPORT_STUB(__imp__NetDll_XNetDnsReverseLookup);
+ REX_EXPORT_STUB(__imp__NetDll_XNetDnsReverseRelease);
+ REX_EXPORT_STUB(__imp__NetDll_XNetGetBroadcastVersionStatus);
+-REX_EXPORT_STUB(__imp__NetDll_XNetGetConnectStatus);
+ REX_EXPORT_STUB(__imp__NetDll_XNetGetSystemLinkPort);
+ REX_EXPORT_STUB(__imp__NetDll_XNetGetXnAddrPlatform);
+ REX_EXPORT_STUB(__imp__NetDll_XNetInAddrToServer);
+ REX_EXPORT_STUB(__imp__NetDll_XNetQosGetListenStats);
+-REX_EXPORT_STUB(__imp__NetDll_XNetQosLookup);
+-REX_EXPORT_STUB(__imp__NetDll_XNetRegisterKey);
+ REX_EXPORT_STUB(__imp__NetDll_XNetReplaceKey);
+-REX_EXPORT_STUB(__imp__NetDll_XNetServerToInAddr);
+ REX_EXPORT_STUB(__imp__NetDll_XNetSetOpt);
+ REX_EXPORT_STUB(__imp__NetDll_XNetStartupEx);
+ REX_EXPORT_STUB(__imp__NetDll_XNetTsAddrToInAddr);
+-REX_EXPORT_STUB(__imp__NetDll_XNetUnregisterInAddr);
+-REX_EXPORT_STUB(__imp__NetDll_XNetUnregisterKey);
+ REX_EXPORT_STUB(__imp__NetDll_XmlDownloadContinue);
+ REX_EXPORT_STUB(__imp__NetDll_XmlDownloadGetParseTime);
+ REX_EXPORT_STUB(__imp__NetDll_XmlDownloadGetReceivedDataSize);
+@@ -1076,7 +1471,6 @@ REX_EXPORT_STUB(__imp__NetDll_XnpLogonClearQEvent);
+ REX_EXPORT_STUB(__imp__NetDll_XnpLogonGetChallenge);
+ REX_EXPORT_STUB(__imp__NetDll_XnpLogonGetQFlags);
+ REX_EXPORT_STUB(__imp__NetDll_XnpLogonGetQVals);
+-REX_EXPORT_STUB(__imp__NetDll_XnpLogonGetStatus);
+ REX_EXPORT_STUB(__imp__NetDll_XnpLogonSetChallengeResponse);
+ REX_EXPORT_STUB(__imp__NetDll_XnpLogonSetPState);
+ REX_EXPORT_STUB(__imp__NetDll_XnpLogonSetQEvent);
+@@ -1100,3 +1494,52 @@ REX_EXPORT_STUB(__imp__NetDll_XnpUpdateConfigParams);
+ REX_EXPORT_STUB(__imp__NetDll_getpeername);
+ REX_EXPORT_STUB(__imp__NetDll_getsockname);
+ REX_EXPORT_STUB(__imp__NetDll_getsockopt);
++
++// BBT: las conexiones al servicio en línea hacen lo mismo que el relleno (devolver 0), pero quedan registradas.
++namespace rex {
++namespace kernel {
++namespace xam {
++u32 BbtXNetServerToInAddr_entry(u32 a0, u32 a1, u32 a2, u32 a3) {
++  BBT_RED("XNetServerToInAddr", "%08X %08X %08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2), static_cast<uint32_t>(a3));
++  return 0;
++}
++u32 BbtXNetConnect_entry(u32 a0, u32 a1) {
++  BBT_RED("XNetConnect", "%08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
++  return 0;
++}
++u32 BbtXNetGetConnectStatus_entry(u32 a0, u32 a1) {
++  if (bbt_red::Prueba()) return 2;  // BBT: XNET_CONNECT_STATUS_CONNECTED (red local)
++  BBT_RED("XNetGetConnectStatus", "%08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
++  return 0;
++}
++u32 BbtXNetRegisterKey_entry(u32 a0, u32 a1, u32 a2) {
++  BBT_RED("XNetRegisterKey", "%08X %08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
++  return 0;
++}
++u32 BbtXNetUnregisterKey_entry(u32 a0, u32 a1) {
++  BBT_RED("XNetUnregisterKey", "%08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
++  return 0;
++}
++u32 BbtXNetUnregisterInAddr_entry(u32 a0, u32 a1) {
++  BBT_RED("XNetUnregisterInAddr", "%08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
++  return 0;
++}
++u32 BbtXNetQosLookup_entry(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7) {
++  BBT_RED("XNetQosLookup", "%08X %08X %08X %08X %08X %08X %08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2), static_cast<uint32_t>(a3), static_cast<uint32_t>(a4), static_cast<uint32_t>(a5), static_cast<uint32_t>(a6), static_cast<uint32_t>(a7));
++  return 0;
++}
++u32 BbtXnpLogonGetStatus_entry(u32 a0, u32 a1, u32 a2) {
++  BBT_RED("XnpLogonGetStatus", "%08X %08X %08X -> 0", static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
++  return 0;
++}
++}  // namespace xam
++}  // namespace kernel
++}  // namespace rex
++REX_EXPORT(__imp__NetDll_XNetServerToInAddr, rex::kernel::xam::BbtXNetServerToInAddr_entry)
++REX_EXPORT(__imp__NetDll_XNetConnect, rex::kernel::xam::BbtXNetConnect_entry)
++REX_EXPORT(__imp__NetDll_XNetGetConnectStatus, rex::kernel::xam::BbtXNetGetConnectStatus_entry)
++REX_EXPORT(__imp__NetDll_XNetRegisterKey, rex::kernel::xam::BbtXNetRegisterKey_entry)
++REX_EXPORT(__imp__NetDll_XNetUnregisterKey, rex::kernel::xam::BbtXNetUnregisterKey_entry)
++REX_EXPORT(__imp__NetDll_XNetUnregisterInAddr, rex::kernel::xam::BbtXNetUnregisterInAddr_entry)
++REX_EXPORT(__imp__NetDll_XNetQosLookup, rex::kernel::xam::BbtXNetQosLookupLan_entry)
++REX_EXPORT(__imp__NetDll_XnpLogonGetStatus, rex::kernel::xam::BbtXnpLogonGetStatus_entry)
+diff --git a/sdk/src/kernel/xam/xam_user.cpp b/sdk/src/kernel/xam/xam_user.cpp
+index 8778066..3508f49 100644
+--- a/sdk/src/kernel/xam/xam_user.cpp
++++ b/sdk/src/kernel/xam/xam_user.cpp
+@@ -16,6 +16,7 @@
+ 
+ #include <rex/cvar.h>
+ #include <rex/kernel/xam/private.h>
++#include "bbt_red_log.h"
+ #include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/hook.h>
+@@ -62,6 +63,8 @@ i32 XamUserGetXUID_entry(u32 user_index, u32 type_mask, mapped_u64 xuid_ptr) {
+     result = X_E_INVALIDARG;
+   }
+   *xuid_ptr = xuid;
++  BBT_RED("XamUserGetXUID", "usuario %u tipo %u -> %08X xuid %016llX", static_cast<uint32_t>(user_index), static_cast<uint32_t>(type_mask), result,
++          static_cast<unsigned long long>(xuid));
+   return result;
+ }
+ 
+@@ -73,6 +76,16 @@ u32 XamUserGetSigninState_entry(u32 user_index) {
+       signin_state = user_profile->signin_state();
+     }
+   }
++  BBT_RED("XamUserGetSigninState", "usuario %u -> %u", static_cast<uint32_t>(user_index), signin_state);
++  // BBT: con BBT_RED_PRUEBA=1, avisar al juego de que la conexión a Live está establecida
++  // (XN_LIVE_CONNECTIONCHANGED con XONLINE_S_LOGON_CONNECTION_ESTABLISHED). Sin ese aviso el juego cree que la
++  // conexión sigue pendiente y el menú en línea se cierra solo. Se manda en las primeras consultas.
++  static int bbt_avisos_live = 0;
++  if (bbt_red::Prueba() && bbt_avisos_live < 3) {
++    ++bbt_avisos_live;
++    REX_KERNEL_STATE()->BroadcastNotification(0x02000001, 0x001510F0);
++    BBT_RED("Live", "aviso al juego: conexion establecida (%d)", bbt_avisos_live);
++  }
+   return signin_state;
+ }
+ 
+@@ -99,6 +112,8 @@ i32 XamUserGetSigninInfo_entry(u32 user_index, u32 flags, ppc_ptr_t<X_USER_SIGNI
+   const auto& user_profile = REX_KERNEL_STATE()->user_profile();
+   info->xuid = user_profile->xuid();
+   info->signin_state = user_profile->signin_state();
++  BBT_RED("XamUserGetSigninInfo", "usuario %u -> estado %u", static_cast<uint32_t>(user_index),
++          static_cast<uint32_t>(user_profile->signin_state()));
+   rex::string::copy_truncating(info->name, user_profile->name(), rex::countof(info->name));
+   return X_E_SUCCESS;
+ }
+@@ -240,6 +255,12 @@ uint32_t XamUserReadProfileSettingsEx(uint32_t title_id, uint32_t user_index, ui
+           setting_id);
+     }
+   }
++  // BBT: con BBT_RED_PRUEBA=1, los ajustes que faltan se devuelven sin valor (from = 0), como en una consola
++  // con un ajuste nunca guardado, en lugar de hacer fallar toda la lectura (el juego vuelve al menú si falla).
++  if (any_missing && bbt_red::Prueba()) {
++    BBT_RED("XamUserReadProfileSettings", "faltan ajustes: se devuelven sin valor");
++    any_missing = false;
++  }
+   if (any_missing) {
+     // TODO(benvanik): don't fail? most games don't even check!
+     if (overlapped) {
+@@ -384,6 +405,8 @@ u32 XamUserCheckPrivilege_entry(u32 user_index, u32 mask, mapped_u32 out_value)
+ 
+   // If we deny everything, games should hopefully not try to do stuff.
+   *out_value = 0;
++  BBT_RED("XamUserCheckPrivilege", "usuario %u privilegio %u -> %u", static_cast<uint32_t>(user_index), static_cast<uint32_t>(mask),
++          static_cast<uint32_t>(*out_value));
+   return X_ERROR_SUCCESS;
+ }
+ 
+@@ -423,6 +446,7 @@ u32 XamUserContentRestrictionCheckAccess_entry(u32 user_index, u32 unk1, u32 unk
+ }
+ 
+ u32 XamUserIsOnlineEnabled_entry(u32 user_index) {
++  BBT_RED("XamUserIsOnlineEnabled", "usuario %u -> 1", static_cast<uint32_t>(user_index));
+   return 1;
+ }
+ 
+@@ -433,6 +457,7 @@ u32 XamUserGetMembershipTier_entry(u32 user_index) {
+   if (user_index) {
+     return X_ERROR_NO_SUCH_USER;
+   }
++  BBT_RED("XamUserGetMembershipTier", "usuario %u -> 6", static_cast<uint32_t>(user_index));
+   return 6 /* 6 appears to be Gold */;
+ }
+ 
+@@ -476,6 +501,7 @@ u32 XamUserAreUsersFriends_entry(u32 user_index, u32 unk1, u32 unk2, mapped_u32
+ }
+ 
+ u32 XamShowSigninUI_entry(u32 unk, u32 unk_mask) {
++  BBT_RED("XamShowSigninUI", "%u mascara %08X", static_cast<uint32_t>(unk), static_cast<uint32_t>(unk_mask));
+   // Mask values vary. Probably matching user types? Local/remote?
+ 
+   // To fix game modes that display a 4 profile signin UI (even if playing
+@@ -713,6 +739,7 @@ u32 XamWriteGamerTile_entry(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u3
+ }
+ 
+ u32 XamSessionCreateHandle_entry(mapped_u32 handle_ptr) {
++  BBT_RED("XamSessionCreateHandle", "llamada");
+   *handle_ptr = 0xCAFEDEAD;
+   return X_ERROR_SUCCESS;
+ }
+diff --git a/sdk/src/system/xsocket.cpp b/sdk/src/system/xsocket.cpp
+index 2d13ac8..dde4aef 100644
+--- a/sdk/src/system/xsocket.cpp
++++ b/sdk/src/system/xsocket.cpp
+@@ -9,6 +9,11 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#if !defined(_WIN32)
++#include <fcntl.h>
++#include <sys/ioctl.h>
++#endif
++#include <cstring>
+ #include <cstring>
+ 
+ #include <rex/kernel/xam/module.h>
+@@ -91,6 +96,29 @@ X_STATUS XSocket::SetOption(uint32_t level, uint32_t optname, void* optval_ptr,
+ }
+ 
+ X_STATUS XSocket::IOControl(uint32_t cmd, uint8_t* arg_ptr) {
++#if !defined(_WIN32)
++  {  // BBT: códigos de ioctl de Xbox/Windows -> los de Linux (antes aquí siempre se devolvía error)
++    const uint32_t bbt_cmd = static_cast<uint32_t>(cmd);
++    uint8_t* bbt_arg = reinterpret_cast<uint8_t*>(arg_ptr);
++    const int bbt_fd = static_cast<int>(native_handle_);
++    if (bbt_cmd == 0x8004667Eu && bbt_arg) {  // FIONBIO: cualquier valor distinto de 0 = sin bloqueo
++      uint32_t bbt_v;
++      std::memcpy(&bbt_v, bbt_arg, 4);
++      int bbt_fl = fcntl(bbt_fd, F_GETFL, 0);
++      if (bbt_fl < 0) return X_STATUS_UNSUCCESSFUL;
++      bbt_fl = bbt_v ? (bbt_fl | O_NONBLOCK) : (bbt_fl & ~O_NONBLOCK);
++      return fcntl(bbt_fd, F_SETFL, bbt_fl) < 0 ? X_STATUS_UNSUCCESSFUL : X_STATUS_SUCCESS;
++    }
++    if (bbt_cmd == 0x4004667Fu && bbt_arg) {  // FIONREAD: respuesta en big-endian para el juego
++      int bbt_n = 0;
++      if (ioctl(bbt_fd, FIONREAD, &bbt_n) < 0) return X_STATUS_UNSUCCESSFUL;
++      const uint32_t bbt_v = __builtin_bswap32(static_cast<uint32_t>(bbt_n));
++      std::memcpy(bbt_arg, &bbt_v, 4);
++      return X_STATUS_SUCCESS;
++    }
++  }
++#endif
++
+   int ret = rex::net::socket_ioctl(native_handle_, cmd, arg_ptr);
+   if (ret < 0) {
+     // TODO: Get last error
+-- 
+2.53.0
+

@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">プレイリストを作成中…</string>
     <string name="lz_gen_hecha" formatted="true">プレイリストを作成しました：%1$s。レベルエディターで開いてください</string>
     <string name="lz_gen_error" formatted="false">プレイリストを作成できませんでした。ゲームフォルダを確認してください（データ > ゲームフォルダ）。</string>
-    <string name="lz_teatro" formatted="false">コミュニティシアター</string>
-    <string name="lz_teatro_sub" formatted="false">「Playlists I created」から自分のプレイリストを遊べます（Xbox Live を模擬。読み込みに数秒かかります）</string>
+    <string name="lz_teatro" formatted="false">LANマルチプレイ</string>
+    <string name="lz_teatro_sub" formatted="false">同じネットワークの端末とWi-Fiでオンラインモードを遊べます。「Playlists I created」の自分のプレイリストも遊べます（Xbox Live を模擬）</string>
     <string name="lz_mods" formatted="false">MOD</string>
     <string name="lz_mods_sub" formatted="false">ゲーム用の追加ファイルとテクスチャ（元のコピーは変更しません）</string>
     <string name="lz_mods_ayuda" formatted="false">MODはゲーム起動時に適用されます。2つのMODが同じファイルを変更する場合は、リストの上にあるMODが優先されます。mod.jsonを含む.zipからMODをインストールできます。</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">LANゲーム</string>
+    <string name="lz_nombre_pedir" formatted="false">プレイヤー名を決めてください。進行状況と LAN プレイに使われ、後から変更できません。</string>
+    <string name="lz_nombre_fijo" formatted="false">名前は変更できません。進行状況と LAN プレイがこの名前に依存しています。</string>
+    <string name="lz_nombre_invalido" formatted="false">1〜15文字の文字、数字、スペース、_ または - を使ってください</string>
+    <string name="lz_mochila_elegir" formatted="false">バックパックを選ぶ</string>
+    <string name="lz_lan_vpn">インターネットでプレイ (VPN)</string>
+    <string name="lz_lan_vpn_sub">Tailscale または ZeroTier の IP を使います。すべての端末でオンにしてください。</string>
+    <string name="lz_lan_ips">ホストの IP</string>
+    <string name="lz_lan_ips_sub">インターネット経由で参加します。複数はカンマで区切ります。</string>
+    <string name="lz_lan_ips_vacia">なし</string>
+    <string name="lz_lan_ips_invalida">無効な IP: %1$s</string>
 </resources>

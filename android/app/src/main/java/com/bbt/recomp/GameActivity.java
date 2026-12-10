@@ -27,7 +27,15 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         // El runtime usa las rutas de Linux (~/.local, XDG_*). En Android no hay HOME válido:
         // usamos la carpeta externa de la app, legible por adb (Android/data/com.bbt.recomp/files).
         File base = getExternalFilesDir(null);
-        if (base == null) base = getFilesDir();
+        // Si la carpeta Android/data/<paquete>/files falta (borrada con un gestor de archivos) Android no deja
+        // crearla y el juego se cerraba al arrancar: se intenta crear y, si no se puede, se usa la interna.
+        if (base != null && !base.isDirectory()) base.mkdirs();
+        if (base == null || !base.isDirectory() || !base.canWrite()) {
+            android.util.Log.w("BBT", "Carpeta externa no disponible (" + base + (base == null ? "" :
+                    ", existe " + base.exists() + ", carpeta " + base.isDirectory() + ", escribible " + base.canWrite())
+                    + "): se usa la interna");
+            base = getFilesDir();
+        }
         String home = base.getAbsolutePath();
         try {
             Os.setenv("HOME", home, true);
@@ -41,10 +49,56 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             idiomaElegido = getSharedPreferences("bbt", MODE_PRIVATE).getInt("idioma", 0);
             String bbtNombre = getSharedPreferences("bbt", MODE_PRIVATE).getString("nombre", "");
             Os.setenv("BBT_USER_NAME", bbtNombre.isEmpty() ? "Curved" : bbtNombre, true);
-            // Teatro de la comunidad: con el interruptor de Datos (o el archivo files/simular_live), sesión de Xbox Live simulada.
-            boolean bbtLive = getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("teatro_live", false)
+            // Multijugador LAN (activado por defecto; o el archivo files/simular_live): sesión de Xbox Live simulada,
+            // con partidas por la Wi-Fi y el Teatro de la comunidad.
+            boolean bbtLive = getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("red_lan", true)
                     || new File(base, "simular_live").exists();
             Os.setenv("BBT_SIMULAR_LIVE", bbtLive ? "1" : "0", true);
+            // XUID que ve el juego: siempre uno propio del dispositivo (cada jugador distinto en LAN), derivado de su ANDROID_ID;
+            // files/xuid.txt lo fuerza (pruebas). El progreso va cifrado con el XUID: el
+            // juego anota con cuál lo guardó en xuid_progreso/<perfil>.txt y, si no coincide, se migra (el anterior para cargar,
+            // el nuevo desde unos segundos después; queda convertido la próxima vez que el juego guarde).
+            String bbtXuid = null, bbtXuidAnterior = null;
+            try {
+                final String kXuidBase = "B13EBABEBABEBABE";
+                String deseado = null;
+                File bbtFx = new File(base, "xuid.txt");
+                if (bbtFx.isFile()) try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(bbtFx))) {
+                    String l = r.readLine(); if (l != null && l.trim().matches("[0-9A-Fa-f]{1,16}")) deseado = l.trim();
+                }
+                if (deseado == null) {
+                    String id = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+                    byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                            .digest((id == null ? "bbt" : id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    long v = 0x0009000000000000L;
+                    for (int k = 0; k < 6; k++) v |= (h[k] & 0xFFL) << (8 * (5 - k));
+                    deseado = String.format(java.util.Locale.ROOT, "%016X", v);
+                }
+                if (deseado == null) deseado = kXuidBase;
+                // Nombre del perfil como lo escribe el juego (bytes no alfanuméricos -> _)
+                StringBuilder bbtPerfil = new StringBuilder();
+                String bbtNom = Os.getenv("BBT_USER_NAME");
+                for (byte bb : (bbtNom == null ? "User" : bbtNom).getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+                    char ch = (char) (bb & 0xFF);
+                    bbtPerfil.append((ch < 128 && Character.isLetterOrDigit(ch)) ? ch : '_');
+                }
+                String actual = kXuidBase;
+                File bbtFp = new File(new File(home, "xuid_progreso"), bbtPerfil + ".txt");
+                if (bbtFp.isFile()) try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(bbtFp))) {
+                    String l = r.readLine(); if (l != null && l.trim().matches("[0-9A-Fa-f]{16}")) actual = l.trim();
+                }
+                if (!deseado.equalsIgnoreCase(kXuidBase) || !actual.equalsIgnoreCase(kXuidBase)) {
+                    bbtXuid = deseado;
+                    // Solo hay que migrar si ya existe progreso (si no, el juego nunca lo carga y no pasaría al XUID nuevo)
+                if (!actual.equalsIgnoreCase(deseado) && new File(home, "data/bbt/58410A30/profile/"
+                        + (bbtNom == null ? "User" : bbtNom) + "/63E83FFF").isFile()) bbtXuidAnterior = actual;
+                }
+            } catch (Exception e) { bbtXuid = null; bbtXuidAnterior = null; }
+            if (bbtXuid != null) Os.setenv("BBT_XUID", bbtXuid, true);
+            if (bbtXuidAnterior != null) Os.setenv("BBT_XUID_ANTERIOR", bbtXuidAnterior, true);
+            // Multijugador en red local (sesiones de Xbox Live por la Wi-Fi): con el Teatro de comunidad.
+            // env.txt se lee después y puede cambiarlo (BBT_RED_PRUEBA=0 / BBT_RED_LOG=1).
+            Os.setenv("BBT_RED_PRUEBA", "1".equals(Os.getenv("BBT_SIMULAR_LIVE")) ? "1" : "0", true);
             String bbtVersion = "";
             try {
                 bbtVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -66,6 +120,12 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 if (bbtRed == null) bbtRed = MainActivity.noticiaRed;
                 if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
                 Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
+                Os.setenv("BBT_LAN_GAME_TEXT", bbtCtx.getString(R.string.lz_lan_game), true);   // "Xbox LIVE Game" del menú -> LAN
+                // Jugar por internet: IP de la VPN (Tailscale/ZeroTier) y las IP de anfitriones a las que preguntar directo.
+                android.content.SharedPreferences bbtPrefsVpn = bbtCtx.getSharedPreferences("bbt", android.content.Context.MODE_PRIVATE);
+                boolean bbtVpn = bbtPrefsVpn.getBoolean("lan_vpn", false);
+                Os.setenv("BBT_LAN_VPN", bbtVpn ? "1" : "0", true);
+                Os.setenv("BBT_LAN_IPS", bbtVpn ? bbtPrefsVpn.getString("lan_ips", "") : "", true);
             }
             SharedPreferences bbtPrefs = getSharedPreferences("bbt", MODE_PRIVATE);
             Os.setenv("BBT_VIBRATION", bbtPrefs.getBoolean("vibracion", true) ? "1" : "0", true);
@@ -78,7 +138,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             // iban lentos (búferes grandes e irregulares). Se puede cambiar con env.txt.
             Os.setenv("SDL_AUDIO_DRIVER", "opensles", true);
             // Pruebas: variables de entorno en files/env.txt (líneas VARIABLE=valor), antes de arrancar SDL.
-            File env = new File(base, "env.txt");
+            // También desde la carpeta del juego (/sdcard/BBT): en algunos teléfonos la carpeta externa de la app
+            // no se puede usar. Se lee primero esa y después la de la app, que manda si las dos existen.
+            File bbtJuego = MainActivity.gameDir(this);
+            File[] bbtEnvs = {new File(bbtJuego != null ? bbtJuego : base, "env.txt"), new File(base, "env.txt")};
+            for (File env : bbtEnvs) {
             if (env.exists()) {
                 try (BufferedReader r = new BufferedReader(new FileReader(env))) {
                     String line;
@@ -92,6 +156,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 } catch (IOException e) {
                     android.util.Log.e("BBT", "No se pudo leer env.txt", e);
                 }
+            }
             }
         } catch (ErrnoException e) {
             android.util.Log.e("BBT", "No se pudieron fijar las variables de entorno", e);
@@ -978,7 +1043,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             args.add("--nx_min_frame_vblanks=1");
         }
         args.add("--kernel.license_mask=1");
-        args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
+        args.add("--bbt_skip_live_warning=true");   // siempre: el aviso de Xbox Live ya no es opcional
         final int modoImagen = MainActivity.modoPantalla(getSharedPreferences("bbt", MODE_PRIVATE));
         // Pantalla ancha (experimental): los ganchos del juego se activan si existe este archivo.
         try {

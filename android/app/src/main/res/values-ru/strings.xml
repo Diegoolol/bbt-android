@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Создание плейлиста…</string>
     <string name="lz_gen_hecha" formatted="true">Плейлист создан: %1$s. Откройте его в редакторе уровней</string>
     <string name="lz_gen_error" formatted="false">Не удалось создать плейлист. Проверьте папку игры (Данные > Папка игры).</string>
-    <string name="lz_teatro" formatted="false">Театр сообщества</string>
-    <string name="lz_teatro_sub" formatted="false">Играйте в свои плейлисты через «Playlists I created» (имитация Xbox Live; загрузка занимает несколько секунд)</string>
+    <string name="lz_teatro" formatted="false">Сетевая игра (LAN)</string>
+    <string name="lz_teatro_sub" formatted="false">Играйте в сетевые режимы по Wi-Fi с устройствами в той же сети, а также в свои плейлисты из «Playlists I created» (имитация Xbox Live)</string>
     <string name="lz_mods" formatted="false">Моды</string>
     <string name="lz_mods_sub" formatted="false">Дополнительные файлы и текстуры для игры, без изменения вашей копии</string>
     <string name="lz_mods_ayuda" formatted="false">Моды применяются при запуске игры. Если два мода меняют один и тот же файл, побеждает тот, что выше в списке. Установите мод из .zip с файлом mod.json.</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">Игра по LAN</string>
+    <string name="lz_nombre_pedir" formatted="false">Выберите имя игрока. Оно используется для прогресса и в играх по LAN, и изменить его потом нельзя.</string>
+    <string name="lz_nombre_fijo" formatted="false">Имя нельзя изменить: от него зависят прогресс и игры по LAN.</string>
+    <string name="lz_nombre_invalido" formatted="false">Используйте 1–15 букв, цифр, пробелов, _ или -</string>
+    <string name="lz_mochila_elegir" formatted="false">Выбрать рюкзак</string>
+    <string name="lz_lan_vpn">Игра через интернет (VPN)</string>
+    <string name="lz_lan_vpn_sub">Использует IP Tailscale или ZeroTier. Включите на каждом телефоне.</string>
+    <string name="lz_lan_ips">IP хоста</string>
+    <string name="lz_lan_ips_sub">Для подключения через интернет. Несколько — через запятую.</string>
+    <string name="lz_lan_ips_vacia">Нет</string>
+    <string name="lz_lan_ips_invalida">Неверный IP: %1$s</string>
 </resources>

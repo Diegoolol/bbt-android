@@ -27,7 +27,7 @@ public class TouchControlsView extends View {
     static native boolean nativeEnEditor();      // zona del editor de niveles   // botones que consulta la pantalla (formato XInput)
 
     // ---- Situación del juego (la detecta C++): qué controles mostrar ----
-    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8;
+    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8, CTX_SALA = 9, CTX_SALA_INVITADO = 10, CTX_LISTA_LAN = 11;
     private int gameContext = CTX_NONE;
     private int candidate = CTX_NONE;
     private long candidateSince = 0;
@@ -118,10 +118,17 @@ public class TouchControlsView extends View {
             case CTX_EDITOR:   bits = A | B; break;   // y los que consulte cada pantalla
             case CTX_PAUSE:    bits = A | B; break;
             case CTX_CUSTOM:   bits = A | B | LT | RT; break;
+            // Sala en línea: listo, salir, color, expulsar; joystick = equipo; arrastre a la derecha = RS (elegir jugador)
+            case CTX_SALA:     bits = A | B | LT | RT | LB | RB; camera = true; break;
+            // Sala del invitado: como la del anfitrión sin LB ni RB (listo, salir, color; arrastre = RS)
+            case CTX_SALA_INVITADO: bits = A | B | LT | RT; camera = true; break;
+            // Lista de partidas: A descarga la playlist, B cancela, joystick recorre (sin LB: su panel de ayuda
+            // tapa el cartel que la identifica)
+            case CTX_LISTA_LAN: bits = A | B; break;
             case CTX_CUTSCENE: bits = START; stick = false; break;
             case CTX_TITLE:    bits = START; stick = false; break;   // tres rayas, no "Skip"
             case CTX_NONE:     bits = 0; stick = false; break;       // logos: sin botones
-            default:           bits = ~0; camera = true; break;
+            default:           bits = ~0 & ~RB; camera = true; break;   // RB solo en la sala en línea
         }
         int hidden = visibleBits & ~bits;
         visibleBits = bits;
@@ -177,6 +184,7 @@ public class TouchControlsView extends View {
         new Btn("LT", LT, 0f, 0.40f, 0.24f, 0.08f, 0),
         new Btn("Stats", LB, 0.5f, -0.13f, 0.09f, 0.055f, R.drawable.ic_btn_stats),
         new Btn("Pausa", START, 0.5f, 0f, 0.90f, 0.055f, R.drawable.ic_btn_start),
+        new Btn("RB", RB, 0.5f, 0.13f, 0.09f, 0.055f, 0),      // BBT: sala en línea (expulsar jugador)
         new Btn("Back", BACK, 0.5f, -0.13f, 0.09f, 0.055f, 0),   // BBT: consejos, solo al editar un nivel
     };
 
@@ -1023,6 +1031,8 @@ public class TouchControlsView extends View {
     }
 
     /** Icono de cada botón según la pantalla; null = su letra (o el dibujo de siempre). */
+    private Drawable vExpulsar;   // RB del lobby del anfitrión (LAN)
+
     private Drawable iconoVectorial(Btn b) {
         if (!vectoresCargados) cargarVectores();
         // Editando un nivel (en el editor y con la situación de juego).
@@ -1040,9 +1050,17 @@ public class TouchControlsView extends View {
         }
         if (gameContext == CTX_GAME) return null;   // partida sin siluetas (APK público): letras
         // Personalización del personaje: LT y RT cambian de opción.
-        if (gameContext == CTX_CUSTOM) {
+        if (gameContext == CTX_CUSTOM || gameContext == CTX_SALA || gameContext == CTX_SALA_INVITADO) {
             if (b.label.equals("LT")) return vIzquierda;
             if (b.label.equals("RT")) return vDerecha;
+        }
+        // Lobby del anfitrión (LAN): LB muestra los controles (como en el editor) y RB expulsa al jugador elegido.
+        if (gameContext == CTX_SALA) {
+            if (b.bit == LB) return vControles;
+            if (b.bit == RB) {
+                if (vExpulsar == null) vExpulsar = getContext().getDrawable(R.drawable.ic_btn_expulsar);
+                return vExpulsar;
+            }
         }
         // Menús del editor: la LB muestra los botones.
         if (editandoNivel && b.bit == LB) return vControles;

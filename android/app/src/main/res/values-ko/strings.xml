@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">플레이리스트를 만드는 중…</string>
     <string name="lz_gen_hecha" formatted="true">플레이리스트를 만들었습니다: %1$s. 레벨 에디터에서 여세요</string>
     <string name="lz_gen_error" formatted="false">플레이리스트를 만들지 못했습니다. 게임 폴더를 확인하세요 (데이터 > 게임 폴더).</string>
-    <string name="lz_teatro" formatted="false">커뮤니티 극장</string>
-    <string name="lz_teatro_sub" formatted="false">「Playlists I created」에서 내 플레이리스트를 플레이합니다 (Xbox Live 모의, 로딩에 몇 초 걸림)</string>
+    <string name="lz_teatro" formatted="false">LAN 멀티플레이</string>
+    <string name="lz_teatro_sub" formatted="false">같은 네트워크의 기기와 Wi-Fi로 온라인 모드를 플레이하고, 「Playlists I created」의 내 플레이리스트도 플레이합니다 (Xbox Live 모의)</string>
     <string name="lz_mods" formatted="false">모드</string>
     <string name="lz_mods_sub" formatted="false">게임용 추가 파일과 텍스처 (원본 사본은 바꾸지 않음)</string>
     <string name="lz_mods_ayuda" formatted="false">모드는 게임을 시작할 때 적용됩니다. 두 모드가 같은 파일을 바꾸면 목록에서 위에 있는 모드가 우선합니다. mod.json이 들어 있는 .zip으로 모드를 설치하세요.</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">LAN 게임</string>
+    <string name="lz_nombre_pedir" formatted="false">플레이어 이름을 정하세요. 진행 상황과 LAN 게임에 사용되며 나중에 바꿀 수 없습니다.</string>
+    <string name="lz_nombre_fijo" formatted="false">이름은 바꿀 수 없습니다. 진행 상황과 LAN 게임이 이 이름에 의존합니다.</string>
+    <string name="lz_nombre_invalido" formatted="false">1~15자의 문자, 숫자, 공백, _ 또는 -를 사용하세요</string>
+    <string name="lz_mochila_elegir" formatted="false">배낭 선택</string>
+    <string name="lz_lan_vpn">인터넷으로 플레이 (VPN)</string>
+    <string name="lz_lan_vpn_sub">Tailscale 또는 ZeroTier IP를 사용합니다. 모든 휴대폰에서 켜세요.</string>
+    <string name="lz_lan_ips">호스트 IP</string>
+    <string name="lz_lan_ips_sub">인터넷으로 참가합니다. 여러 개는 쉼표로 구분하세요.</string>
+    <string name="lz_lan_ips_vacia">없음</string>
+    <string name="lz_lan_ips_invalida">잘못된 IP: %1$s</string>
 </resources>

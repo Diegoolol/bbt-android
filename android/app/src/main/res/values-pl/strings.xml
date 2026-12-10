@@ -89,8 +89,8 @@
     <string name="lz_gen_creando" formatted="false">Generowanie playlisty…</string>
     <string name="lz_gen_hecha" formatted="true">Utworzono playlistę: %1$s. Otwórz ją w edytorze poziomów</string>
     <string name="lz_gen_error" formatted="false">Nie udało się wygenerować playlisty. Sprawdź folder gry (Dane > Folder gry).</string>
-    <string name="lz_teatro" formatted="false">Teatr społeczności</string>
-    <string name="lz_teatro_sub" formatted="false">Graj w swoje playlisty z „Playlists I created” (symuluje Xbox Live; wczytywanie trwa kilka sekund)</string>
+    <string name="lz_teatro" formatted="false">Gra wieloosobowa LAN</string>
+    <string name="lz_teatro_sub" formatted="false">Graj w trybach online przez Wi-Fi z urządzeniami w tej samej sieci oraz w swoje playlisty z „Playlists I created” (symuluje Xbox Live)</string>
     <string name="lz_mods" formatted="false">Mody</string>
     <string name="lz_mods_sub" formatted="false">Dodatkowe pliki i tekstury do gry, bez zmieniania twojej kopii</string>
     <string name="lz_mods_ayuda" formatted="false">Mody są stosowane przy uruchomieniu gry. Jeśli dwa mody zmieniają ten sam plik, wygrywa ten wyżej na liście. Zainstaluj mod z pliku .zip zawierającego mod.json.</string>
@@ -177,4 +177,15 @@
     <string name="lz_modo_original">Original (16:9)</string>
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
+    <string name="lz_lan_game" formatted="false">Gra LAN</string>
+    <string name="lz_nombre_pedir" formatted="false">Wybierz nazwę gracza. Jest używana dla postępu i w grach LAN i nie będzie można jej później zmienić.</string>
+    <string name="lz_nombre_fijo" formatted="false">Nazwy nie można zmienić: zależy od niej postęp i gry LAN.</string>
+    <string name="lz_nombre_invalido" formatted="false">Użyj 1–15 liter, cyfr, spacji, _ lub -</string>
+    <string name="lz_mochila_elegir" formatted="false">Wybierz plecak</string>
+    <string name="lz_lan_vpn">Graj przez internet (VPN)</string>
+    <string name="lz_lan_vpn_sub">Używa adresu IP Tailscale lub ZeroTier. Włącz na każdym telefonie.</string>
+    <string name="lz_lan_ips">IP hosta</string>
+    <string name="lz_lan_ips_sub">Aby dołączyć przez internet. Kilka oddziel przecinkami.</string>
+    <string name="lz_lan_ips_vacia">Brak</string>
+    <string name="lz_lan_ips_invalida">Nieprawidłowy IP: %1$s</string>
 </resources>

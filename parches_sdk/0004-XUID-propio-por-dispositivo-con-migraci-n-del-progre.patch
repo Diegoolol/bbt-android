@@ -1,0 +1,200 @@
+From 2a172836413dbce7c73302f8c9cfc8b39d5eef06 Mon Sep 17 00:00:00 2001
+From: Diego <dieegoo.gaarciaa@gmail.com>
+Date: Wed, 9 Dec 2026 23:02:16 -0500
+Subject: [PATCH] =?UTF-8?q?XUID=20propio=20por=20dispositivo=20con=20migra?=
+ =?UTF-8?q?ci=C3=B3n=20del=20progreso?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- BBT_XUID: XUID que ve el juego (XamUserGetXUID, XamUserGetSigninInfo, lectura de ajustes del perfil y
+  creador del contenido). Las rutas de las partidas guardadas siguen con el XUID del perfil
+- BBT_XUID_ANTERIOR: el juego ve el XUID anterior hasta 5 s después de cargar su progreso (63E83FFF) y luego
+  el nuevo, con el que lo vuelve a cifrar la próxima vez que guarda
+- Al guardar el progreso se anota con qué XUID quedó cifrado (HOME/xuid_progreso/<perfil>.txt)
+---
+ sdk/src/kernel/xam/xam_content.cpp  |  8 +++++-
+ sdk/src/kernel/xam/xam_user.cpp     | 42 +++++++++++++++++++++++++----
+ sdk/src/system/xam/user_profile.cpp | 28 +++++++++++++++++++
+ 3 files changed, 72 insertions(+), 6 deletions(-)
+
+diff --git a/sdk/src/kernel/xam/xam_content.cpp b/sdk/src/kernel/xam/xam_content.cpp
+index 78734b4..a8a8146 100644
+--- a/sdk/src/kernel/xam/xam_content.cpp
++++ b/sdk/src/kernel/xam/xam_content.cpp
+@@ -9,6 +9,7 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <cstdlib>
+ #include <rex/cvar.h>
+ #include <rex/kernel/xam/private.h>
+ #include <rex/logging.h>
+@@ -304,6 +305,11 @@ u32 XamContentClose_entry(mapped_string root_name, mapped_void overlapped_ptr) {
+   }
+ }
+ 
++// BBT: el XUID que ve el juego (BBT_XUID, el mismo que devuelve XamUserGetXUID). El juego comprueba que el
++// creador de su guardado sea él mismo; el archivo sigue en la carpeta del XUID del perfil.
++uint64_t BbtXuidVisible(uint64_t perfil);   // xam_user.cpp
++static uint64_t BbtXuidJuegoContenido(uint64_t perfil) { return BbtXuidVisible(perfil); }
++
+ u32 XamContentGetCreator_entry(u32 user_index, mapped_void content_data_ptr,
+                                mapped_u32 is_creator_ptr, mapped_u64 creator_xuid_ptr,
+                                mapped_void overlapped_ptr) {
+@@ -319,7 +325,7 @@ u32 XamContentGetCreator_entry(u32 user_index, mapped_void content_data_ptr,
+       // User always creates saves.
+       *is_creator_ptr = 1;
+       if (creator_xuid_ptr) {
+-        *creator_xuid_ptr = xuid;
++        *creator_xuid_ptr = BbtXuidJuegoContenido(xuid);
+       }
+     } else {
+       *is_creator_ptr = 0;
+diff --git a/sdk/src/kernel/xam/xam_user.cpp b/sdk/src/kernel/xam/xam_user.cpp
+index 3508f49..9b791d9 100644
+--- a/sdk/src/kernel/xam/xam_user.cpp
++++ b/sdk/src/kernel/xam/xam_user.cpp
+@@ -12,6 +12,8 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <chrono>
++#include <cstdlib>
+ #include <cstring>
+ 
+ #include <rex/cvar.h>
+@@ -37,6 +39,35 @@ namespace xam {
+ using namespace rex::system;
+ using namespace rex::system::xam;
+ 
++// BBT: XUID que ve el juego, propio de cada dispositivo (BBT_XUID, en hexadecimal, lo pone el lanzador) para que
++// cada jugador sea distinto en las partidas LAN. Las rutas de las partidas guardadas siguen usando el XUID del
++// perfil (user_profile()->xuid()), así que el progreso no cambia de carpeta. Sin BBT_XUID, el del perfil.
++extern "C" volatile long long bbt_ajustes_leidos_ms;
++// BBT: migración (BBT_XUID_ANTERIOR): el juego ve el XUID anterior hasta 5 s después de cargar su progreso
++// (así lo descifra) y luego el nuevo (BBT_XUID), con el que lo vuelve a cifrar la próxima vez que guarde.
++static uint64_t BbtXuidJuego(uint64_t perfil) {
++  auto leer = [](const char* n) {
++    const char* e = std::getenv(n);
++    return (e && *e) ? uint64_t(std::strtoull(e, nullptr, 16)) : uint64_t(0);
++  };
++  static const uint64_t propio = leer("BBT_XUID");
++  static const uint64_t anterior = leer("BBT_XUID_ANTERIOR");
++  if (!propio) return perfil;
++  if (anterior) {
++    const long long t = bbt_ajustes_leidos_ms;
++    const long long ahora = std::chrono::duration_cast<std::chrono::milliseconds>(
++        std::chrono::steady_clock::now().time_since_epoch()).count();
++    if (t == 0 || ahora - t < 5000) return anterior;
++    static bool avisado = false;
++    if (!avisado) {
++      avisado = true;
++      BBT_RED_SIEMPRE("XUID", "migracion: el juego ya ve el XUID nuevo %016llX", static_cast<unsigned long long>(propio));
++    }
++  }
++  return propio;
++}
++uint64_t BbtXuidVisible(uint64_t perfil) { return BbtXuidJuego(perfil); }
++
+ i32 XamUserGetXUID_entry(u32 user_index, u32 type_mask, mapped_u64 xuid_ptr) {
+   assert_true(type_mask == 1 || type_mask == 2 || type_mask == 3 || type_mask == 4 ||
+               type_mask == 7);
+@@ -51,11 +82,11 @@ i32 XamUserGetXUID_entry(u32 user_index, u32 type_mask, mapped_u64 xuid_ptr) {
+       auto type = user_profile->type() & type_mask;
+       if (type & (2 | 4)) {
+         // maybe online profile?
+-        xuid = user_profile->xuid();
++        xuid = BbtXuidJuego(user_profile->xuid());
+         result = X_E_SUCCESS;
+       } else if (type & 1) {
+         // maybe offline profile?
+-        xuid = user_profile->xuid();
++        xuid = BbtXuidJuego(user_profile->xuid());
+         result = X_E_SUCCESS;
+       }
+     }
+@@ -110,7 +141,7 @@ i32 XamUserGetSigninInfo_entry(u32 user_index, u32 flags, ppc_ptr_t<X_USER_SIGNI
+   }
+ 
+   const auto& user_profile = REX_KERNEL_STATE()->user_profile();
+-  info->xuid = user_profile->xuid();
++  info->xuid = BbtXuidJuego(user_profile->xuid());
+   info->signin_state = user_profile->signin_state();
+   BBT_RED("XamUserGetSigninInfo", "usuario %u -> estado %u", static_cast<uint32_t>(user_index),
+           static_cast<uint32_t>(user_profile->signin_state()));
+@@ -171,7 +202,8 @@ uint32_t XamUserReadProfileSettingsEx(uint32_t title_id, uint32_t user_index, ui
+     assert_not_null(xuids);
+     // TODO(gibbed): allow proper lookup of arbitrary XUIDs
+     const auto& user_profile = REX_KERNEL_STATE()->user_profile();
+-    assert_true(static_cast<uint64_t>(xuids[0]) == user_profile->xuid());
++    assert_true(static_cast<uint64_t>(xuids[0]) == user_profile->xuid() ||
++                static_cast<uint64_t>(xuids[0]) == BbtXuidJuego(user_profile->xuid()));
+     // TODO(gibbed): we assert here, but in case a title passes xuid_count > 1
+     // until it's implemented for release builds...
+     xuid_count = 1;
+@@ -285,7 +317,7 @@ uint32_t XamUserReadProfileSettingsEx(uint32_t title_id, uint32_t user_index, ui
+     std::memset(out_setting, 0, sizeof(X_USER_PROFILE_SETTING));
+     out_setting->from = !setting || !setting->is_set ? 0 : setting->is_title_specific() ? 2 : 1;
+     if (xuids) {
+-      out_setting->xuid = user_profile->xuid();
++      out_setting->xuid = BbtXuidJuego(user_profile->xuid());
+     } else {
+       out_setting->user_index = static_cast<uint32_t>(user_index);
+     }
+diff --git a/sdk/src/system/xam/user_profile.cpp b/sdk/src/system/xam/user_profile.cpp
+index a77f5e6..c4a95d8 100644
+--- a/sdk/src/system/xam/user_profile.cpp
++++ b/sdk/src/system/xam/user_profile.cpp
+@@ -17,6 +17,14 @@
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/xam/user_profile.h>
+ 
++#include <cctype>
++#include <cstdio>
++namespace rex { namespace kernel { namespace xam { uint64_t BbtXuidVisible(uint64_t perfil); } } }
++#include <chrono>
++// BBT: momento (ms) en que se cargó de disco el progreso del juego (ajuste 63E83FFF); lo usa xam_user.cpp
++// para la migración del XUID.
++extern "C" { volatile long long bbt_ajustes_leidos_ms = 0; }
++
+ namespace rex {
+ namespace system {
+ namespace xam {
+@@ -147,6 +155,9 @@ void UserProfile::LoadSetting(UserProfile::Setting* setting) {
+       fclose(file);
+       setting->Deserialize(serialized_data);
+       setting->loaded_title_id = kernel_state_->title_id();
++      if (setting->setting_id == 0x63E83FFF)
++        bbt_ajustes_leidos_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
++            std::chrono::steady_clock::now().time_since_epoch()).count();
+     }
+   } else {
+     // Unsupported for now.  Other settings aren't per-game and need to be
+@@ -165,6 +176,23 @@ void UserProfile::SaveSetting(UserProfile::Setting* setting) {
+     auto file = rex::filesystem::OpenFile(file_path, "wb");
+     fwrite(serialized_setting.data(), 1, serialized_setting.size(), file);
+     fclose(file);
++    REXSYS_WARN("BBT xuid: ajuste {:08X} guardado", setting->setting_id);
++    // BBT: con qué XUID quedó cifrado el progreso de este perfil (el que veía el juego al guardarlo). El lanzador
++    // lo lee para saber si hay que migrarlo: HOME/xuid_progreso/<perfil>.txt
++    if (setting->setting_id == 0x63E83FFF) {
++      const char* h = std::getenv("HOME");
++      if (h && *h) {
++        std::string n = name_;
++        for (auto& ch : n) if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
++        auto dir = std::filesystem::path(h) / "xuid_progreso";
++        std::error_code ec;
++        std::filesystem::create_directories(dir, ec);
++        if (FILE* f = std::fopen((dir / (n + ".txt")).string().c_str(), "wb")) {
++          std::fprintf(f, "%016llX\n", static_cast<unsigned long long>(rex::kernel::xam::BbtXuidVisible(xuid_)));
++          std::fclose(f);
++        }
++      }
++    }
+   } else {
+     // Unsupported for now.  Other settings aren't per-game and need to be
+     // stored some other way.
+-- 
+2.53.0
+

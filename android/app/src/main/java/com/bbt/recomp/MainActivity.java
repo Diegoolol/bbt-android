@@ -973,7 +973,8 @@ public class MainActivity extends Activity {
     // ---- Datos: copia de seguridad y carpeta del juego ----
     private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4, PEDIR_MOD = 5, PEDIR_MOCHILA = 6;
     private static boolean volverAAjustes = false;
-    private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements"};
+    private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements",
+            "xuid_progreso"};   // con qué XUID está cifrado el progreso de cada perfil
 
     // ---- Diálogos con el estilo del lanzador: tarjeta gris con contorno, título en verde, botones como los demás.
     // Imita los métodos de AlertDialog.Builder que usa el lanzador, así cada diálogo solo cambia el "new".
@@ -1179,6 +1180,16 @@ public class MainActivity extends Activity {
         out.closeEntry();
     }
 
+    /** Nombre de archivo del perfil en xuid_progreso, igual que lo escribe el juego (bytes no alfanuméricos -> _). */
+    static String perfilArchivo(String nombre) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : nombre.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+            char c = (char) (b & 0xFF);
+            sb.append((c < 128 && Character.isLetterOrDigit(c)) ? c : '_');
+        }
+        return sb.toString();
+    }
+
     private void confirmarImportar() {
         new Dialogo()
                 .setMessage(t(R.string.lz_confirmar_importar))
@@ -1198,12 +1209,17 @@ public class MainActivity extends Activity {
         exportarCopia(false);
         File base = getExternalFilesDir(null);
         int archivos = 0;
+        java.util.Set<String> perfiles = new java.util.HashSet<>(), conXuid = new java.util.HashSet<>();
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(getContentResolver().openInputStream(uri))) {
             java.util.zip.ZipEntry e;
             byte[] buf = new byte[65536];
             while ((e = in.getNextEntry()) != null) {
                 String nombre = e.getName();
-                if (e.isDirectory() || !nombre.startsWith("data/bbt/") || nombre.contains("..")) continue;
+                if (e.isDirectory() || nombre.contains("..")
+                        || !(nombre.startsWith("data/bbt/") || nombre.startsWith("xuid_progreso/"))) continue;
+                java.util.regex.Matcher mp = java.util.regex.Pattern.compile("^data/bbt/58410A30/profile/([^/]+)/").matcher(nombre);
+                if (mp.find()) perfiles.add(mp.group(1));
+                if (nombre.startsWith("xuid_progreso/")) conXuid.add(nombre.substring("xuid_progreso/".length()));
                 File f = new File(base, nombre);
                 File padre = f.getParentFile();
                 if (padre != null) padre.mkdirs();
@@ -1215,6 +1231,16 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ex) {
             archivos = 0;
+        }
+        // Copias sin xuid_progreso (anteriores al ID de jugador propio): su progreso está cifrado con el XUID de
+        // siempre. Al anotarlo, el juego lo migra solo al ID de este dispositivo la próxima vez que guarde.
+        if (archivos > 0) for (String perfil : perfiles) {
+            String archivo = perfilArchivo(perfil) + ".txt";
+            if (conXuid.contains(archivo)) continue;
+            File fx = new File(new File(base, "xuid_progreso"), archivo);
+            File px = fx.getParentFile();
+            if (px != null) px.mkdirs();
+            try (java.io.FileWriter w = new java.io.FileWriter(fx)) { w.write("B13EBABEBABEBABE\n"); } catch (IOException ignorada) { }
         }
         aviso(t(archivos > 0 ? R.string.lz_copia_importada : R.string.lz_error));
     }

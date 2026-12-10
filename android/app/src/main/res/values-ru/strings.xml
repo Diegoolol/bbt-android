@@ -178,4 +178,7 @@
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
     <string name="lz_lan_game" formatted="false">Игра по LAN</string>
+    <string name="lz_nombre_pedir" formatted="false">Выберите имя игрока. Оно используется для прогресса и в играх по LAN, и изменить его потом нельзя.</string>
+    <string name="lz_nombre_fijo" formatted="false">Имя нельзя изменить: от него зависят прогресс и игры по LAN.</string>
+    <string name="lz_nombre_invalido" formatted="false">Используйте 1–15 букв, цифр, пробелов, _ или -</string>
 </resources>

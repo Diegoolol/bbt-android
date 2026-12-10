@@ -130,6 +130,10 @@ public class MainActivity extends Activity {
         } else {
             mostrarInicio();
         }
+        // Primera vez: pedir el nombre en cuanto se ve el lanzador (también se comprueba al pulsar Jugar).
+        if (!nombreListo()) getWindow().getDecorView().post(() -> pedirNombre(() -> {
+            if (ACCION_AJUSTES.equals(getIntent().getAction())) mostrarAjustes(); else mostrarInicio();
+        }));
     }
 
     // ---- Pantalla de carga: un fondo negro que tapa el lanzador mientras se monta (al principio no responde) ----
@@ -184,6 +188,8 @@ public class MainActivity extends Activity {
     }
 
     private void iniciarJuego() {
+        // El nombre se elige una sola vez (lo usan el progreso y las partidas LAN).
+        if (!nombreListo()) { runOnUiThread(() -> pedirNombre(this::iniciarJuego)); return; }
         startActivity(new Intent(this, GameActivity.class).putExtra("noticia", noticiaRed));
         overridePendingTransition(0, 0);   // sin animación
         // El lanzador sigue visible hasta que el juego abre su ventana (sin ventana de arranque): se cierra después.
@@ -939,7 +945,61 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    /**
+     * El nombre del jugador queda fijo: la carpeta y el cifrado del progreso dependen de él, y en la LAN identifica
+     * a cada jugador. Sin nombre pero con progreso del nombre por defecto ("Curved"), se fija ese.
+     */
+    private boolean nombreListo() {
+        if (!getSharedPreferences(PREFS, MODE_PRIVATE).getString("nombre", "").isEmpty()) return true;
+        File ext = getExternalFilesDir(null);
+        if (ext != null && new File(ext, "data/bbt/58410A30/profile/Curved/63E83FFF").isFile()) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("nombre", "Curved").apply();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean nombreValido(String n) {
+        if (n.isEmpty() || n.length() > 15) return false;
+        for (int i = 0; i < n.length(); i++) {
+            char c = n.charAt(i);
+            if (!(Character.isLetterOrDigit(c) || c == ' ' || c == '_' || c == '-')) return false;
+        }
+        return true;
+    }
+
+    /** Pide el nombre (obligatorio, una sola vez) y después sigue con 'luego'. Nunca dos diálogos a la vez. */
+    private boolean pidiendoNombre = false;
+    private void pedirNombre(Runnable luego) {
+        if (nombreListo()) { luego.run(); return; }
+        if (pidiendoNombre) return;
+        pidiendoNombre = true;
+        final EditText campo = new EditText(this);
+        campo.setHint("Curved");
+        campo.setSingleLine(true);
+        campo.setFilters(new InputFilter[] {new InputFilter.LengthFilter(15)});
+        FrameLayout marco = new FrameLayout(this);
+        marco.setPadding((int) (24 * d), (int) (8 * d), (int) (24 * d), 0);
+        marco.addView(campo);
+        new Dialogo()
+                .setTitle(t(R.string.lz_nombre))
+                .setMessage(t(R.string.lz_nombre_pedir))
+                .setView(marco)
+                .setCancelable(false)
+                .setPositiveButton(android.R.string.ok, (di, w) -> {
+                    pidiendoNombre = false;
+                    if (nombreListo()) { luego.run(); return; }   // ya se eligió: no se cambia
+                    String n = campo.getText().toString().trim();
+                    if (!nombreValido(n)) { aviso(t(R.string.lz_nombre_invalido)); pedirNombre(luego); return; }
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("nombre", n).apply();
+                    luego.run();
+                })
+                .show();
+    }
+
+
     private void editarNombre() {
+        if (nombreListo()) { aviso(t(R.string.lz_nombre_fijo)); return; }
         final EditText campoNombre = new EditText(this);
         campoNombre.setText(prefs.getString("nombre", ""));
         campoNombre.setHint("Curved");

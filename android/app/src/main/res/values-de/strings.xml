@@ -178,4 +178,7 @@
     <string name="lz_pantalla_ancha_exp">Breitbild (experimentell)</string>
     <string name="lz_pantalla_ancha_exp_sub">Mehr Umgebung an den Seiten im Spiel und im Editor; Menüs werden gestreckt. Manche Bildschirme, z. B. die Anpassung aus dem Pausenmenü, können leere Bereiche an den Seiten zeigen.</string>
     <string name="lz_lan_game" formatted="false">LAN-Spiel</string>
+    <string name="lz_nombre_pedir" formatted="false">Wähle deinen Spielernamen. Er wird für deinen Fortschritt und in LAN-Spielen verwendet und kann später nicht geändert werden.</string>
+    <string name="lz_nombre_fijo" formatted="false">Der Name kann nicht geändert werden: dein Fortschritt und LAN-Spiele hängen davon ab.</string>
+    <string name="lz_nombre_invalido" formatted="false">1–15 Buchstaben, Zahlen, Leerzeichen, _ oder -</string>
 </resources>

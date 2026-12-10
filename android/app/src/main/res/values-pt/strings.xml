@@ -178,4 +178,7 @@
     <string name="lz_pantalla_ancha_exp">Tela ampla (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">Mais cenário nas laterais na partida e no editor; os menus são esticados. Algumas telas, como a personalização pelo menu de pausa, podem mostrar áreas vazias nas laterais.</string>
     <string name="lz_lan_game" formatted="false">Jogo LAN</string>
+    <string name="lz_nombre_pedir" formatted="false">Escolha seu nome de jogador. Ele é usado no seu progresso e nas partidas LAN e não poderá ser alterado depois.</string>
+    <string name="lz_nombre_fijo" formatted="false">O nome não pode ser alterado: seu progresso e as partidas LAN dependem dele.</string>
+    <string name="lz_nombre_invalido" formatted="false">Use de 1 a 15 letras, números, espaços, _ ou -</string>
 </resources>

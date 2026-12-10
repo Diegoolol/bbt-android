@@ -178,4 +178,7 @@
     <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
     <string name="lz_lan_game" formatted="false">LANゲーム</string>
+    <string name="lz_nombre_pedir" formatted="false">プレイヤー名を決めてください。進行状況と LAN プレイに使われ、後から変更できません。</string>
+    <string name="lz_nombre_fijo" formatted="false">名前は変更できません。進行状況と LAN プレイがこの名前に依存しています。</string>
+    <string name="lz_nombre_invalido" formatted="false">1〜15文字の文字、数字、スペース、_ または - を使ってください</string>
 </resources>

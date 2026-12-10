@@ -25,7 +25,7 @@ import java.util.TreeSet;
  */
 final class AnchoFondos {
     /** Súbelo al cambiar la receta: el mod se vuelve a generar. */
-    static final int VERSION = 4;
+    static final int VERSION = 5;
     static final String CARPETA = "pantalla_ancha_fondos";
     private static final String MARCA = ".receta";
     private static final int SPR = 12, CAMBIO = 0x24;
@@ -108,7 +108,7 @@ final class AnchoFondos {
         n += guardar(anim, destino, "playerselect.baf", cortinas(leer(anim, "playerselect.baf"), 5136));
         // Intro de The Behemoth: bordes, ladrillos, cortinas de arriba y el parpadeo/fundido negro
         d = leer(anim, "workingtitle.baf");
-        d = espejo(d, 22, new int[] {13, 14}, 6000, 222, false, false);
+        d = bordesOscuros(d, 22, new int[] {13, 14}, 6.0, 2700, 222);   // ladrillo oscuro por fuera, sin curva
         d = espejo(d, 22, new int[] {9, 10, 11, 12}, 4910, -456, true, false);
         d = espejo(d, 13, new int[] {2, 3}, 6000, 208, false, false);
         d = escalar(d, 22, 2, 1.5, false);
@@ -241,6 +241,49 @@ final class AnchoFondos {
         }
         if (n == 0) throw new IllegalArgumentException("no hay piezas en esas capas");
         return d;
+    }
+
+    /**
+     * bordes.py (intro): por fuera de cada borde de ladrillo oscuro (símbolo 6, imagen centrada en su punto) va una
+     * copia volteada, estirada k veces y metida SOLAPE bajo el original, con su columna totalmente oscura en la
+     * costura: la franja nueva queda oscura y plana, sin la curva ni el ladrillo claro. Las copias van justo antes
+     * de su capa (debajo del original).
+     */
+    static byte[] bordesOscuros(byte[] d, int spr, int[] sel, double k, double solape, double centro) {
+        int e6 = entrada(d, 6), op6 = u32(d, u32(d, e6 + 8) + 4);
+        double ox = f32(d, op6 + 20), w = 512 * 20 * f32(d, op6 + 12);
+        int e0 = entrada(d, spr), nl = u32(d, e0 + 4), pl = u32(d, e0 + 8);
+        Set<Integer> capasSel = conjunto(sel);
+        Extra x = new Extra(d.length);
+        List<byte[]> capas = new ArrayList<>();
+        for (int l = 0; l < nl; l++) {
+            byte[] ent = Arrays.copyOfRange(d, pl + l * 8, pl + l * 8 + 8);
+            if (capasSel.contains(l)) {
+                int nobj = u16(d, pl + l * 8 + 2), op = u32(d, pl + l * 8 + 4);
+                byte[] ch = Arrays.copyOfRange(d, op, op + nobj * CAMBIO);
+                for (int q = 0; q < nobj; q++) {
+                    int c = q * CAMBIO;
+                    if (u16(ch, c + 2) == 0) continue;
+                    double a = f32(ch, c + 12), tx = f32(ch, c + 20);
+                    double x1 = tx + a * (ox - w / 2), x2 = tx + a * (ox + w / 2);
+                    double lado = (x1 + x2) / 2 >= centro ? 1.0 : -1.0;
+                    double fin = lado > 0 ? Math.max(x1, x2) : Math.min(x1, x2);
+                    double costura = fin - lado * solape, na = -lado * k;
+                    putF(ch, c + 12, na);
+                    putF(ch, c + 20, costura + lado * k * w / 2 - na * ox);
+                    ch[c + 4] = 0x01;
+                }
+                byte[] nueva = Arrays.copyOf(ent, 8);
+                put32(nueva, 4, x.poner(ch));
+                capas.add(nueva);
+            }
+            capas.add(ent);
+        }
+        int tabla = x.poner(unir(capas));
+        byte[] o = x.terminar(d);
+        put32(o, e0 + 4, capas.size());
+        put32(o, e0 + 8, tabla);
+        return o;
     }
 
     /** escalar.py: multiplica por k el ancho de todas las apariciones de un símbolo en un sprite (a y b; o a y c). */

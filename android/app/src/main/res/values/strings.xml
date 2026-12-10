@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">Files missing</string>
     <string name="lz_cabezas" formatted="false">Custom heads</string>
     <string name="lz_cabezas_sub" formatted="false">Put your own images on the prisoners\' heads and faces</string>
-    <string name="lz_cab_nativo" formatted="false">Your images only show with the native renderer (Display > Renderer)</string>
     <string name="lz_cab_ayuda" formatted="false">Tap a head to use your image. Green border = changed. Some are only part of the face (eyes, mouth…) drawn on top of the head shape: check the thumbnail and use an image in the same style. Changes show the next time the game starts.</string>
     <string name="lz_cab_cargando" formatted="false">Reading the heads from the game…</string>
     <string name="lz_cab_sin_juego" formatted="false">Couldn\'t read the heads. Check that the game folder is set correctly (Data > Game folder).</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">Movement</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">D-pad</string>
-    <string name="lz_renderizador">Renderer</string>
-    <string name="lz_emulado">Emulated</string>
-    <string name="lz_nativo">Native (experimental)</string>
     <string name="lz_al_iniciar">Applied when the game starts</string>
     <string name="lz_cargando">Loading…</string>
     <string name="lz_disposicion">Button layout</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Fills the screen by stretching the game image (no black bars)</string>
     <string name="lz_modo_pantalla">Picture</string>
     <string name="lz_modo_original">Original (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
+    <string name="lz_pantalla_ancha_exp">Widescreen</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
     <string name="lz_lan_game" formatted="false">LAN Game</string>
     <string name="lz_nombre_pedir" formatted="false">Choose your player name. It\'s used for your progress and in LAN games, and it can\'t be changed later.</string>

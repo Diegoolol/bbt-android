@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">Не хватает файлов</string>
     <string name="lz_cabezas" formatted="false">Свои головы</string>
     <string name="lz_cabezas_sub" formatted="false">Свои картинки на головах и лицах заключённых</string>
-    <string name="lz_cab_nativo" formatted="false">Ваши картинки видны только с нативным рендерером (Экран > Рендерер)</string>
     <string name="lz_cab_ayuda" formatted="false">Нажмите на голову, чтобы поставить свою картинку. Зелёная рамка = изменено. Некоторые — только часть лица (глаза, рот…), которая рисуется поверх формы: посмотрите миниатюру и используйте картинку в том же стиле. Изменения будут видны при следующем запуске игры.</string>
     <string name="lz_cab_cargando" formatted="false">Чтение голов из игры…</string>
     <string name="lz_cab_sin_juego" formatted="false">Не удалось прочитать головы. Проверьте, правильно ли выбрана папка игры (Данные > Папка игры).</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">Движение</string>
     <string name="lz_joystick">Джойстик</string>
     <string name="lz_cruceta">Крестовина</string>
-    <string name="lz_renderizador">Рендерер</string>
-    <string name="lz_emulado">Эмуляция</string>
-    <string name="lz_nativo">Нативный (экспериментальный)</string>
     <string name="lz_al_iniciar">Применяется при запуске игры</string>
     <string name="lz_cargando">Загрузка…</string>
     <string name="lz_disposicion">Расположение кнопок</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Fills the screen by stretching the game image (no black bars)</string>
     <string name="lz_modo_pantalla">Picture</string>
     <string name="lz_modo_original">Original (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
+    <string name="lz_pantalla_ancha_exp">Widescreen</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
     <string name="lz_lan_game" formatted="false">Игра по LAN</string>
     <string name="lz_nombre_pedir" formatted="false">Выберите имя игрока. Оно используется для прогресса и в играх по LAN, и изменить его потом нельзя.</string>

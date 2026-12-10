@@ -779,9 +779,6 @@ public class MainActivity extends Activity {
                         t(modoPantalla(prefs) == 2 ? R.string.lz_pantalla_ancha_exp_sub : R.string.lz_al_iniciar),
                         pildora(t(NOMBRES_MODO_PANTALLA[modoPantalla(prefs)]), v -> elegirModoPantalla())));
                 panelAjustes.addView(fila(t(R.string.lz_fps), null, interruptor("mostrar_fps", false)));
-                panelAjustes.addView(fila(t(R.string.lz_renderizador), t(R.string.lz_al_iniciar),
-                        pildora(t(prefs.getInt("renderizador", 0) == 1 ? R.string.lz_nativo : R.string.lz_emulado),
-                                v -> elegirRenderizador())));
                 break;
             case 4: {   // Datos
                 panelAjustes.addView(fila(t(R.string.lz_exportar), t(R.string.lz_exportar_sub),
@@ -965,7 +962,7 @@ public class MainActivity extends Activity {
     private static final String[] AJUSTES_RESTABLECIBLES = {"idioma", "saltar_aviso", "red_lan",
             "controles_opacidad", "controles_tamano", "controles_desvanecer", "disposicion",
             "movimiento", "joystick_fijo", "camara_sensibilidad", "mp_tactil_mando", "vibracion", "vibracion_nivel",
-            "vibracion_toque", "vibracion_toque_nivel", "renderizador", "mostrar_fps", "pantalla_ancha", "modo_pantalla", "mochila", "mochila_2", "mochila_3", "mochila_4"};
+            "vibracion_toque", "vibracion_toque_nivel", "mostrar_fps", "pantalla_ancha", "modo_pantalla", "mochila", "mochila_2", "mochila_3", "mochila_4"};
 
     private void restablecerAjustes() {
         new Dialogo()
@@ -1907,7 +1904,6 @@ public class MainActivity extends Activity {
         plp.topMargin = (int) (alto * 0.19f);
         raiz.addView(scroll, plp);
 
-        if (prefs.getInt("renderizador", 0) != 1) panel.addView(texto(t(R.string.lz_cab_nativo), medium, 12, 0xFFE8B04A));
         TextView ayuda = texto(t(R.string.lz_cab_ayuda), medium, 12, 0xFF8A9098);
         ayuda.setPadding(0, (int) (6 * d), 0, 0);
         panel.addView(ayuda);
@@ -2112,17 +2108,7 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private void elegirRenderizador() {
-        new Dialogo()
-                .setTitle(t(R.string.lz_renderizador))
-                .setItems(new String[] {t(R.string.lz_emulado), t(R.string.lz_nativo)}, (di, cual) -> {
-                    prefs.edit().putInt("renderizador", cual).apply();
-                    dibujarPanel();
-                })
-                .show();
-    }
-
-    // ---- Imagen (Ajustes > Pantalla): 0 original 16:9, 1 estirar, 2 pantalla ancha (experimental) ----
+    // ---- Imagen (Ajustes > Pantalla): 0 original 16:9, 1 estirar, 2 pantalla ancha ----
     private static final int[] NOMBRES_MODO_PANTALLA = {R.string.lz_modo_original, R.string.lz_pantalla_ancha,
             R.string.lz_pantalla_ancha_exp};
 

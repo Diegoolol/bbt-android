@@ -1038,7 +1038,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         ArrayList<String> args = new ArrayList<>();
         args.add("--game_data_root=" + MainActivity.gameDir(this).getAbsolutePath());
         // Renderizador nativo (Ajustes > Pantalla), a 60 fps. args.txt se lee después y puede cambiarlo.
-        if (getSharedPreferences("bbt", MODE_PRIVATE).getInt("renderizador", 0) == 1) {
+        // Siempre el nativo; si existe renderizador_emulado.txt en la carpeta de la app, el emulado (salida de emergencia).
+        if (!new java.io.File(getExternalFilesDir(null), "renderizador_emulado.txt").exists()) {
             args.add("--nx_renderer=native");
             args.add("--nx_min_frame_vblanks=1");
         }

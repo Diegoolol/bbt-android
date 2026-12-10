@@ -181,4 +181,5 @@
     <string name="lz_nombre_pedir" formatted="false">Wähle deinen Spielernamen. Er wird für deinen Fortschritt und in LAN-Spielen verwendet und kann später nicht geändert werden.</string>
     <string name="lz_nombre_fijo" formatted="false">Der Name kann nicht geändert werden: dein Fortschritt und LAN-Spiele hängen davon ab.</string>
     <string name="lz_nombre_invalido" formatted="false">1–15 Buchstaben, Zahlen, Leerzeichen, _ oder -</string>
+    <string name="lz_mochila_elegir" formatted="false">Rucksack wählen</string>
 </resources>

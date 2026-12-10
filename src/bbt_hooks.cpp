@@ -1048,9 +1048,11 @@ int Cuadro() {
 // La espalda elegida para el jugador de esa instancia (si no se sabe de quién es, la del jugador 1). Con g_mutex tomado.
 int CuadroDe(uint32_t inst) {
   Cuadro();
+  // Solo el jugador local 1 (plaza 0). Los personajes que no pasan por la espalda de un jugador local (los
+  // remotos en LAN) no se anotan: sin mochila nuestra (cada celular solo decide la de su propio jugador).
   auto it = g_jugador.find(inst);
-  const int j = it == g_jugador.end() ? 0 : it->second;
-  return (j >= 0 && j < 4) ? g_cuadros[j] : -1;
+  if (it == g_jugador.end() || it->second != 0) return -1;
+  return g_cuadros[0];
 }
 
 
@@ -1200,6 +1202,18 @@ REX_HOOK_RAW(sub_82259DE0) {
   int jugador = -1;
   if (lr == 0x8229DF40u) jugador = static_cast<int>(ctx.r29.u32);
   else if (lr == 0x821EE380u) jugador = static_cast<int>(ctx.r28.u32);
+  // En LAN los personajes remotos también pasan por aquí como plaza 0. El local tiene su objeto de control en +0x10
+  // del objeto del jugador (r31); el remoto (lo mueve la red) no: sin objeto de control -> no es nuestro jugador.
+  if (lr == 0x8229DF40u && BbtRolRed() != 0 && ctx.r31.u32 >= 0x10000u && REX_LOAD_U32(ctx.r31.u32 + 16) == 0) {
+    if (pj >= 0x10000u) {
+      std::lock_guard<std::mutex> l(bbt_mochila::g_mutex);
+      if (bbt_mochila::g_jugador.erase(REX_LOAD_U32(pj + 4))) {
+        static int avisos_r = 0;
+        if (avisos_r < 8) { ++avisos_r; REXLOG_INFO("BBT mochila: instancia {:08X} es remota (sin control)", REX_LOAD_U32(pj + 4)); }
+      }
+    }
+    jugador = -1;
+  }
   if (pj >= 0x10000u && jugador >= 0 && jugador < 4) {
     const uint32_t inst = REX_LOAD_U32(pj + 4);
     std::lock_guard<std::mutex> l(bbt_mochila::g_mutex);

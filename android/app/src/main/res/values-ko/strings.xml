@@ -181,4 +181,5 @@
     <string name="lz_nombre_pedir" formatted="false">플레이어 이름을 정하세요. 진행 상황과 LAN 게임에 사용되며 나중에 바꿀 수 없습니다.</string>
     <string name="lz_nombre_fijo" formatted="false">이름은 바꿀 수 없습니다. 진행 상황과 LAN 게임이 이 이름에 의존합니다.</string>
     <string name="lz_nombre_invalido" formatted="false">1~15자의 문자, 숫자, 공백, _ 또는 -를 사용하세요</string>
+    <string name="lz_mochila_elegir" formatted="false">배낭 선택</string>
 </resources>

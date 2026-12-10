@@ -181,4 +181,5 @@
     <string name="lz_nombre_pedir" formatted="false">请选择玩家名称。它用于你的进度和局域网游戏，之后无法更改。</string>
     <string name="lz_nombre_fijo" formatted="false">名称无法更改：你的进度和局域网游戏依赖于它。</string>
     <string name="lz_nombre_invalido" formatted="false">请使用 1–15 个字母、数字、空格、_ 或 -</string>
+    <string name="lz_mochila_elegir" formatted="false">选择背包</string>
 </resources>

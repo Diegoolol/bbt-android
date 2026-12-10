@@ -181,4 +181,5 @@
     <string name="lz_nombre_pedir" formatted="false">Escolha seu nome de jogador. Ele é usado no seu progresso e nas partidas LAN e não poderá ser alterado depois.</string>
     <string name="lz_nombre_fijo" formatted="false">O nome não pode ser alterado: seu progresso e as partidas LAN dependem dele.</string>
     <string name="lz_nombre_invalido" formatted="false">Use de 1 a 15 letras, números, espaços, _ ou -</string>
+    <string name="lz_mochila_elegir" formatted="false">Escolher mochila</string>
 </resources>

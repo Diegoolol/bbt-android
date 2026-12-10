@@ -585,9 +585,9 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_logros), t(R.string.lz_logros_sub, logrosDesbloqueados(), TOTAL_LOGROS), null));
                 panelAjustes.addView(fila(t(R.string.lz_cabezas), t(R.string.lz_cabezas_sub),
                         pildora("›", v -> mostrarCabezas())));
-                for (int j = 1; j <= 4; j++) {
+                for (int j = 1; j <= 1; j++) {
                     final int jug = j;
-                    panelAjustes.addView(fila(t(R.string.lz_mochila_jugador, jug), j == 1 ? t(R.string.lz_mochila_sub) : null,
+                    panelAjustes.addView(fila(t(R.string.lz_mochila_elegir), t(R.string.lz_mochila_sub),
                             pildora(t(MOCHILA_NOMBRES[indiceMochila(jug)]), v -> elegirMochila(jug))));
                 }
                 panelAjustes.addView(fila(t(R.string.lz_mochila_crear), t(R.string.lz_mochila_crear_sub),
@@ -696,8 +696,7 @@ public class MainActivity extends Activity {
             try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(
                     new java.io.File(carpeta, "bbt_mochila.txt")), java.nio.charset.StandardCharsets.UTF_8)) {
                 android.content.SharedPreferences p = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
-                w.write(cuadro + " " + p.getInt("mochila_2", -1) + " " + p.getInt("mochila_3", -1) + " "
-                        + p.getInt("mochila_4", -1) + "\n");   // jugadores 1-4
+                w.write(cuadro + " -1 -1 -1\n");   // solo el jugador local (1); el resto, sin mochila
             } catch (java.io.IOException e) {
                 android.util.Log.w("BBT", "no pude guardar bbt_mochila.txt en " + carpeta, e);
             }

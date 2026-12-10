@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">Faltam arquivos</string>
     <string name="lz_cabezas" formatted="false">Cabeças personalizadas</string>
     <string name="lz_cabezas_sub" formatted="false">Coloque suas próprias imagens nas cabeças e rostos dos prisioneiros</string>
-    <string name="lz_cab_nativo" formatted="false">Suas imagens só aparecem com o renderizador nativo (Tela > Renderizador)</string>
     <string name="lz_cab_ayuda" formatted="false">Toque em uma cabeça para usar sua imagem. Borda verde = alterada. Algumas são só uma parte do rosto (olhos, boca…) desenhada por cima da forma: veja a miniatura e use uma imagem do mesmo estilo. As mudanças aparecem na próxima vez que abrir o jogo.</string>
     <string name="lz_cab_cargando" formatted="false">Lendo as cabeças do jogo…</string>
     <string name="lz_cab_sin_juego" formatted="false">Não foi possível ler as cabeças. Verifique se a pasta do jogo está certa (Dados > Pasta do jogo).</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">Movimento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Direcional</string>
-    <string name="lz_renderizador">Renderizador</string>
-    <string name="lz_emulado">Emulado</string>
-    <string name="lz_nativo">Nativo (experimental)</string>
     <string name="lz_al_iniciar">Aplicado ao iniciar o jogo</string>
     <string name="lz_cargando">Carregando…</string>
     <string name="lz_disposicion">Disposição dos botões</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Preenche a tela esticando a imagem do jogo (sem faixas pretas)</string>
     <string name="lz_modo_pantalla">Imagem</string>
     <string name="lz_modo_original">Original (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Tela ampla (experimental)</string>
+    <string name="lz_pantalla_ancha_exp">Tela ampla</string>
     <string name="lz_pantalla_ancha_exp_sub">Mais cenário nas laterais na partida e no editor; os menus são esticados. Algumas telas, como a personalização pelo menu de pausa, podem mostrar áreas vazias nas laterais.</string>
     <string name="lz_lan_game" formatted="false">Jogo LAN</string>
     <string name="lz_nombre_pedir" formatted="false">Escolha seu nome de jogador. Ele é usado no seu progresso e nas partidas LAN e não poderá ser alterado depois.</string>

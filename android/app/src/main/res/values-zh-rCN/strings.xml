@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">缺少文件</string>
     <string name="lz_cabezas" formatted="false">自定义头像</string>
     <string name="lz_cabezas_sub" formatted="false">把你自己的图片放到囚犯的头和脸上</string>
-    <string name="lz_cab_nativo" formatted="false">你的图片只在原生渲染器下显示（显示 > 渲染器）</string>
     <string name="lz_cab_ayuda" formatted="false">点按一个头来使用你的图片。绿色边框 = 已更改。有些只是脸的一部分（眼睛、嘴巴…），画在头的形状上：请看缩略图，使用相同风格的图片。更改会在下次启动游戏时生效。</string>
     <string name="lz_cab_cargando" formatted="false">正在从游戏读取头部…</string>
     <string name="lz_cab_sin_juego" formatted="false">无法读取头部。请检查游戏文件夹是否选择正确（数据 > 游戏文件夹）。</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">移动</string>
     <string name="lz_joystick">摇杆</string>
     <string name="lz_cruceta">十字键</string>
-    <string name="lz_renderizador">渲染器</string>
-    <string name="lz_emulado">模拟</string>
-    <string name="lz_nativo">原生（实验性）</string>
     <string name="lz_al_iniciar">在游戏启动时生效</string>
     <string name="lz_cargando">加载中…</string>
     <string name="lz_disposicion">按钮布局</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Fills the screen by stretching the game image (no black bars)</string>
     <string name="lz_modo_pantalla">Picture</string>
     <string name="lz_modo_original">Original (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
+    <string name="lz_pantalla_ancha_exp">Widescreen</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
     <string name="lz_lan_game" formatted="false">局域网游戏</string>
     <string name="lz_nombre_pedir" formatted="false">请选择玩家名称。它用于你的进度和局域网游戏，之后无法更改。</string>

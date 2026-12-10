@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">Dateien fehlen</string>
     <string name="lz_cabezas" formatted="false">Eigene Köpfe</string>
     <string name="lz_cabezas_sub" formatted="false">Eigene Bilder für Köpfe und Gesichter der Gefangenen</string>
-    <string name="lz_cab_nativo" formatted="false">Deine Bilder erscheinen nur mit dem nativen Renderer (Anzeige > Renderer)</string>
     <string name="lz_cab_ayuda" formatted="false">Tippe auf einen Kopf, um dein Bild zu verwenden. Grüner Rand = geändert. Manche sind nur ein Teil des Gesichts (Augen, Mund…), der über die Kopfform gezeichnet wird: Sieh dir die Vorschau an und verwende ein Bild im selben Stil. Änderungen gelten beim nächsten Spielstart.</string>
     <string name="lz_cab_cargando" formatted="false">Köpfe werden aus dem Spiel gelesen…</string>
     <string name="lz_cab_sin_juego" formatted="false">Die Köpfe konnten nicht gelesen werden. Prüfe, ob der Spielordner richtig gewählt ist (Daten > Spielordner).</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">Bewegung</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Steuerkreuz</string>
-    <string name="lz_renderizador">Renderer</string>
-    <string name="lz_emulado">Emuliert</string>
-    <string name="lz_nativo">Nativ (experimentell)</string>
     <string name="lz_al_iniciar">Wird beim Spielstart angewendet</string>
     <string name="lz_cargando">Wird geladen…</string>
     <string name="lz_disposicion">Tastenanordnung</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Füllt den Bildschirm, indem das Spielbild gestreckt wird (ohne schwarze Balken)</string>
     <string name="lz_modo_pantalla">Bild</string>
     <string name="lz_modo_original">Original (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Breitbild (experimentell)</string>
+    <string name="lz_pantalla_ancha_exp">Breitbild</string>
     <string name="lz_pantalla_ancha_exp_sub">Mehr Umgebung an den Seiten im Spiel und im Editor; Menüs werden gestreckt. Manche Bildschirme, z. B. die Anpassung aus dem Pausenmenü, können leere Bereiche an den Seiten zeigen.</string>
     <string name="lz_lan_game" formatted="false">LAN-Spiel</string>
     <string name="lz_nombre_pedir" formatted="false">Wähle deinen Spielernamen. Er wird für deinen Fortschritt und in LAN-Spielen verwendet und kann später nicht geändert werden.</string>

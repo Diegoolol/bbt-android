@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">Brak plików</string>
     <string name="lz_cabezas" formatted="false">Własne głowy</string>
     <string name="lz_cabezas_sub" formatted="false">Wstaw własne obrazy na głowy i twarze więźniów</string>
-    <string name="lz_cab_nativo" formatted="false">Twoje obrazy widać tylko z natywnym rendererem (Ekran > Renderer)</string>
     <string name="lz_cab_ayuda" formatted="false">Dotknij głowy, aby wstawić swój obraz. Zielona ramka = zmienione. Niektóre to tylko część twarzy (oczy, usta…) rysowana na kształcie głowy: zobacz miniaturę i użyj obrazu w tym samym stylu. Zmiany będą widoczne przy następnym uruchomieniu gry.</string>
     <string name="lz_cab_cargando" formatted="false">Wczytywanie głów z gry…</string>
     <string name="lz_cab_sin_juego" formatted="false">Nie udało się wczytać głów. Sprawdź, czy folder gry jest dobrze wybrany (Dane > Folder gry).</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">Ruch</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Krzyżak</string>
-    <string name="lz_renderizador">Renderer</string>
-    <string name="lz_emulado">Emulowany</string>
-    <string name="lz_nativo">Natywny (eksperymentalny)</string>
     <string name="lz_al_iniciar">Stosowane przy uruchomieniu gry</string>
     <string name="lz_cargando">Wczytywanie…</string>
     <string name="lz_disposicion">Układ przycisków</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Fills the screen by stretching the game image (no black bars)</string>
     <string name="lz_modo_pantalla">Picture</string>
     <string name="lz_modo_original">Original (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Widescreen (experimental)</string>
+    <string name="lz_pantalla_ancha_exp">Widescreen</string>
     <string name="lz_pantalla_ancha_exp_sub">More of the level on the sides in gameplay and the editor; menus are stretched. Some screens, like customization from the pause menu, may show empty areas on the sides.</string>
     <string name="lz_lan_game" formatted="false">Gra LAN</string>
     <string name="lz_nombre_pedir" formatted="false">Wybierz nazwę gracza. Jest używana dla postępu i w grach LAN i nie będzie można jej później zmienić.</string>

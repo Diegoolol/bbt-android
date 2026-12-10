@@ -115,7 +115,6 @@
     <string name="lz_copia_boton" formatted="false">File mancanti</string>
     <string name="lz_cabezas" formatted="false">Teste personalizzate</string>
     <string name="lz_cabezas_sub" formatted="false">Metti le tue immagini sulle teste e sui volti dei prigionieri</string>
-    <string name="lz_cab_nativo" formatted="false">Le tue immagini si vedono solo con il renderer nativo (Schermo > Renderer)</string>
     <string name="lz_cab_ayuda" formatted="false">Tocca una testa per usare la tua immagine. Bordo verde = cambiata. Alcune sono solo una parte del volto (occhi, bocca…) disegnata sopra la forma: guarda la miniatura e usa un\'immagine dello stesso stile. Le modifiche si vedono al prossimo avvio del gioco.</string>
     <string name="lz_cab_cargando" formatted="false">Lettura delle teste dal gioco…</string>
     <string name="lz_cab_sin_juego" formatted="false">Impossibile leggere le teste. Controlla che la cartella del gioco sia corretta (Dati > Cartella del gioco).</string>
@@ -133,9 +132,6 @@
     <string name="lz_movimiento">Movimento</string>
     <string name="lz_joystick">Joystick</string>
     <string name="lz_cruceta">Croce direzionale</string>
-    <string name="lz_renderizador">Renderer</string>
-    <string name="lz_emulado">Emulato</string>
-    <string name="lz_nativo">Nativo (sperimentale)</string>
     <string name="lz_al_iniciar">Si applica all\'avvio del gioco</string>
     <string name="lz_cargando">Caricamento…</string>
     <string name="lz_disposicion">Disposizione dei pulsanti</string>
@@ -175,7 +171,7 @@
     <string name="lz_pantalla_ancha_sub" formatted="false">Riempie lo schermo allungando l\'immagine del gioco (senza bande nere)</string>
     <string name="lz_modo_pantalla">Immagine</string>
     <string name="lz_modo_original">Originale (16:9)</string>
-    <string name="lz_pantalla_ancha_exp">Schermo largo (sperimentale)</string>
+    <string name="lz_pantalla_ancha_exp">Schermo largo</string>
     <string name="lz_pantalla_ancha_exp_sub">Più scenario ai lati in partita e nell\'editor; i menu vengono allungati. Alcune schermate, come la personalizzazione dalla pausa, possono mostrare zone vuote ai lati.</string>
     <string name="lz_lan_game" formatted="false">Partita LAN</string>
     <string name="lz_nombre_pedir" formatted="false">Scegli il tuo nome giocatore. Viene usato per i tuoi progressi e nelle partite LAN e non potrà essere cambiato.</string>

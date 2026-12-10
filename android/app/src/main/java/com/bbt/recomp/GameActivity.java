@@ -121,6 +121,11 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
                 Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
                 Os.setenv("BBT_LAN_GAME_TEXT", bbtCtx.getString(R.string.lz_lan_game), true);   // "Xbox LIVE Game" del menú -> LAN
+                // Jugar por internet: IP de la VPN (Tailscale/ZeroTier) y las IP de anfitriones a las que preguntar directo.
+                android.content.SharedPreferences bbtPrefsVpn = bbtCtx.getSharedPreferences("bbt", android.content.Context.MODE_PRIVATE);
+                boolean bbtVpn = bbtPrefsVpn.getBoolean("lan_vpn", false);
+                Os.setenv("BBT_LAN_VPN", bbtVpn ? "1" : "0", true);
+                Os.setenv("BBT_LAN_IPS", bbtVpn ? bbtPrefsVpn.getString("lan_ips", "") : "", true);
             }
             SharedPreferences bbtPrefs = getSharedPreferences("bbt", MODE_PRIVATE);
             Os.setenv("BBT_VIBRATION", bbtPrefs.getBoolean("vibracion", true) ? "1" : "0", true);
@@ -1038,7 +1043,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             args.add("--nx_min_frame_vblanks=1");
         }
         args.add("--kernel.license_mask=1");
-        args.add("--bbt_skip_live_warning=" + getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("saltar_aviso", true));
+        args.add("--bbt_skip_live_warning=true");   // siempre: el aviso de Xbox Live ya no es opcional
         final int modoImagen = MainActivity.modoPantalla(getSharedPreferences("bbt", MODE_PRIVATE));
         // Pantalla ancha (experimental): los ganchos del juego se activan si existe este archivo.
         try {

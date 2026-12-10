@@ -182,4 +182,10 @@
     <string name="lz_nombre_fijo" formatted="false">Der Name kann nicht geändert werden: dein Fortschritt und LAN-Spiele hängen davon ab.</string>
     <string name="lz_nombre_invalido" formatted="false">1–15 Buchstaben, Zahlen, Leerzeichen, _ oder -</string>
     <string name="lz_mochila_elegir" formatted="false">Rucksack wählen</string>
+    <string name="lz_lan_vpn">Über das Internet spielen (VPN)</string>
+    <string name="lz_lan_vpn_sub">Nutzt deine Tailscale- oder ZeroTier-IP. Auf jedem Handy einschalten.</string>
+    <string name="lz_lan_ips">Host-IP</string>
+    <string name="lz_lan_ips_sub">Zum Beitreten über das Internet. Mehrere mit Kommas trennen.</string>
+    <string name="lz_lan_ips_vacia">Keine</string>
+    <string name="lz_lan_ips_invalida">Ungültige IP: %1$s</string>
 </resources>

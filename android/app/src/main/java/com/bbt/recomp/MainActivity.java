@@ -176,6 +176,32 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Muestra una pantalla del lanzador: la anterior se disuelve encima de la nueva, así lo que no cambia se queda quieto. */
+    private void mostrarConFundido(View v) {
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(OSCURO));
+        android.view.ViewGroup cont = findViewById(android.R.id.content);
+        android.graphics.Bitmap foto = null;
+        View vieja = (cont != null && cont.getChildCount() > 0) ? cont.getChildAt(0) : null;
+        if (vieja != null && vieja.getWidth() > 0 && vieja.getHeight() > 0) {
+            try {
+                foto = android.graphics.Bitmap.createBitmap(vieja.getWidth(), vieja.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+                vieja.draw(new android.graphics.Canvas(foto));
+            } catch (Throwable e) { foto = null; }
+        }
+        v.setAlpha(1f);
+        v.setTranslationY(0f);
+        setContentView(v);
+        if (foto == null || cont == null) return;
+        final android.view.ViewGroup c = cont;
+        final ImageView capa = new ImageView(this);
+        capa.setScaleType(ImageView.ScaleType.MATRIX);   // la foto en su sitio exacto, sin escalar
+        capa.setImageBitmap(foto);
+        c.addView(capa, new FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        capa.animate().alpha(0f).setDuration(220)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.2f))
+                .withEndAction(new Runnable() { @Override public void run() { c.removeView(capa); } }).start();
+    }
+
     private void pantallaCompleta() {
         if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
             getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
@@ -450,9 +476,41 @@ public class MainActivity extends Activity {
         inicioCarga = android.os.SystemClock.uptimeMillis();
         comprobarCopiaEnSegundoPlano();
         vigilarCarga.run();
-        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(MATCH, (int) (58 * d));
-        jlp.topMargin = (int) (12 * d);
-        tarjeta.addView(jugar, jlp);
+        // Brillo difuminado que respira despacio alrededor de Jugar (solo cambia su opacidad; el botón no crece).
+        FrameLayout marcoJugar = new FrameLayout(this);
+        final float mBoton = 10 * d;   // espacio para el resplandor
+        View haloJugar = new View(this) {
+            private final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF rb = new android.graphics.RectF();
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                pb.setStyle(android.graphics.Paint.Style.STROKE);
+                pb.setStrokeWidth(2.5f * d);
+                pb.setColor(VERDE);
+                pb.setShadowLayer(10 * d, 0, 0, VERDE);
+                float e = mBoton - 3 * d;
+                rb.set(e, e, getWidth() - e, getHeight() - e);
+                c.drawRoundRect(rb, 19 * d, 19 * d, pb);
+            }
+        };
+        haloJugar.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // el difuminado (sombra) se dibuja por software
+        marcoJugar.addView(haloJugar, new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout.LayoutParams bjp = new FrameLayout.LayoutParams(MATCH, MATCH);
+        bjp.setMargins((int) mBoton, (int) mBoton, (int) mBoton, (int) mBoton);
+        marcoJugar.addView(jugar, bjp);
+        haloJugar.setAlpha(0.85f);   // resplandor fijo, sin animación
+        // El icono ▶ avanza un poquito y regresa cada ~2 s.
+        final android.animation.ObjectAnimator moverIcono = android.animation.ObjectAnimator.ofFloat(
+                iconoJugar, "translationX", 0f, 5 * d, 0f, 0f, 0f, 0f);
+        moverIcono.setDuration(2000);
+        moverIcono.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        moverIcono.setInterpolator(new android.view.animation.LinearInterpolator());
+        iconoJugar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { moverIcono.start(); }
+            @Override public void onViewDetachedFromWindow(View v) { moverIcono.cancel(); v.setTranslationX(0f); }
+        });
+        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(MATCH, (int) (58 * d + 2 * mBoton));
+        jlp.topMargin = (int) (2 * d);
+        tarjeta.addView(marcoJugar, jlp);
 
         LinearLayout ajustes = new LinearLayout(this);
         ajustes.setGravity(Gravity.CENTER);
@@ -486,7 +544,7 @@ public class MainActivity extends Activity {
         llp.bottomMargin = (int) (alto * 0.07f);
         raiz.addView(legal, llp);
 
-        setContentView(raiz);
+        mostrarConFundido(raiz);
         jugar.requestFocus();
     }
 
@@ -553,7 +611,7 @@ public class MainActivity extends Activity {
 
         dibujarSecciones();
         dibujarPanel();
-        setContentView(raiz);
+        mostrarConFundido(raiz);
     }
 
     private void dibujarSecciones() {
@@ -568,11 +626,92 @@ public class MainActivity extends Activity {
             sec.setFocusable(true);
             sec.setOnClickListener(v -> {
                 seccionActual = k;
+                // Al cambiar de categoría, el panel entra con un fundido y un pequeño desplazamiento.
+                panelAjustes.setAlpha(0f);
+                panelAjustes.setTranslationX(24 * d);
+                panelAjustes.animate().alpha(1f).translationX(0f).setDuration(180)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                 dibujarSecciones();
                 dibujarPanel();
             });
             listaSecciones.addView(sec, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (42 * d)));
         }
+    }
+
+    /** Muestra u oculta una fila de los ajustes creciendo/encogiendo su altura con un fundido. */
+    private void desplegar(final View v, final boolean mostrar) {
+        final ViewGroup.LayoutParams lp = v.getLayoutParams();
+        int desde, hasta;
+        if (mostrar) {
+            View padre = (View) v.getParent();
+            int ancho = padre.getWidth() - padre.getPaddingLeft() - padre.getPaddingRight();
+            v.measure(View.MeasureSpec.makeMeasureSpec(ancho, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            desde = 0;
+            hasta = v.getMeasuredHeight();
+            lp.height = 0;
+            v.setAlpha(0f);
+            v.setVisibility(View.VISIBLE);
+        } else {
+            if (v.getVisibility() != View.VISIBLE) return;
+            desde = v.getHeight();
+            hasta = 0;
+        }
+        v.requestLayout();
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofInt(desde, hasta);
+        a.setDuration(240);
+        a.setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f));
+        a.addUpdateListener(an -> {
+            lp.height = (int) an.getAnimatedValue();
+            v.setAlpha(mostrar ? an.getAnimatedFraction() : 1f - an.getAnimatedFraction());
+            v.requestLayout();
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) {
+                if (!mostrar) v.setVisibility(View.GONE);
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                v.setAlpha(1f);
+                v.requestLayout();
+            }
+        });
+        a.start();
+    }
+
+    private String textoIps() {
+        String s = prefs.getString("lan_ips", "");
+        return s.isEmpty() ? t(R.string.lz_lan_ips_vacia) : s;
+    }
+
+    /** IP de los anfitriones para unirse por internet (separadas por comas); vacío = solo la red local. */
+    private void editarIps() {
+        final android.widget.EditText campo = new android.widget.EditText(this);
+        campo.setSingleLine(true);
+        campo.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        campo.setHint("100.64.0.1");
+        campo.setText(prefs.getString("lan_ips", ""));
+        FrameLayout marcoIp = new FrameLayout(this);
+        marcoIp.setPadding(0, (int) (8 * d), 0, 0);
+        marcoIp.addView(campo);
+        new Dialogo()
+                .setTitle(t(R.string.lz_lan_ips))
+                .setMessage(t(R.string.lz_lan_ips_sub))
+                .setView(marcoIp)
+                .setPositiveButton(android.R.string.ok, (di, b) -> {
+                    StringBuilder sb = new StringBuilder();
+                    for (String u : campo.getText().toString().trim().split("[,;\\s]+")) {
+                        if (u.isEmpty()) continue;
+                        if (!u.matches("((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)")) {
+                            aviso(t(R.string.lz_lan_ips_invalida, u));
+                            return;
+                        }
+                        if (sb.length() > 0) sb.append(',');
+                        sb.append(u);
+                    }
+                    prefs.edit().putString("lan_ips", sb.toString()).apply();
+                    dibujarPanel();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void dibujarPanel() {
@@ -597,7 +736,17 @@ public class MainActivity extends Activity {
                 int idi = Math.max(0, Math.min(IDIOMAS.length - 1, prefs.getInt("idioma", 0)));
                 panelAjustes.addView(fila(t(R.string.lz_idioma), t(R.string.lz_idioma_sub),
                         pildora(idi == 0 ? t(R.string.lz_idioma_auto) : IDIOMAS[idi], v -> elegirIdioma())));
-                panelAjustes.addView(fila(t(R.string.lz_saltar_aviso), null, interruptor("saltar_aviso", true)));
+                panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("red_lan", true)));
+                // La IP solo sirve jugando por internet: su fila se despliega o pliega con el interruptor de la VPN.
+                final View filaIp = fila(t(R.string.lz_lan_ips), t(R.string.lz_lan_ips_sub), pildora(textoIps(), v -> editarIps()));
+                filaIp.setVisibility(prefs.getBoolean("lan_vpn", false) ? View.VISIBLE : View.GONE);
+                Switch swVpn = interruptor("lan_vpn", false);
+                swVpn.setOnCheckedChangeListener((b, activo) -> {
+                    prefs.edit().putBoolean("lan_vpn", activo).apply();
+                    desplegar(filaIp, activo);
+                });
+                panelAjustes.addView(fila(t(R.string.lz_lan_vpn), t(R.string.lz_lan_vpn_sub), swVpn));
+                panelAjustes.addView(filaIp);
                 panelAjustes.addView(fila(t(R.string.lz_informe), t(R.string.lz_informe_sub),
                         pildora("›", v -> crearInforme(null))));
                 break;
@@ -624,8 +773,6 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_vibracion_toque), null, interruptor("vibracion_toque", true)));
                 panelAjustes.addView(fila(t(R.string.lz_vibracion_intensidad), null,
                         deslizador("vibracion_toque_nivel", 100, 20, 100, v -> v + "%")));
-                panelAjustes.addView(fila(t(R.string.lz_posicion), t(R.string.lz_proximamente), pildora(t(R.string.lz_editar),
-                        v -> Toast.makeText(this, t(R.string.lz_proximamente), Toast.LENGTH_SHORT).show())));
                 break;
             case 3:   // Pantalla
                 panelAjustes.addView(fila(t(R.string.lz_modo_pantalla),
@@ -649,7 +796,6 @@ public class MainActivity extends Activity {
                         pildora("›", v -> elegirGenerar())));
                 panelAjustes.addView(fila(t(R.string.lz_mods), t(R.string.lz_mods_sub), pildora("›", v -> mostrarMods())));
                 panelAjustes.addView(fila(t(R.string.lz_copia), t(R.string.lz_copia_sub), pildora("›", v -> comprobarCopiaAhora())));
-                panelAjustes.addView(fila(t(R.string.lz_teatro), t(R.string.lz_teatro_sub), interruptor("red_lan", true)));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
                 if (!prefs.getString("ruta_juego", "").isEmpty())
@@ -657,8 +803,6 @@ public class MainActivity extends Activity {
                         prefs.edit().remove("ruta_juego").apply();
                         dibujarPanel();
                     })));
-                panelAjustes.addView(fila(t(R.string.lz_restablecer_ajustes), t(R.string.lz_restablecer_sub),
-                        pildora("›", v -> restablecerAjustes())));
                 break;
             }
             default:   // Acerca de
@@ -666,6 +810,8 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_dispositivo), null, pildora(dispositivo(), null)));
                 panelAjustes.addView(fila(t(R.string.lz_repositorio), t(R.string.lz_repositorio_sub), pildora(t(R.string.lz_abrir),
                         v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO))))));
+                panelAjustes.addView(fila(t(R.string.lz_restablecer_ajustes), t(R.string.lz_restablecer_sub),
+                        pildora("›", v -> restablecerAjustes())));
                 break;
         }
     }
@@ -1481,7 +1627,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
         tlp.leftMargin = (int) (12 * d);
         barra.addView(titulo, tlp);
-        barra.addView(pildora(t(R.string.lz_mods_instalar), v -> elegirModZip()));
+        TextView instalarZip = pildora(t(R.string.lz_mods_instalar), v -> elegirModZip());
+        instalarZip.setBackground(fondoRedondeado(VERDE, 999, 0));   // verde, como Jugar, para que destaque
+        instalarZip.setTextColor(OSCURO);
+        barra.addView(instalarZip);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) (ancho * 0.94f), WRAP, Gravity.TOP | Gravity.START);
         blp.leftMargin = (int) (ancho * 0.03f);
         blp.topMargin = (int) (alto * 0.05f);
@@ -1556,7 +1705,7 @@ public class MainActivity extends Activity {
                 panel.addView(h);
             }
         }
-        setContentView(raiz);
+        mostrarConFundido(raiz);
     }
 
     private View conMargen(View v) {
@@ -1654,7 +1803,12 @@ public class MainActivity extends Activity {
     // Se hace mientras el botón Jugar dice "Cargando": si faltan archivos, el botón lo dice y al pulsarlo sale el aviso.
     private volatile Copia.Resultado copiaResultado;
 
+    // La copia se comprueba una vez por arranque; al volver de Ajustes ya no hace falta (salvo si cambió la carpeta).
+    private boolean copiaVigente = false;
+
     private void comprobarCopiaEnSegundoPlano() {
+        if (copiaVigente) return;
+        copiaVigente = true;
         copiaResultado = null;
         final File juego = gameDir(this);
         new Thread(() -> copiaResultado = comprobarCopia(juego)).start();
@@ -1760,7 +1914,7 @@ public class MainActivity extends Activity {
         TextView estado = texto(t(R.string.lz_cab_cargando), medium, 13, 0xFFB0B4BA);
         estado.setPadding(0, (int) (12 * d), 0, 0);
         panel.addView(estado);
-        setContentView(raiz);
+        mostrarConFundido(raiz);
 
         // El catálogo se lee del .baf del juego (unos 18 MB descomprimidos): en otro hilo, y una vez por sesión.
         final File base = getExternalFilesDir(null);
@@ -1933,6 +2087,7 @@ public class MainActivity extends Activity {
         } else if (peticion == PEDIR_MOCHILA) {
             crearMochila(datos.getData());
         } else if (peticion == PEDIR_CARPETA) {
+            copiaVigente = false;   // otra carpeta: hay que volver a comprobar la copia
             String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));
             if (ruta == null) {
                 aviso(t(R.string.lz_ruta_no_valida));

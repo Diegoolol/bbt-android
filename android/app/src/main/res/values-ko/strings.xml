@@ -182,4 +182,10 @@
     <string name="lz_nombre_fijo" formatted="false">이름은 바꿀 수 없습니다. 진행 상황과 LAN 게임이 이 이름에 의존합니다.</string>
     <string name="lz_nombre_invalido" formatted="false">1~15자의 문자, 숫자, 공백, _ 또는 -를 사용하세요</string>
     <string name="lz_mochila_elegir" formatted="false">배낭 선택</string>
+    <string name="lz_lan_vpn">인터넷으로 플레이 (VPN)</string>
+    <string name="lz_lan_vpn_sub">Tailscale 또는 ZeroTier IP를 사용합니다. 모든 휴대폰에서 켜세요.</string>
+    <string name="lz_lan_ips">호스트 IP</string>
+    <string name="lz_lan_ips_sub">인터넷으로 참가합니다. 여러 개는 쉼표로 구분하세요.</string>
+    <string name="lz_lan_ips_vacia">없음</string>
+    <string name="lz_lan_ips_invalida">잘못된 IP: %1$s</string>
 </resources>

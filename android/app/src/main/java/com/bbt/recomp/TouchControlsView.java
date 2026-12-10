@@ -1031,6 +1031,8 @@ public class TouchControlsView extends View {
     }
 
     /** Icono de cada botón según la pantalla; null = su letra (o el dibujo de siempre). */
+    private Drawable vExpulsar;   // RB del lobby del anfitrión (LAN)
+
     private Drawable iconoVectorial(Btn b) {
         if (!vectoresCargados) cargarVectores();
         // Editando un nivel (en el editor y con la situación de juego).
@@ -1051,6 +1053,14 @@ public class TouchControlsView extends View {
         if (gameContext == CTX_CUSTOM || gameContext == CTX_SALA || gameContext == CTX_SALA_INVITADO) {
             if (b.label.equals("LT")) return vIzquierda;
             if (b.label.equals("RT")) return vDerecha;
+        }
+        // Lobby del anfitrión (LAN): LB muestra los controles (como en el editor) y RB expulsa al jugador elegido.
+        if (gameContext == CTX_SALA) {
+            if (b.bit == LB) return vControles;
+            if (b.bit == RB) {
+                if (vExpulsar == null) vExpulsar = getContext().getDrawable(R.drawable.ic_btn_expulsar);
+                return vExpulsar;
+            }
         }
         // Menús del editor: la LB muestra los botones.
         if (editandoNivel && b.bit == LB) return vControles;

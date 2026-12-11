@@ -1422,28 +1422,11 @@ extern "C" int64_t BbtUltimaConsulta(uint32_t id);   // definida al final del ar
 extern "C" JNIEXPORT jint JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   jint c = BbtContextoTactil();
-  if (c == 0 && bbt_pausa::Ms() - bbt_pausa::pedida.load(std::memory_order_relaxed) < 800) c = 2;   // pausa pedida
-  // Telón (entrar o reiniciar un nivel, empezar o terminar un capítulo, también en LAN): el juego deja de
-  // consultar Y (botón 31), que en partida consulta en cada fotograma. Sin botones hasta que vuelva.
-  {
-    static int64_t hueco = 0;                 // inicio del tramo sin consultar Y
-    static uint64_t vistos[2] = {0, 0};       // botones consultados durante ese tramo
+  // Telón: solo ocultar botones (c = 6) si el juego lleva >800ms sin consultar
+  // NINGUNA acción/movimiento de partida (IDs 13..31), evitando falsos positivos en barandales.
+  if (c == 0 && !bbt_ctx::g_en_editor.load(std::memory_order_relaxed)) {
     const int64_t ahora = bbt_ctx::AhoraMs();
-    const int64_t y = BbtUltimaConsulta(31);
-    const bool sinY = c == 0 && !bbt_ctx::g_en_editor.load(std::memory_order_relaxed) &&
-                      y != 0 && ahora - y > 800;   // teletransporte corto ~0.6 s: sin parpadeo; telón 5 s o más
-    if (sinY) {
-      c = 6;
-      if (!hueco) hueco = y;
-      for (uint32_t n = 0; n < 128; ++n)
-        if (n != 31 && BbtUltimaConsulta(n) > y) vistos[n >> 6] |= 1ull << (n & 63);
-    } else if (hueco) {
-      std::string ids;
-      for (uint32_t n = 0; n < 128; ++n)
-        if (vistos[n >> 6] & (1ull << (n & 63))) ids += " " + std::to_string(n);
-      REXLOG_INFO("BBT hueco sin Y: {} ms, consultados:{}", ahora - hueco, ids.empty() ? " (ninguno)" : ids);
-      hueco = 0; vistos[0] = vistos[1] = 0;
-    }
+    if (BbtUltimaConsulta(31) != 0 && !BbtConsultasDePartida(ahora - 800)) c = 6;
   }
   bbt_pausa::ctx.store(c, std::memory_order_relaxed);
   return c;

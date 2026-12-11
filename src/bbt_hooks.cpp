@@ -1422,6 +1422,7 @@ extern "C" int64_t BbtUltimaConsulta(uint32_t id);   // definida al final del ar
 extern "C" JNIEXPORT jint JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   jint c = BbtContextoTactil();
+  if (c == 0 && bbt_pausa::Ms() - bbt_pausa::pedida.load(std::memory_order_relaxed) < 800) c = 2;   // pausa pedida
   // Telón: solo ocultar botones (c = 6) si el juego lleva >800ms sin consultar
   // NINGUNA acción/movimiento de partida (IDs 13..31), evitando falsos positivos en barandales.
   if (c == 0 && !bbt_ctx::g_en_editor.load(std::memory_order_relaxed)) {

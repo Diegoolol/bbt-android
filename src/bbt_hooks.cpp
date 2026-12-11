@@ -492,6 +492,7 @@ void BbtNoticias(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
 void BbtNotaSala();                                   // definida más abajo
+void BbtNotaResultados();   // definida al final del archivo
 void BbtNotaSalidaMenu();                             // definida más abajo
 void BbtDiagTextoDialogo(uint32_t lr, uint32_t texto);  // definida más abajo
 REX_HOOK_RAW(sub_821AE6F8) {
@@ -501,6 +502,10 @@ REX_HOOK_RAW(sub_821AE6F8) {
   if (uint32_t(ctx.lr) >= 0x821E5600u && uint32_t(ctx.lr) < 0x821E5A80u)
     BbtNotaSala();
   if (bbt_texto_id == 901u) BbtNotaSala();   // cartel "LB Buttons": lista de partidas y salas en línea
+  if (bbt_texto_id == 648u) BbtNotaSalidaMenu();   // desconexión en LAN: salir al menú con A/B
+  // Ventana de resultados ("scene clear" y "Replay Level"): se dibuja en cada fotograma desde aquí.
+  if (bbt_texto_id == 639u || uint32_t(ctx.lr) == 0x821E2B8Cu || uint32_t(ctx.lr) == 0x821E2CB0u)
+    BbtNotaResultados();
   if (uint32_t(ctx.lr) == 0x8225475Cu || uint32_t(ctx.lr) == 0x82254894u) BbtNotaLista();
   if (uint32_t(ctx.lr) == 0x821EA2A4u || uint32_t(ctx.lr) == 0x821EA300u ||
       uint32_t(ctx.lr) == 0x821EA344u ||
@@ -549,6 +554,8 @@ inline int64_t AhoraMs() {
              std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 std::atomic<int64_t> g_menu{0}, g_pausa{0}, g_custom{0}, g_mundo{0}, g_frontend{0};
+std::atomic<bool> g_en_editor{false};   // en el modo editor: sus listas usan el mismo cartel que la sala en línea
+std::atomic<long long> g_resultados{0};   // ventana de resultados (texto 639)
 std::atomic<int64_t> g_lista{0};          // lista de opciones de los menús (modos, ajustes...)
 std::atomic<int64_t> g_pausa_cierre{0};   // menú de pausa en su animación de cierre
 std::atomic<int64_t> g_salida_menu{0};
@@ -567,7 +574,16 @@ std::atomic<bool> g_tras_custom{false};     // tras la personalización: pantall
 extern "C" __attribute__((weak)) volatile int bbt_red_rol;
 static int BbtRolRed() { return &bbt_red_rol ? bbt_red_rol : 0; }
 
-void BbtNotaSala() { bbt_ctx::g_sala.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed); }
+// Las listas del editor (cargar nivel, editar playlists) usan el mismo componente y el cartel "LB Buttons" que
+// la sala en línea: en el editor no cuentan como sala.
+void BbtNotaSala() {
+  if (bbt_ctx::g_en_editor.load(std::memory_order_relaxed)) return;
+  bbt_ctx::g_sala.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+}
+void BbtMarcaEditor() {
+  bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+  bbt_ctx::g_en_editor.store(true, std::memory_order_relaxed);
+}
 
 // ---- Descubrimiento de pantallas: desde dónde se llama a sub_821AE160 en cada una ----
 REXCVAR_DEFINE_BOOL(bbt_ui_diag, false, "BBT",
@@ -720,7 +736,7 @@ REX_HOOK_RAW(sub_821AE160) {
       const uint32_t tipo = REX_LOAD_U32(ctx.r29.u32 + 20);
       bbt_ctx::g_popup_tipo.store(tipo, std::memory_order_relaxed);
       // La ventana de tipo 12 es el menú del editor de niveles: activa la zona del editor.
-      if (tipo == 12) bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+      if (tipo == 12) BbtMarcaEditor();
     }
   }
   else if (lr >= 0x82295E98u && lr < 0x822960C0u) {
@@ -1235,7 +1251,7 @@ REX_HOOK_RAW(sub_821AADA8) {
   // Paneles del editor de niveles (medidos con --bbt_ui_diag).
   if (lr == 0x821F4978u || lr == 0x821F4AC4u || lr == 0x821F55C8u || lr == 0x821CE774u ||
       lr == 0x821CE830u || lr == 0x821CEAB4u || lr == 0x821D4DE0u)
-    bbt_ctx::g_editor.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+    BbtMarcaEditor();
   BbtDiagNota(2, lr);
   if (lr >= 0x821F1618u && lr < 0x821F1FE8u) {
     bbt_ctx::g_custom.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
@@ -1244,7 +1260,7 @@ REX_HOOK_RAW(sub_821AADA8) {
     if (bbt_ctx::g_desde_menu.load(std::memory_order_relaxed))
       bbt_ctx::g_tras_custom.store(true, std::memory_order_relaxed);
     bbt_ctx::g_desde_menu.store(false, std::memory_order_relaxed);   // tras la personalización ya se juega
-    bbt_ctx::g_editor.store(0, std::memory_order_relaxed);   // se sale del editor al pasar por la personalización
+    { bbt_ctx::g_editor.store(0, std::memory_order_relaxed); bbt_ctx::g_en_editor.store(false, std::memory_order_relaxed); }   // se sale del editor al pasar por la personalización
   }
   else {   // cualquier otro panel (ajustes y otros menús): nunca aparece jugando
     bbt_ctx::g_menu.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
@@ -1375,6 +1391,12 @@ static jint BbtContextoTactil() {
   if (rex::kernel::xam::xeXamIsUIActive()) ui_hasta.store(t + 500, std::memory_order_relaxed);
   static std::atomic<int64_t> ultimo_ms{0};
   const jint c = BbtContextoCalculado();
+  if (c == 5 || c == 6 || c == 8) bbt_ctx::g_en_editor.store(false, std::memory_order_relaxed);   // fuera del editor
+  // Ventana de resultados al terminar un nivel (también en LAN): solo Y (reiniciar).
+  if (c == 0 || c == 9 || c == 10) {
+      const auto r = bbt_ctx::g_resultados.load(std::memory_order_relaxed);
+      if (r != 0 && (long long)(bbt_ctx::AhoraMs() - r) < 500) return 12;
+  }
   if (c == 0 && t < ui_hasta.load(std::memory_order_relaxed)) return ultimo.load(std::memory_order_relaxed);
   // Al salir de la pausa hacia "partida", se sigue en pausa hasta que el juego consulte los botones de acción: al
   // reanudar lo hace enseguida; al abrir otra pantalla desde la pausa (Player Stats...), en la transición no se dibuja
@@ -1396,10 +1418,33 @@ static jint BbtContextoTactil() {
   return c;
 }
 
+extern "C" int64_t BbtUltimaConsulta(uint32_t id);   // definida al final del archivo
 extern "C" JNIEXPORT jint JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   jint c = BbtContextoTactil();
   if (c == 0 && bbt_pausa::Ms() - bbt_pausa::pedida.load(std::memory_order_relaxed) < 800) c = 2;   // pausa pedida
+  // Telón (entrar o reiniciar un nivel, empezar o terminar un capítulo, también en LAN): el juego deja de
+  // consultar Y (botón 31), que en partida consulta en cada fotograma. Sin botones hasta que vuelva.
+  {
+    static int64_t hueco = 0;                 // inicio del tramo sin consultar Y
+    static uint64_t vistos[2] = {0, 0};       // botones consultados durante ese tramo
+    const int64_t ahora = bbt_ctx::AhoraMs();
+    const int64_t y = BbtUltimaConsulta(31);
+    const bool sinY = c == 0 && !bbt_ctx::g_en_editor.load(std::memory_order_relaxed) &&
+                      y != 0 && ahora - y > 800;   // teletransporte corto ~0.6 s: sin parpadeo; telón 5 s o más
+    if (sinY) {
+      c = 6;
+      if (!hueco) hueco = y;
+      for (uint32_t n = 0; n < 128; ++n)
+        if (n != 31 && BbtUltimaConsulta(n) > y) vistos[n >> 6] |= 1ull << (n & 63);
+    } else if (hueco) {
+      std::string ids;
+      for (uint32_t n = 0; n < 128; ++n)
+        if (vistos[n >> 6] & (1ull << (n & 63))) ids += " " + std::to_string(n);
+      REXLOG_INFO("BBT hueco sin Y: {} ms, consultados:{}", ahora - hueco, ids.empty() ? " (ninguno)" : ids);
+      hueco = 0; vistos[0] = vistos[1] = 0;
+    }
+  }
   bbt_pausa::ctx.store(c, std::memory_order_relaxed);
   return c;
 }
@@ -2270,3 +2315,13 @@ REX_HOOK_RAW(sub_821AE0C8) {
   __imp__sub_821AE0C8(ctx, base);
 }
 // ===== fin BBT =====
+
+// Resultados del nivel: el juego pide el texto 639 ("Replay Level").
+void BbtNotaResultados() {
+    bbt_ctx::g_resultados.store(bbt_ctx::AhoraMs(), std::memory_order_relaxed);
+}
+
+// Última vez que el juego preguntó por el botón N (para la capa táctil).
+extern "C" int64_t BbtUltimaConsulta(uint32_t id) {
+  return id < 128 ? bbt_botones::g_consulta[id].load(std::memory_order_relaxed) : 0;
+}

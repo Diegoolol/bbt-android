@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">인터넷으로 참가합니다. 여러 개는 쉼표로 구분하세요.</string>
     <string name="lz_lan_ips_vacia">없음</string>
     <string name="lz_lan_ips_invalida">잘못된 IP: %1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">소식</string>
 </resources>

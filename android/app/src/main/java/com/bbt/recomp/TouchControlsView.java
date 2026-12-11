@@ -27,7 +27,8 @@ public class TouchControlsView extends View {
     static native boolean nativeEnEditor();      // zona del editor de niveles   // botones que consulta la pantalla (formato XInput)
 
     // ---- Situación del juego (la detecta C++): qué controles mostrar ----
-    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8, CTX_SALA = 9, CTX_SALA_INVITADO = 10, CTX_LISTA_LAN = 11;
+    static final int CTX_GAME = 0, CTX_MENU = 1, CTX_PAUSE = 2, CTX_CUSTOM = 3, CTX_CUTSCENE = 4, CTX_TITLE = 5, CTX_NONE = 6, CTX_EDITOR = 7, CTX_MAIN = 8, CTX_SALA = 9, CTX_SALA_INVITADO = 10, CTX_LISTA_LAN = 11, CTX_RESULTADOS = 12;
+    private android.graphics.drawable.Drawable iconoReiniciar;   // resultados: reiniciar
     private int gameContext = CTX_NONE;
     private int candidate = CTX_NONE;
     private long candidateSince = 0;
@@ -51,7 +52,7 @@ public class TouchControlsView extends View {
             if (c != candidate) { candidate = c; candidateSince = ahora; }
             long umbral = (c == CTX_PAUSE) ? 80                                   // entrar en la pausa
                         : (c != CTX_GAME) ? 150
-                        : ((gameContext == CTX_PAUSE || gameContext == CTX_EDITOR || gameContext == CTX_CUTSCENE) ? 80 : 300);               // salir de la pausa
+                        : ((gameContext == CTX_PAUSE || gameContext == CTX_EDITOR || gameContext == CTX_CUTSCENE || gameContext == CTX_NONE) ? 80 : 300);               // salir de la pausa
             if (ahora - candidateSince >= umbral) applyContext(c);
             if (gameContext == CTX_EDITOR) actualizarBotonesMenu();
             postDelayed(this, 50);
@@ -125,6 +126,7 @@ public class TouchControlsView extends View {
             // Lista de partidas: A descarga la playlist, B cancela, joystick recorre (sin LB: su panel de ayuda
             // tapa el cartel que la identifica)
             case CTX_LISTA_LAN: bits = A | B; break;
+            case CTX_RESULTADOS: bits = Y; stick = false; break;   // resultados: solo reiniciar
             case CTX_CUTSCENE: bits = START; stick = false; break;
             case CTX_TITLE:    bits = START; stick = false; break;   // tres rayas, no "Skip"
             case CTX_NONE:     bits = 0; stick = false; break;       // logos: sin botones
@@ -408,6 +410,7 @@ public class TouchControlsView extends View {
                 iconoRayas = b.drawable;
                 iconoPausa = getContext().getDrawable(R.drawable.ic_btn_pause);
                 iconoSaltar = getContext().getDrawable(R.drawable.ic_btn_saltar);
+                iconoReiniciar = getContext().getDrawable(R.drawable.ic_btn_reiniciar);
             }
             b.drawable = (gameContext == CTX_GAME && iconoPausa != null) ? iconoPausa
                     : (gameContext == CTX_CUTSCENE && iconoSaltar != null) ? iconoSaltar : iconoRayas;
@@ -1034,6 +1037,7 @@ public class TouchControlsView extends View {
     private Drawable vExpulsar;   // RB del lobby del anfitrión (LAN)
 
     private Drawable iconoVectorial(Btn b) {
+        if (gameContext == CTX_RESULTADOS && b.bit == Y && iconoReiniciar != null) return iconoReiniciar;   // resultados: reiniciar
         if (!vectoresCargados) cargarVectores();
         // Editando un nivel (en el editor y con la situación de juego).
         if (editandoNivel && gameContext == CTX_GAME) {

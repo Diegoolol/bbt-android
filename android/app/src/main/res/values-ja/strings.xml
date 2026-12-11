@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">インターネット経由で参加します。複数はカンマで区切ります。</string>
     <string name="lz_lan_ips_vacia">なし</string>
     <string name="lz_lan_ips_invalida">無効な IP: %1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">ニュース</string>
 </resources>

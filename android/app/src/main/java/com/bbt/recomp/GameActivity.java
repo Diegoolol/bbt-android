@@ -500,7 +500,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         barra.setMax(Math.max(1, total));
         barra.setProgress(hechos);
-        barra.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF6CC88C));
+        barra.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFF2C531));
+        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2A2E35));
         android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(MATCH, (int) (6 * d));
         blp.topMargin = (int) (8 * d);
         blp.bottomMargin = (int) (12 * d);
@@ -531,8 +532,9 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         fila.setGravity(android.view.Gravity.CENTER_VERTICAL);
         fila.setPadding((int) (10 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
         android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
-        fondo.setColor(hecho ? 0xFF272B32 : 0xFF202328);
+        fondo.setColor(0xEB1E2127);
         fondo.setCornerRadius(16 * d);
+        fondo.setStroke((int) Math.max(1, 1.5f * d), hecho ? 0x73F2C531 : 0xFF3A3F47);
         fila.setBackground(fondo);
 
         android.widget.ImageView insignia = new android.widget.ImageView(this);
@@ -614,7 +616,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 t.setText(titulo);
                 t.setTypeface(bold);
                 t.setTextSize(18);
-                t.setTextColor(0xFFF6F6F6);
+                t.setTextColor(0xFFF2C531);
                 panel.addView(t);
             }
             if (!desc.isEmpty()) {
@@ -642,7 +644,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             android.graphics.drawable.GradientDrawable fondoCampo = new android.graphics.drawable.GradientDrawable();
             fondoCampo.setColor(0xFF14161A);
             fondoCampo.setCornerRadius(14 * d);
-            fondoCampo.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
+            fondoCampo.setStroke((int) Math.max(1, 1.5f * d), 0xFFF2C531);
             campo.setBackground(fondoCampo);
             campo.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (10 * d));
             android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(
@@ -698,8 +700,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable();
         f.setCornerRadius(999 * d);
         if (principal) {
-            f.setColor(0xFF6CC88C);
-            b.setTextColor(0xFF14161A);
+            f.setColor(0xFFF2C531);
+            b.setTextColor(0xFF1A1405);
         } else {
             f.setColor(0xFF1E2127);
             f.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
@@ -931,9 +933,9 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         card.setGravity(android.view.Gravity.CENTER_VERTICAL);
         card.setPadding((int) (10 * d), (int) (8 * d), (int) (28 * d), (int) (8 * d));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xF01E2127);
+        bg.setColor(0xEB1E2127);
         bg.setCornerRadius(999 * d);
-        bg.setStroke((int) Math.max(1, 1.5f * d), 0xFF60666E);
+        bg.setStroke((int) Math.max(1, 1.5f * d), 0x73F2C531);   // dorado tenue, como los logros desbloqueados
         card.setBackground(bg);
         card.setElevation(6 * d);
 

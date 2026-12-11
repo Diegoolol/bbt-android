@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">Zum Beitreten über das Internet. Mehrere mit Kommas trennen.</string>
     <string name="lz_lan_ips_vacia">Keine</string>
     <string name="lz_lan_ips_invalida">Ungültige IP: %1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">NEUIGKEITEN</string>
 </resources>

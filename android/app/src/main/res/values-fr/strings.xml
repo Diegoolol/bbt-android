@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">Pour rejoindre par internet. Séparez-en plusieurs par des virgules.</string>
     <string name="lz_lan_ips_vacia">Aucune</string>
     <string name="lz_lan_ips_invalida">IP non valide : %1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">ACTUALITÉS</string>
 </resources>

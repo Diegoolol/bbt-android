@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">通过互联网加入。多个用逗号分隔。</string>
     <string name="lz_lan_ips_vacia">无</string>
     <string name="lz_lan_ips_invalida">无效的 IP：%1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">新聞</string>
 </resources>

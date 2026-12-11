@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">To join over the internet. Separate several with commas.</string>
     <string name="lz_lan_ips_vacia">None</string>
     <string name="lz_lan_ips_invalida">Invalid IP: %1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">NEWS</string>
 </resources>

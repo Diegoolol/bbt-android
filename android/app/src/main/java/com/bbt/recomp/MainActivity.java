@@ -42,7 +42,9 @@ public class MainActivity extends Activity {
     static final String[] IDIOMAS = {"Automático (idioma del teléfono)", "English", "日本語", "Deutsch",
             "Français", "Español", "Italiano", "한국어", "繁體中文", "Português", "简体中文", "Polski", "Русский"};
     static final int TOTAL_LOGROS = 30;
-    static final int VERDE = 0xFF6CC88C, OSCURO = 0xFF14161A, PANEL = 0xF01E2127, BORDE = 0xFF60666E;
+    // VERDE es el color de acento (ahora dorado); ORO_CLARO y ORO_OSCURO, para sus degradados.
+    static final int VERDE = 0xFFF2C531, OSCURO = 0xFF14161A, PANEL = 0xF01E2127, BORDE = 0xFF60666E;
+    static final int ORO_CLARO = 0xFFFFE27A, ORO_OSCURO = 0xFFD49A12, TEXTO_SOBRE_ORO = 0xFF1A1405;
 
     // Noticia del repositorio (noticias/<idioma>.txt), descargada al abrir el lanzador. Solo vale
     // la de esta sesión: sin red, el juego muestra solo el mensaje por defecto y un consejo.
@@ -241,6 +243,64 @@ public class MainActivity extends Activity {
         return v;
     }
 
+    /** Luz suave en forma de elipse: se desvanece por completo antes de su borde (no se ve cortada). */
+    private android.graphics.drawable.Drawable luzElipseFondo(final int color, final int alfa) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint pl = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.DITHER_FLAG);
+            @Override public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                float w = b.width(), h = b.height();
+                if (w <= 0 || h <= 0) return;
+                int rgb = color & 0x00FFFFFF;
+                pl.setShader(new android.graphics.RadialGradient(0, 0, 1,
+                        new int[] {(alfa << 24) | rgb, ((alfa * 2 / 5) << 24) | rgb, ((alfa / 8) << 24) | rgb, rgb},
+                        new float[] {0f, 0.45f, 0.75f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                c.save();
+                c.translate(b.exactCenterX(), b.exactCenterY());
+                c.scale(w / 2, h / 2);
+                c.drawCircle(0, 0, 1, pl);
+                c.restore();
+            }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter f) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    /** Resplandor que sigue el borde redondeado de una tarjeta (los "focos" encendidos), dentro del margen dado. */
+    private android.graphics.drawable.Drawable luzBorde(final int color, final int alfa, final int margen) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint pl = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.DITHER_FLAG);
+            private final android.graphics.RectF r = new android.graphics.RectF();
+            @Override public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                pl.setStyle(android.graphics.Paint.Style.STROKE);
+                pl.setStrokeWidth(4 * d);
+                pl.setColor((alfa << 24) | (color & 0x00FFFFFF));
+                pl.setMaskFilter(new android.graphics.BlurMaskFilter(10 * d, android.graphics.BlurMaskFilter.Blur.NORMAL));
+                r.set(b.left + margen, b.top + margen, b.right - margen, b.bottom - margen);
+                c.drawRoundRect(r, 14 * d, 14 * d, pl);
+            }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter f) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private View luzElipse(int color, int alfa) {
+        View v = new View(this);
+        v.setBackground(luzElipseFondo(color, alfa));
+        return v;
+    }
+
+    /** Fondo del botón Jugar: degradado dorado con un borde claro. */
+    private GradientDrawable fondoJugar() {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {ORO_CLARO, VERDE, ORO_OSCURO});
+        g.setCornerRadius(16 * d);
+        g.setStroke((int) (2 * d), 0x59FFFFFF);
+        return g;
+    }
+
     private GradientDrawable fondoRedondeado(int color, float radioDp, int borde) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
@@ -335,18 +395,26 @@ public class MainActivity extends Activity {
     private FrameLayout fondoLanzador() {
         final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
         FrameLayout raiz = new FrameLayout(this);
-        raiz.setBackgroundColor(0xFF2A2F36);
-        ImageView fondo = new ImageView(this);
-        fondo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        // Degradado oscuro (igual en los dos APK); sin imagen de fondo.
+        GradientDrawable fondoG = new GradientDrawable();
+        fondoG.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        fondoG.setColors(new int[] {0xFF1B1D22, 0xFF111215, 0xFF0C0D0F});
+        fondoG.setGradientCenter(0.2f, 1f);
+        android.util.DisplayMetrics dmF = getResources().getDisplayMetrics();
+        fondoG.setGradientRadius(Math.max(dmF.widthPixels, dmF.heightPixels) * 0.9f);
+        raiz.setBackground(fondoG);
+        // APK personal: su imagen de fondo con una capa oscura (el público no la trae).
         try (InputStream in = getAssets().open("fondo/fondo.jpg")) {
-            fondo.setImageBitmap(BitmapFactory.decodeStream(in));
+            ImageView imagenFondo = new ImageView(this);
+            imagenFondo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            imagenFondo.setImageBitmap(BitmapFactory.decodeStream(in));
+            raiz.addView(imagenFondo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View capa = new View(this);
+            capa.setBackgroundColor(0x59000000);
+            raiz.addView(capa, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (IOException sinImagen) {
-            // Sin imagen: fondo liso.
+            // APK público: solo el degradado.
         }
-        raiz.addView(fondo, new FrameLayout.LayoutParams(MATCH, MATCH));
-        View capa = new View(this);
-        capa.setBackgroundColor(0x59000000);   // capa oscura suave (35%)
-        raiz.addView(capa, new FrameLayout.LayoutParams(MATCH, MATCH));
         return raiz;
     }
 
@@ -408,27 +476,86 @@ public class MainActivity extends Activity {
 
         FrameLayout raiz = fondoLanzador();
 
-        // Título.
+        // Título: sombrero y nombre del lanzador.
         LinearLayout titulo = new LinearLayout(this);
-        titulo.setOrientation(LinearLayout.VERTICAL);
-        titulo.addView(texto("BattleBlock Theater", bold, 22, 0xFFF6F6F6));
-        titulo.addView(texto("Android port", bold, 13, VERDE));
+        titulo.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView sombrero = new ImageView(this);
+        sombrero.setImageResource(R.drawable.ic_sombrero);
+        titulo.addView(sombrero, new LinearLayout.LayoutParams((int) (40 * d), (int) (37 * d)));
+        LinearLayout textosTitulo = new LinearLayout(this);
+        textosTitulo.setOrientation(LinearLayout.VERTICAL);
+        textosTitulo.addView(texto("Theater Recomp", bold, 22, 0xFFF6F6F6));
+        textosTitulo.addView(texto(t(R.string.lz_subtitulo), bold, 12, VERDE));
+        LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        ttlp.leftMargin = (int) (10 * d);
+        titulo.addView(textosTitulo, ttlp);
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.START);
         tlp.leftMargin = (int) (ancho * 0.04f);
         tlp.topMargin = (int) (alto * 0.06f);
         raiz.addView(titulo, tlp);
 
-        // Dispositivo y versión.
-        LinearLayout chips = new LinearLayout(this);
-        chips.addView(etiquetaPildora("●  " + dispositivo()));
-        TextView ver = etiquetaPildora(version());
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        vlp.leftMargin = (int) (8 * d);
-        chips.addView(ver, vlp);
+        // Arriba a la derecha: el dispositivo (solo información) y el botón Mods.
+        LinearLayout arriba = new LinearLayout(this);
+        arriba.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout disp = new LinearLayout(this);
+        disp.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView chip = new ImageView(this);
+        chip.setImageResource(R.drawable.ic_chip);
+        disp.addView(chip, new LinearLayout.LayoutParams((int) (14 * d), (int) (14 * d)));
+        LinearLayout.LayoutParams tdlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        tdlp.leftMargin = (int) (6 * d);
+        disp.addView(texto(dispositivo(), medium, 11, 0xFF8C9299), tdlp);
+        arriba.addView(disp);
+        LinearLayout mods = new LinearLayout(this);
+        mods.setGravity(Gravity.CENTER);
+        mods.setBackground(fondoRedondeado(VERDE, 12, 0));
+        mods.setPadding((int) (14 * d), 0, (int) (16 * d), 0);
+        ImageView icMods = new ImageView(this);
+        icMods.setImageResource(R.drawable.ic_mods);
+        mods.addView(icMods, new LinearLayout.LayoutParams((int) (16 * d), (int) (16 * d)));
+        LinearLayout.LayoutParams tmlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        tmlp.leftMargin = (int) (6 * d);
+        mods.addView(texto(t(R.string.lz_mods), bold, 13, TEXTO_SOBRE_ORO), tmlp);
+        mods.setFocusable(true);
+        mods.setClickable(true);
+        mods.setOnClickListener(v -> mostrarMods());
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(WRAP, (int) (36 * d));
+        mlp.leftMargin = (int) (16 * d);
+        arriba.addView(mods, mlp);
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.END);
         clp.rightMargin = (int) (ancho * 0.04f);
         clp.topMargin = (int) (alto * 0.06f);
-        raiz.addView(chips, clp);
+        raiz.addView(arriba, clp);
+
+        // Reflector: un cono de luz cálida que baja hasta la tarjeta y se desvanece, y una luz dorada detrás.
+        final float anchoTarjeta = ancho * 0.26f;
+        View cono = new View(this) {
+            private final android.graphics.Paint pc = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.DITHER_FLAG);
+            private final android.graphics.Path camino = new android.graphics.Path();
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                float w = getWidth(), h = getHeight(), b = 18 * d;   // margen para el desenfoque de los bordes
+                camino.reset();
+                camino.moveTo(b + (w - 2 * b) * 0.41f, 0);
+                camino.lineTo(b + (w - 2 * b) * 0.59f, 0);
+                camino.lineTo(w - b, h);
+                camino.lineTo(b, h);
+                camino.close();
+                pc.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
+                        new int[] {0x05FFE2AA, 0x22FFE2AA, 0x0DFFE2AA, 0x00FFE2AA}, new float[] {0f, 0.52f, 0.8f, 1f},
+                        android.graphics.Shader.TileMode.CLAMP));
+                pc.setMaskFilter(new android.graphics.BlurMaskFilter(b, android.graphics.BlurMaskFilter.Blur.NORMAL));
+                c.drawPath(camino, pc);
+            }
+        };
+        cono.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // BlurMaskFilter se dibuja por software
+        FrameLayout.LayoutParams colp = new FrameLayout.LayoutParams((int) (anchoTarjeta * 0.9f + 36 * d), MATCH, Gravity.TOP | Gravity.START);
+        colp.leftMargin = (int) (ancho * 0.04f + anchoTarjeta * 0.05f - 18 * d);
+        raiz.addView(cono, colp);
+        View luzTarjeta = luzElipse(VERDE, 0x2E);
+        FrameLayout.LayoutParams lzlp = new FrameLayout.LayoutParams((int) (anchoTarjeta * 1.5f), (int) (alto * 0.62f), Gravity.BOTTOM | Gravity.START);
+        lzlp.leftMargin = (int) (ancho * 0.04f - anchoTarjeta * 0.25f);
+        lzlp.bottomMargin = (int) (alto * 0.02f);
+        raiz.addView(luzTarjeta, lzlp);
 
         // Tarjeta: jugador, Jugar y Ajustes.
         LinearLayout tarjeta = new LinearLayout(this);
@@ -455,7 +582,7 @@ public class MainActivity extends Activity {
 
         LinearLayout jugar = new LinearLayout(this);
         jugar.setGravity(Gravity.CENTER);
-        jugar.setBackground(fondoRedondeado(VERDE, 16, 0));
+        jugar.setBackground(fondoJugar());
         ImageView play = new ImageView(this);
         play.setImageResource(R.drawable.ic_play_relleno);
         jugar.addView(play, new LinearLayout.LayoutParams((int) (24 * d), (int) (24 * d)));
@@ -479,25 +606,30 @@ public class MainActivity extends Activity {
         // Brillo difuminado que respira despacio alrededor de Jugar (solo cambia su opacidad; el botón no crece).
         FrameLayout marcoJugar = new FrameLayout(this);
         final float mBoton = 10 * d;   // espacio para el resplandor
+        final float extra = 16 * d;   // el resplandor sale del marco: se dibuja más grande y sin recortar
         View haloJugar = new View(this) {
-            private final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.DITHER_FLAG);
             private final android.graphics.RectF rb = new android.graphics.RectF();
             @Override protected void onDraw(android.graphics.Canvas c) {
-                pb.setStyle(android.graphics.Paint.Style.STROKE);
-                pb.setStrokeWidth(2.5f * d);
+                pb.setStyle(android.graphics.Paint.Style.FILL);
                 pb.setColor(VERDE);
-                pb.setShadowLayer(10 * d, 0, 0, VERDE);
-                float e = mBoton - 3 * d;
+                pb.setMaskFilter(new android.graphics.BlurMaskFilter(16 * d, android.graphics.BlurMaskFilter.Blur.NORMAL));
+                float e = extra + mBoton - 2 * d;
                 rb.set(e, e, getWidth() - e, getHeight() - e);
-                c.drawRoundRect(rb, 19 * d, 19 * d, pb);
+                c.drawRoundRect(rb, 18 * d, 18 * d, pb);
             }
         };
-        haloJugar.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // el difuminado (sombra) se dibuja por software
-        marcoJugar.addView(haloJugar, new FrameLayout.LayoutParams(MATCH, MATCH));
+        haloJugar.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // BlurMaskFilter se dibuja por software
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(MATCH, MATCH);
+        hlp.setMargins((int) -extra, (int) -extra, (int) -extra, (int) -extra);
+        marcoJugar.addView(haloJugar, hlp);
+        marcoJugar.setClipChildren(false);
+        tarjeta.setClipChildren(false);
+        tarjeta.setClipToPadding(false);   // si no, recorta los lados del resplandor
         FrameLayout.LayoutParams bjp = new FrameLayout.LayoutParams(MATCH, MATCH);
         bjp.setMargins((int) mBoton, (int) mBoton, (int) mBoton, (int) mBoton);
         marcoJugar.addView(jugar, bjp);
-        haloJugar.setAlpha(0.85f);   // resplandor fijo, sin animación
+        haloJugar.setAlpha(0.7f);   // resplandor fijo, sin animación
         // El icono ▶ avanza un poquito y regresa cada ~2 s.
         final android.animation.ObjectAnimator moverIcono = android.animation.ObjectAnimator.ofFloat(
                 iconoJugar, "translationX", 0f, 5 * d, 0f, 0f, 0f, 0f);
@@ -535,14 +667,59 @@ public class MainActivity extends Activity {
         klp.bottomMargin = (int) (alto * 0.07f);
         raiz.addView(tarjeta, klp);
 
-        // Aviso legal.
-        TextView legal = texto(t(R.string.lz_legal),
-                medium, 11, 0xFFB0B4BA);
-        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams((int) (ancho * 0.40f), WRAP,
+        // A la derecha de la tarjeta: la noticia del repositorio (cuando llega) con un brillo tenue, y el aviso legal.
+        final LinearLayout columna = new LinearLayout(this);
+        columna.setOrientation(LinearLayout.VERTICAL);
+        final int pBrillo = (int) (22 * d);
+        final FrameLayout brilloNoticia = new FrameLayout(this);
+        brilloNoticia.setPadding(pBrillo, pBrillo, pBrillo, pBrillo);
+        brilloNoticia.setClipToPadding(false);
+        brilloNoticia.setBackground(luzBorde(VERDE, 0x59, pBrillo));
+        brilloNoticia.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // BlurMaskFilter se dibuja por software
+        LinearLayout noticia = new LinearLayout(this);
+        noticia.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable gNoticia = new GradientDrawable();
+        gNoticia.setColor(0x0DF2C531);
+        gNoticia.setCornerRadius(14 * d);
+        gNoticia.setStroke((int) (2 * d), VERDE, 3 * d, 3 * d);
+        noticia.setBackground(gNoticia);
+        noticia.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (12 * d));
+        TextView etNoticia = texto(t(R.string.lz_noticias), bold, 10, VERDE);
+        etNoticia.setLetterSpacing(0.15f);
+        noticia.addView(etNoticia);
+        final TextView txNoticia = texto("", medium, 13, 0xFFF6F6F6);
+        LinearLayout.LayoutParams txlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        txlp.topMargin = (int) (3 * d);
+        noticia.addView(txNoticia, txlp);
+        brilloNoticia.addView(noticia, new FrameLayout.LayoutParams(MATCH, WRAP));
+        brilloNoticia.setVisibility(View.GONE);
+        columna.addView(brilloNoticia, new LinearLayout.LayoutParams(MATCH, WRAP));
+        TextView legal = texto(t(R.string.lz_legal), medium, 11, 0xFF9CA1A8);
+        LinearLayout.LayoutParams lglp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        lglp.leftMargin = pBrillo;
+        columna.addView(legal, lglp);
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams((int) (ancho * 0.40f) + pBrillo, WRAP,
                 Gravity.BOTTOM | Gravity.START);
-        llp.leftMargin = (int) (ancho * 0.33f);   // a la derecha de la tarjeta (4% + 26% + 3%)
+        llp.leftMargin = (int) (ancho * 0.33f) - pBrillo;   // a la derecha de la tarjeta (4% + 26% + 3%)
         llp.bottomMargin = (int) (alto * 0.07f);
-        raiz.addView(legal, llp);
+        raiz.addView(columna, llp);
+        final Runnable[] verNoticia = new Runnable[1];
+        verNoticia[0] = () -> {
+            if (noticiaRed != null) {
+                txNoticia.setText(noticiaRed);
+                brilloNoticia.setVisibility(View.VISIBLE);
+            } else if (!noticiaTerminada) {
+                columna.postDelayed(verNoticia[0], 300);
+            }
+        };
+        verNoticia[0].run();
+
+        // La versión, sola en la esquina.
+        TextView verEsquina = texto(version(), bold, 12, 0xFF7E848C);
+        FrameLayout.LayoutParams velp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM | Gravity.END);
+        velp.rightMargin = (int) (ancho * 0.04f);
+        velp.bottomMargin = (int) (alto * 0.07f);
+        raiz.addView(verEsquina, velp);
 
         mostrarConFundido(raiz);
         jugar.requestFocus();
@@ -791,7 +968,6 @@ public class MainActivity extends Activity {
                         pildora("›", v -> elegirPlaylistsImportar())));
                 panelAjustes.addView(fila(t(R.string.lz_gen), t(R.string.lz_gen_sub),
                         pildora("›", v -> elegirGenerar())));
-                panelAjustes.addView(fila(t(R.string.lz_mods), t(R.string.lz_mods_sub), pildora("›", v -> mostrarMods())));
                 panelAjustes.addView(fila(t(R.string.lz_copia), t(R.string.lz_copia_sub), pildora("›", v -> comprobarCopiaAhora())));
                 panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
                         pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
@@ -1052,7 +1228,7 @@ public class MainActivity extends Activity {
         sw.setChecked(prefs.getBoolean(clave, porDefecto));
         int[][] estados = {{android.R.attr.state_checked}, {}};
         sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
-        sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x806CC88C, 0xFF3A3F47}));
+        sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, 0xFF3A3F47}));
         sw.setOnCheckedChangeListener((b, activo) -> {
             prefs.edit().putBoolean(clave, activo).apply();
             panelAjustes.post(this::dibujarPanel);
@@ -1250,7 +1426,7 @@ public class MainActivity extends Activity {
                     TextView o = texto(opciones[i].toString(), sel ? bold : medium, 15, sel ? VERDE : 0xFFF6F6F6);
                     int q = (int) (12 * d);
                     o.setPadding(q, q, q, q);
-                    o.setBackground(fondoRedondeado(sel ? 0x226CC88C : 0x00000000, 12, sel ? VERDE : 0));
+                    o.setBackground(fondoRedondeado(sel ? 0x22F2C531 : 0x00000000, 12, sel ? VERDE : 0));
                     o.setFocusable(true);
                     o.setClickable(true);
                     o.setOnClickListener(v -> {
@@ -1618,7 +1794,7 @@ public class MainActivity extends Activity {
         volver.setGravity(Gravity.CENTER);
         volver.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
         volver.setFocusable(true);
-        volver.setOnClickListener(v -> mostrarAjustes());
+        volver.setOnClickListener(v -> mostrarInicio());
         barra.addView(volver, new LinearLayout.LayoutParams((int) (34 * d), (int) (34 * d)));
         TextView titulo = texto(t(R.string.lz_mods), bold, 20, 0xFFF6F6F6);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
@@ -1677,7 +1853,7 @@ public class MainActivity extends Activity {
             Switch sw = new Switch(this);
             int[][] estados = {{android.R.attr.state_checked}, {}};
             sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x806CC88C, 0xFF3A3F47}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, 0xFF3A3F47}));
             sw.setChecked(m.activo);
             sw.setOnCheckedChangeListener((b, activo) -> {
                 m.activo = activo;

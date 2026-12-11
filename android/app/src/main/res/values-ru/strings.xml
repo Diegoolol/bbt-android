@@ -184,4 +184,6 @@
     <string name="lz_lan_ips_sub">Для подключения через интернет. Несколько — через запятую.</string>
     <string name="lz_lan_ips_vacia">Нет</string>
     <string name="lz_lan_ips_invalida">Неверный IP: %1$s</string>
+    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_noticias">НОВОСТИ</string>
 </resources>

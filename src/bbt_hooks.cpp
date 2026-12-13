@@ -1,3 +1,7 @@
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
+#include <ctime>
 #include <rex/kernel/xam/module.h>
 // bbt - ReXGlue Recompiled Project
 
@@ -472,6 +476,97 @@ void Run() {
 [[maybe_unused]] const int g_start = (std::thread(Run).detach(), 0);
 }  // namespace bbt_prof
 #endif
+
+
+
+
+
+namespace bbt_cabezas_especiales {
+
+static uint64_t CalcularMascaraPorFecha() {
+  std::time_t ahora = std::time(nullptr);
+  std::tm tm_local{};
+#if defined(_WIN32)
+  localtime_s(&tm_local, &ahora);
+#else
+  localtime_r(&ahora, &tm_local);
+#endif
+
+  const int mes = tm_local.tm_mon + 1;
+  const int dia = tm_local.tm_mday;
+  const int semana = tm_local.tm_yday / 7;
+
+  uint64_t mascara = 0;
+
+  // Rotación semanal (2 cabezas por semana)
+  const uint32_t rotacion_a = uint32_t(semana % 24);
+  const uint32_t rotacion_b = uint32_t((semana + 7) % 24);
+  mascara |= (1ULL << rotacion_a) | (1ULL << rotacion_b);
+
+  // Navidad / Invierno (10 dic - 6 ene): Santa (bit 17) y Regalo (bit 18)
+  if ((mes == 12 && dia >= 10) || (mes == 1 && dia <= 6)) {
+    mascara |= (1ULL << 17) | (1ULL << 18);
+  }
+
+  return mascara;
+}
+
+static void AplicarMascaraEnPerfil(PPCContext& ctx, uint8_t* base, uint32_t perfil_base_arg, uint32_t slot_arg) {
+  static bool logged = false;
+  const uint64_t mask = CalcularMascaraPorFecha();
+  if (mask == 0) return;
+
+  uint32_t r10_val = REX_LOAD_U32(perfil_base_arg + 11128);
+  uint32_t r11_val = uint32_t(slot_arg) * 1384u;
+  r10_val = r10_val * 5544u;
+  uint32_t dir_struct = r10_val + r11_val + perfil_base_arg;
+  uint32_t dir_bitmask = dir_struct + 520u;
+
+  uint64_t actual = REX_LOAD_U64(dir_bitmask);
+  uint64_t combinado = actual | mask;
+  REX_STORE_U64(dir_bitmask, combinado);
+
+  if (!logged) {
+    logged = true;
+#if defined(__ANDROID__)
+    __android_log_print(ANDROID_LOG_INFO, "BBT_HOOK",
+                        "NAVIDAD_OK mask=0x%016llx dir=0x%08X (0x%llx -> 0x%llx)",
+                        (unsigned long long)mask,
+                        dir_bitmask,
+                        (unsigned long long)actual,
+                        (unsigned long long)combinado);
+#endif
+  }
+}
+
+}  // namespace bbt_cabezas_especiales
+
+REX_HOOK_RAW(sub_821A40A8) {
+  const uint32_t cat = ctx.r5.u32;
+  const uint32_t mgr = ctx.r3.u32;
+  const uint32_t idx = ctx.r4.u32;
+  if (cat == 4u && mgr != 0u && idx < 4u) {
+    uint32_t slot = REX_LOAD_U8(mgr + 11152u + idx);
+    if (slot < 4u) {
+      bbt_cabezas_especiales::AplicarMascaraEnPerfil(ctx, base, mgr, slot);
+    }
+  }
+  __imp__sub_821A40A8(ctx, base);
+}
+
+REX_HOOK_RAW(sub_821A43F0) {
+  const uint32_t cat = ctx.r5.u32;
+  const uint32_t mgr = ctx.r3.u32;
+  const uint32_t idx = ctx.r4.u32;
+  if (cat == 4u && mgr != 0u && idx < 4u) {
+    uint32_t slot = REX_LOAD_U8(mgr + 11152u + idx);
+    if (slot < 4u) {
+      bbt_cabezas_especiales::AplicarMascaraEnPerfil(ctx, base, mgr, slot);
+    }
+  }
+  __imp__sub_821A43F0(ctx, base);
+}
+
 // ===== fin BBT =====
 
 
@@ -2277,7 +2372,126 @@ REX_HOOK_RAW(sub_821C0858) {
 // Help & Options > Credits: el juego pinta (sub_821AE0C8, frase en r10) desde 0x821D80C0 una tabla de frases
 // del ejecutable. La tercera es una línea vacía (0x820CBCC4) que separa el copyright: ahí va el crédito.
 // Solo si de verdad está vacía (si el juego fuera otro, no se toca nada).
+
+// ===== BBT: parches declarativos desde parches.json de cada mod activo =====
+// Lee $HOME/mods_activos.txt (de menos a más prioridad) y aplica parches de memoria virtual PowerPC
+// declarados en el archivo parches.json de cada mod activo sin recompilar C++.
+// Formato soportado en parches.json:
+//   { "dir": "0x821C4EE0", "tipo": "u32", "valor": "0x60000000" }
+//   { "dir": "0x82014580", "tipo": "f32", "valor": 1.5 }
+//   { "dir": "0x820CBCC4", "tipo": "bytes", "valor": "486F6C6100" }
+namespace bbt_parches {
+inline std::string Trim(std::string v) {
+  while (!v.empty() && (v.back() == ' ' || v.back() == '\t' || v.back() == '\r' || v.back() == '\n' || v.back() == ',')) v.pop_back();
+  size_t i = 0;
+  while (i < v.size() && (v[i] == ' ' || v[i] == '\t' || v[i] == '\r' || v[i] == '\n')) ++i;
+  return v.substr(i);
+}
+
+inline std::string ExtraerCampo(const std::string& obj, const std::string& clave) {
+  const std::string patron = "\"" + clave + "\"";
+  size_t pos = obj.find(patron);
+  if (pos == std::string::npos) return "";
+  pos = obj.find(':', pos + patron.size());
+  if (pos == std::string::npos) return "";
+  ++pos;
+  while (pos < obj.size() && (obj[pos] == ' ' || obj[pos] == '\t')) ++pos;
+  if (pos >= obj.size()) return "";
+  if (obj[pos] == '"') {
+    size_t fin = obj.find('"', pos + 1);
+    return fin != std::string::npos ? obj.substr(pos + 1, fin - pos - 1) : "";
+  }
+  size_t fin = obj.find_first_of(",}\r\n", pos);
+  return Trim(obj.substr(pos, fin == std::string::npos ? std::string::npos : fin - pos));
+}
+
+void AplicarArchivo(uint8_t* base, const std::filesystem::path& ruta, const std::string& nombre_mod) {
+  FILE* f = std::fopen(ruta.string().c_str(), "rb");
+  if (!f) return;
+  std::fseek(f, 0, SEEK_END);
+  long tam = std::ftell(f);
+  std::fseek(f, 0, SEEK_SET);
+  if (tam <= 0 || tam > 1024 * 1024) { std::fclose(f); return; }
+  std::string json(size_t(tam), '\0');
+  std::fread(json.data(), 1, size_t(tam), f);
+  std::fclose(f);
+
+  int aplicados = 0;
+  size_t cursor = 0;
+  while ((cursor = json.find('{', cursor)) != std::string::npos) {
+    size_t fin = json.find('}', cursor);
+    if (fin == std::string::npos) break;
+    std::string bloque = json.substr(cursor + 1, fin - cursor - 1);
+    cursor = fin + 1;
+
+    std::string s_dir = ExtraerCampo(bloque, "dir");
+    std::string s_tipo = ExtraerCampo(bloque, "tipo");
+    std::string s_val = ExtraerCampo(bloque, "valor");
+    if (s_dir.empty() || s_tipo.empty() || s_val.empty()) continue;
+
+    uint32_t dir = 0;
+    try { dir = uint32_t(std::stoul(s_dir, nullptr, 0)); } catch (...) { continue; }
+    // Validar rango típico del ejecutable/heap de Xbox 360 para evitar escrituras fuera de rango
+    if (dir < 0x82000000u || dir >= 0x90000000u) continue;
+
+    if (s_tipo == "u32") {
+      uint32_t v = uint32_t(std::stoul(s_val, nullptr, 0));
+      REX_STORE_U32(dir, v);
+      ++aplicados;
+    } else if (s_tipo == "u16") {
+      uint16_t v = uint16_t(std::stoul(s_val, nullptr, 0));
+      REX_STORE_U16(dir, v);
+      ++aplicados;
+    } else if (s_tipo == "u8") {
+      uint8_t v = uint8_t(std::stoul(s_val, nullptr, 0));
+      base[dir] = v;
+      ++aplicados;
+    } else if (s_tipo == "f32") {
+      float v = std::stof(s_val);
+      REX_STORE_U32(dir, __builtin_bit_cast(uint32_t, v));
+      ++aplicados;
+    } else if (s_tipo == "bytes") {
+      for (size_t i = 0; i + 1 < s_val.size(); i += 2) {
+        uint8_t b = uint8_t(std::stoul(s_val.substr(i, 2), nullptr, 16));
+        base[dir + uint32_t(i / 2)] = b;
+      }
+      ++aplicados;
+    }
+  }
+  if (aplicados > 0) {
+    REXLOG_INFO("BBT mods: '{}' aplicó {} parche(s) de memoria desde parches.json", nombre_mod, aplicados);
+  }
+}
+
+void AplicarTodos(uint8_t* base) {
+  static std::once_flag once;
+  std::call_once(once, [base]() {
+    const char* home = std::getenv("HOME");
+    if (!home) return;
+    std::vector<std::filesystem::path> mods;
+    if (FILE* f = std::fopen((std::string(home) + "/mods_activos.txt").c_str(), "r")) {
+      char linea[1024];
+      while (std::fgets(linea, sizeof(linea), f)) {
+        std::string l = Trim(linea);
+        if (l.empty() || l[0] == '#') continue;
+        mods.push_back(l[0] == '/' ? std::filesystem::path(l) : std::filesystem::path(home) / "mods" / l);
+      }
+      std::fclose(f);
+    }
+    // De menos a más prioridad, igual que el sistema de archivos virtual
+    for (auto it = mods.rbegin(); it != mods.rend(); ++it) {
+      std::filesystem::path p = *it / "parches.json";
+      std::error_code ec;
+      if (std::filesystem::is_regular_file(p, ec)) {
+        AplicarArchivo(base, p, it->filename().string());
+      }
+    }
+  });
+}
+}  // namespace bbt_parches
+
 void BbtCreditoPort(PPCContext& ctx, uint8_t* base) {
+  bbt_parches::AplicarTodos(base);
   constexpr uint32_t kVacia = 0x820CBCC4u;
   if (uint32_t(ctx.lr) != 0x821D80C0u || ctx.r10.u32 != kVacia) return;
   if (base[kVacia] || base[kVacia + 1]) return;

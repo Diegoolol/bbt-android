@@ -34,7 +34,8 @@
           if (nombre.empty() || nombre[0] == '.') continue;
           if (en_raiz && (rex::string::utf8_equal_case(nombre, "mod.json") ||
                           rex::string::utf8_equal_case(nombre, "portada.png") ||
-                          rex::string::utf8_equal_case(nombre, "texturas")))
+                          rex::string::utf8_equal_case(nombre, "texturas") ||
+                          rex::string::utf8_equal_case(nombre, "parches.json")))
             continue;
           rex::filesystem::FileInfo info;
           if (!rex::filesystem::GetInfo(de.path(), &info)) continue;

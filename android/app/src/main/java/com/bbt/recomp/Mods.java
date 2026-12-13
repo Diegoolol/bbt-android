@@ -133,7 +133,7 @@ final class Mods {
             String n = h.getName();
             if (n.startsWith(".")) continue;
             String bajo = n.toLowerCase(Locale.ROOT);
-            if (raiz && (bajo.equals("mod.json") || bajo.equals("portada.png") || bajo.equals(ORDEN))) continue;
+            if (raiz && (bajo.equals("mod.json") || bajo.equals("portada.png") || bajo.equals("parches.json") || bajo.equals(ORDEN))) continue;
             if (raiz && bajo.equals("texturas") && h.isDirectory()) {
                 File[] pngs = h.listFiles();
                 if (pngs != null)

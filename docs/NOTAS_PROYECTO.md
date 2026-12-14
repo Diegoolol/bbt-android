@@ -1,8 +1,11 @@
 # BattleBlock Theater → Android: notas del proyecto
 
 Port personal de BattleBlock Theater (Xbox 360, Title ID 58410A30) a Android ARM64 mediante
-recompilación estática con ReXGlue. Uso personal con copias compradas. No distribuir el juego,
-el código generado ni el APK (libmain.so contiene el código del juego traducido).
+recompilación estática con ReXGlue. Uso personal con copias compradas. No distribuir el juego
+ni el código generado. El APK público (Releases) sí se publica desde dic 2026, asumiendo el riesgo: libmain.so
+contiene el código del juego traducido, pero ningún archivo del juego. Se compila con tools/build_publica.sh. Si hay
+una reclamación, se retiran los APK; hay respaldo completo del repo en ~/respaldos/bbt-android.git y un .bundle en
+el escritorio de Windows (bbtxb360).
 
 ## Estado (v0.9)
 - Funciona en Google Pixel 8 Pro (Android 17, GPU Mali-G715, Vulkan 1.4): fluido, imagen correcta.
@@ -565,3 +568,11 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
    pasar las cabezas de temporada a un script.
 3. Mods de contenido al estilo de PC (capítulo nuevo con su puerta, más colores), idealmente con modders de PC.
 4. Mostrar en el lanzador solo las cabezas desbloqueadas.
+
+### Ideas de otros ports para Android (Halo 3, dic 2026)
+- summers-aaron/halo-3: precompila shaders en un proceso aparte (:prewarm) por bloques de 128 pipelines, con 2 hilos
+  como máximo y recreando el VkDevice cada 256, para que el driver de Adreno 740 libere memoria entre bloques; el
+  VkPipelineCache se conserva en disco. nayrDEV/halo-3-recomp: lista de pipelines usadas que se reconstruye en segundo
+  plano al arrancar. Jauidev/halo3recomp: shaders que faltan traducidos en segundo plano.
+- Para BBT apenas aplica: son 15 pipelines (~5 KB de caché), no miles; la pantalla negra en Adreno no es por memoria.
+  Revisarlo si el renderizador nativo llega a usar muchas más pipelines.

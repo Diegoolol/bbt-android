@@ -14,7 +14,10 @@ Port creado por **Curved**.
 >   de sus respectivos dueños.
 > - Este repositorio **no contiene ningún archivo del juego**, ni código recompilado a partir de él.
 >   Para usarlo necesitas **tu propia copia legal** del juego de Xbox 360.
-> - No se distribuyen APK compilados: cada usuario compila el port con su propia copia.
+> - El APK de *Releases* es el port ya compilado: incluye el código del juego traducido a ARM64, pero **ningún
+>   archivo del juego** (ni el ejecutable original, ni texturas, sonidos, niveles o vídeos). No arranca sin tu
+>   propia copia, que se importa desde el lanzador. También puedes compilarlo tú (ver abajo).
+> - Si los titulares de los derechos lo piden, los APK se retirarán de inmediato.
 
 ## Características
 

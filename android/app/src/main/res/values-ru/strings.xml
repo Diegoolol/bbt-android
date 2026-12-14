@@ -226,4 +226,24 @@
     <string name="lz_mods_guardar" formatted="false">Сохранить</string>
     <string name="lz_mods_ajustes_nota" formatted="false">Изменения применятся при следующем запуске игры.</string>
     <string name="lz_mods_ajustes_guardados" formatted="false">Настройки мода сохранены</string>
+    <string name="lz_listo_iniciar">Готово к запуску</string>
+    <string name="lz_ultima_partida">последняя игра %1$s</string>
+    <string name="lz_ultimo_logro">Последнее: %1$s</string>
+    <string name="lz_tu_teatro">Твой театр</string>
+    <string name="lz_copia_juego">Копия игры</string>
+    <string name="lz_teatro_importada">Импортирована</string>
+    <string name="lz_teatro_carpeta">Папка</string>
+    <string name="lz_teatro_falta">Нет</string>
+    <string name="lz_mods_activos">Активные моды</string>
+    <string name="lz_temporada">Сезон</string>
+    <string name="lz_temp_hasta">%1$s · до %2$s</string>
+    <string name="lz_temp_semanal">Головы недели</string>
+    <string name="lz_temp_navidad">Рождество</string>
+    <string name="lz_temp_sanvalentin">День святого Валентина</string>
+    <string name="lz_temp_pascua">Пасха</string>
+    <string name="lz_temp_halloween">Хэллоуин</string>
+    <string name="lz_temp_gracias">День благодарения</string>
+    <string name="lz_salir">Выход</string>
+    <string name="lz_juego_salir">Вернуться в лаунчер</string>
+    <string name="lz_juego_saliendo">Возврат в лаунчер</string>
 </resources>

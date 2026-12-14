@@ -51,8 +51,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             Os.setenv("BBT_USER_NAME", bbtNombre.isEmpty() ? "Curved" : bbtNombre, true);
             // Multijugador LAN (activado por defecto; o el archivo files/simular_live): sesión de Xbox Live simulada,
             // con partidas por la Wi-Fi y el Teatro de la comunidad.
-            boolean bbtLive = getSharedPreferences("bbt", MODE_PRIVATE).getBoolean("red_lan", true)
-                    || new File(base, "simular_live").exists();
+            boolean bbtLive = true;   // BBT_LAN_FIJA: siempre (antes, interruptor "red_lan" del lanzador)
             Os.setenv("BBT_SIMULAR_LIVE", bbtLive ? "1" : "0", true);
             // XUID que ve el juego: siempre uno propio del dispositivo (cada jugador distinto en LAN), derivado de su ANDROID_ID;
             // files/xuid.txt lo fuerza (pruebas). El progreso va cifrado con el XUID: el
@@ -121,6 +120,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
                 Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
                 Os.setenv("BBT_LAN_GAME_TEXT", bbtCtx.getString(R.string.lz_lan_game), true);   // "Xbox LIVE Game" del menú -> LAN
+                Os.setenv("BBT_TEXTO_SALIR", bbtCtx.getString(R.string.lz_juego_salir), true);         // "Exit Game"
+                Os.setenv("BBT_TEXTO_SALIENDO", bbtCtx.getString(R.string.lz_juego_saliendo), true);   // "Exiting to the Xbox Dashboard"
                 Os.setenv("BBT_CABEZA_TITULO", bbtCtx.getString(R.string.lz_cabeza_titulo), true);
                 Os.setenv("BBT_CABEZA_NAVIDAD", bbtCtx.getString(R.string.lz_cabeza_navidad), true);
                 Os.setenv("BBT_CABEZA_SEMANA", bbtCtx.getString(R.string.lz_cabeza_semana), true);

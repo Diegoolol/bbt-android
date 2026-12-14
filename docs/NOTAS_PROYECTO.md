@@ -576,3 +576,17 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   plano al arrancar. Jauidev/halo3recomp: shaders que faltan traducidos en segundo plano.
 - Para BBT apenas aplica: son 15 pipelines (~5 KB de caché), no miles; la pantalla negra en Adreno no es por memoria.
   Revisarlo si el renderizador nativo llega a usar muchas más pipelines.
+
+### Lanzador v2 y textos del juego (13 dic 2026, noche)
+- Pantalla de inicio nueva (BBT_LANZADOR_V2 a V2F): portada a la izquierda con la imagen del APK personal
+  (assets/fondo/portada.jpg o .png; si no, fondo.jpg; el público no trae ninguna y muestra el sombrero), a todo el ancho
+  con su proporción y un degradado suave que acaba opaco detrás de "Listo para iniciar" y Jugar; a la derecha, centradas,
+  Logros (número, barra y fecha del último), Noticias (2 líneas) y Tu teatro (copia del juego, mods activos del jugador
+  y temporada de cabezas, con las mismas fechas que bbt_cabezas_especiales); abajo aviso legal, versión, Ajustes y Salir.
+  "Última partida" = la última vez que se pulsó Jugar (preferencia ultima_partida). Respaldo del anterior: etiqueta
+  local lanzador-v1.
+- Textos del juego (BBT_TEXTO_LANZADOR): 8 "Exit Game" -> "Volver al lanzador" y 177 "Exiting to the Xbox Dashboard"
+  -> "Volviendo al lanzador", en el idioma del lanzador (BBT_TEXTO_SALIR / BBT_TEXTO_SALIENDO). BbtTextoGuest(variable,
+  base) sirve para sustituir cualquier otro texto: el número sale con --bbt_ui_diag ("BBT texto <n> en <dir>: ...").
+- LAN siempre activada (BBT_LAN_FIJA): sin el interruptor "LAN multiplayer"; quedan VPN e IP. El aviso de Xbox Live se
+  salta siempre. Versiones: tools/subir_version.sh [parche|menor|mayor].

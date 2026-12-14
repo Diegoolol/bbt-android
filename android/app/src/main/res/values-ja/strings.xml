@@ -226,4 +226,24 @@
     <string name="lz_mods_guardar" formatted="false">保存</string>
     <string name="lz_mods_ajustes_nota" formatted="false">変更は次にゲームを起動したときに反映されます。</string>
     <string name="lz_mods_ajustes_guardados" formatted="false">MOD の設定を保存しました</string>
+    <string name="lz_listo_iniciar">プレイ準備完了</string>
+    <string name="lz_ultima_partida">最終プレイ %1$s</string>
+    <string name="lz_ultimo_logro">最新: %1$s</string>
+    <string name="lz_tu_teatro">あなたの劇場</string>
+    <string name="lz_copia_juego">ゲームのコピー</string>
+    <string name="lz_teatro_importada">インポート済み</string>
+    <string name="lz_teatro_carpeta">フォルダー</string>
+    <string name="lz_teatro_falta">なし</string>
+    <string name="lz_mods_activos">有効なMOD</string>
+    <string name="lz_temporada">シーズン</string>
+    <string name="lz_temp_hasta">%1$s · %2$sまで</string>
+    <string name="lz_temp_semanal">今週のヘッド</string>
+    <string name="lz_temp_navidad">クリスマス</string>
+    <string name="lz_temp_sanvalentin">バレンタイン</string>
+    <string name="lz_temp_pascua">イースター</string>
+    <string name="lz_temp_halloween">ハロウィン</string>
+    <string name="lz_temp_gracias">感謝祭</string>
+    <string name="lz_salir">終了</string>
+    <string name="lz_juego_salir">ランチャーに戻る</string>
+    <string name="lz_juego_saliendo">ランチャーに戻っています</string>
 </resources>

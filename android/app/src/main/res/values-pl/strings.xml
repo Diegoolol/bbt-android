@@ -226,4 +226,24 @@
     <string name="lz_mods_guardar" formatted="false">Zapisz</string>
     <string name="lz_mods_ajustes_nota" formatted="false">Zmiany zadziałają przy następnym uruchomieniu gry.</string>
     <string name="lz_mods_ajustes_guardados" formatted="false">Zapisano ustawienia moda</string>
+    <string name="lz_listo_iniciar">Gotowe do startu</string>
+    <string name="lz_ultima_partida">ostatnia gra %1$s</string>
+    <string name="lz_ultimo_logro">Ostatnie: %1$s</string>
+    <string name="lz_tu_teatro">Twój teatr</string>
+    <string name="lz_copia_juego">Kopia gry</string>
+    <string name="lz_teatro_importada">Zaimportowana</string>
+    <string name="lz_teatro_carpeta">Folder</string>
+    <string name="lz_teatro_falta">Brak</string>
+    <string name="lz_mods_activos">Aktywne mody</string>
+    <string name="lz_temporada">Sezon</string>
+    <string name="lz_temp_hasta">%1$s · do %2$s</string>
+    <string name="lz_temp_semanal">Głowy tygodnia</string>
+    <string name="lz_temp_navidad">Boże Narodzenie</string>
+    <string name="lz_temp_sanvalentin">Walentynki</string>
+    <string name="lz_temp_pascua">Wielkanoc</string>
+    <string name="lz_temp_halloween">Halloween</string>
+    <string name="lz_temp_gracias">Święto Dziękczynienia</string>
+    <string name="lz_salir">Wyjdź</string>
+    <string name="lz_juego_salir">Wróć do launchera</string>
+    <string name="lz_juego_saliendo">Powrót do launchera</string>
 </resources>

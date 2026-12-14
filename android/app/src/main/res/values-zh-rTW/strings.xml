@@ -226,4 +226,24 @@
     <string name="lz_mods_guardar" formatted="false">儲存</string>
     <string name="lz_mods_ajustes_nota" formatted="false">變更將在下次啟動遊戲時生效。</string>
     <string name="lz_mods_ajustes_guardados" formatted="false">已儲存模組設定</string>
+    <string name="lz_listo_iniciar">準備開始</string>
+    <string name="lz_ultima_partida">上次遊玩 %1$s</string>
+    <string name="lz_ultimo_logro">最近：%1$s</string>
+    <string name="lz_tu_teatro">你的劇場</string>
+    <string name="lz_copia_juego">遊戲副本</string>
+    <string name="lz_teatro_importada">已匯入</string>
+    <string name="lz_teatro_carpeta">資料夾</string>
+    <string name="lz_teatro_falta">缺少</string>
+    <string name="lz_mods_activos">已啟用模組</string>
+    <string name="lz_temporada">季節</string>
+    <string name="lz_temp_hasta">%1$s · 至 %2$s</string>
+    <string name="lz_temp_semanal">每週頭像</string>
+    <string name="lz_temp_navidad">聖誕節</string>
+    <string name="lz_temp_sanvalentin">情人節</string>
+    <string name="lz_temp_pascua">復活節</string>
+    <string name="lz_temp_halloween">萬聖節</string>
+    <string name="lz_temp_gracias">感恩節</string>
+    <string name="lz_salir">退出</string>
+    <string name="lz_juego_salir">返回啟動器</string>
+    <string name="lz_juego_saliendo">正在返回啟動器</string>
 </resources>

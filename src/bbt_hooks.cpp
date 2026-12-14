@@ -797,6 +797,7 @@ REXCVAR_DEFINE_BOOL(bbt_skip_live_warning, true, "BBT",
 void BbtDiagNota(uint32_t etiqueta, uint32_t lr);   // definida más abajo
 void BbtDiagTexto(uint32_t id, uint32_t ptr, uint8_t* base);   // definida más abajo
 void BbtTextoLanGame(PPCContext& ctx, uint8_t* base);   // definida más abajo
+uint32_t BbtTextoGuest(const char* variable, uint8_t* base);   // definida más abajo (BBT_TEXTO_LANZADOR)
 void BbtNoticias(PPCContext& ctx, uint8_t* base);   // definida más abajo
 void BbtNotaLista();                                  // definida más abajo
 void BbtNotaDialogo();                                // definida más abajo
@@ -833,6 +834,12 @@ REX_HOOK_RAW(sub_821AE6F8) {
   // 931: noticias sin Xbox Live; 1153: "el servicio no está disponible" con la sesión simulada (Teatro / LAN)
   if (bbt_texto_id == 931 || bbt_texto_id == 1153) BbtNoticias(ctx, base);
   if (bbt_texto_id == 2) BbtTextoLanGame(ctx, base);   // "Xbox LIVE Game" -> "LAN Game"
+  // BBT_TEXTO_LANZADOR: salir del juego vuelve al lanzador, no al Xbox Dashboard.
+  //   8 "Exit Game" (menú principal) y 177 "Exiting to the Xbox Dashboard" (al salir).
+  if (bbt_texto_id == 8 || bbt_texto_id == 177) {
+    const uint32_t t = BbtTextoGuest(bbt_texto_id == 8 ? "BBT_TEXTO_SALIR" : "BBT_TEXTO_SALIENDO", base);
+    if (t) ctx.r3.u64 = t;
+  }
   // Red LAN: salir al menú. En LAN el diálogo "guardar y salir" (texto 100) se dibuja desde otra línea:
   // se reconoce por su texto.
   if (bbt_texto_id == 100) BbtNotaSalidaMenu();
@@ -2051,6 +2058,47 @@ void BbtTextoLanGame(PPCContext& ctx, uint8_t* base) {
   if (texto_guest) ctx.r3.u64 = texto_guest;
 }
 #endif
+// ===== fin BBT =====
+
+#include <map>
+#include <mutex>
+#include <string>
+#include <vector>
+// BBT_TEXTO_LANZADOR: frase propia para el juego (UTF-16 big-endian en memoria del juego), tomada de una variable de
+// entorno que pone GameActivity en el idioma del lanzador. Se crea una vez por variable; 0 si no está definida.
+uint32_t BbtTextoGuest(const char* variable, uint8_t* base) {
+  static std::mutex mx;
+  static std::map<std::string, uint32_t> cache;
+  std::lock_guard<std::mutex> lock(mx);
+  auto it = cache.find(variable);
+  if (it != cache.end()) return it->second;
+  uint32_t g = 0;
+  const char* v = std::getenv(variable);
+  if (v && *v) {
+    std::vector<uint16_t> u16;
+    for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 96;) {
+      uint32_t cp;
+      if (*c < 0x80) { cp = *c++; }
+      else if ((*c & 0xE0) == 0xC0 && c[1]) { cp = ((c[0] & 0x1F) << 6) | (c[1] & 0x3F); c += 2; }
+      else if ((*c & 0xF0) == 0xE0 && c[1] && c[2]) {
+        cp = ((c[0] & 0x0F) << 12) | ((c[1] & 0x3F) << 6) | (c[2] & 0x3F); c += 3;
+      } else { ++c; continue; }
+      u16.push_back(uint16_t(cp));
+    }
+    u16.push_back(0);
+    if (auto* ks = rex::system::kernel_state()) {
+      g = ks->memory()->SystemHeapAlloc(uint32_t(u16.size() * 2));
+      if (g) {
+        for (size_t i = 0; i < u16.size(); ++i) {
+          base[g + 2 * i] = uint8_t(u16[i] >> 8);
+          base[g + 2 * i + 1] = uint8_t(u16[i] & 0xFF);
+        }
+      }
+    }
+  }
+  cache[variable] = g;
+  return g;
+}
 // ===== fin BBT =====
 
 // ===== BBT: logros del modo en línea =====

@@ -226,4 +226,24 @@
     <string name="lz_mods_guardar" formatted="false">저장</string>
     <string name="lz_mods_ajustes_nota" formatted="false">변경 사항은 다음에 게임을 시작할 때 적용됩니다.</string>
     <string name="lz_mods_ajustes_guardados" formatted="false">모드 설정을 저장했습니다</string>
+    <string name="lz_listo_iniciar">시작 준비 완료</string>
+    <string name="lz_ultima_partida">마지막 플레이 %1$s</string>
+    <string name="lz_ultimo_logro">최근: %1$s</string>
+    <string name="lz_tu_teatro">나의 극장</string>
+    <string name="lz_copia_juego">게임 사본</string>
+    <string name="lz_teatro_importada">가져옴</string>
+    <string name="lz_teatro_carpeta">폴더</string>
+    <string name="lz_teatro_falta">없음</string>
+    <string name="lz_mods_activos">활성 모드</string>
+    <string name="lz_temporada">시즌</string>
+    <string name="lz_temp_hasta">%1$s · %2$s까지</string>
+    <string name="lz_temp_semanal">이번 주 머리</string>
+    <string name="lz_temp_navidad">크리스마스</string>
+    <string name="lz_temp_sanvalentin">밸런타인데이</string>
+    <string name="lz_temp_pascua">부활절</string>
+    <string name="lz_temp_halloween">할로윈</string>
+    <string name="lz_temp_gracias">추수감사절</string>
+    <string name="lz_salir">종료</string>
+    <string name="lz_juego_salir">런처로 돌아가기</string>
+    <string name="lz_juego_saliendo">런처로 돌아가는 중</string>
 </resources>

@@ -226,4 +226,24 @@
     <string name="lz_mods_guardar" formatted="false">Save</string>
     <string name="lz_mods_ajustes_nota" formatted="false">Changes apply the next time the game starts.</string>
     <string name="lz_mods_ajustes_guardados" formatted="false">Mod settings saved</string>
+    <string name="lz_listo_iniciar">Ready to start</string>
+    <string name="lz_ultima_partida">last played %1$s</string>
+    <string name="lz_ultimo_logro">Latest: %1$s</string>
+    <string name="lz_tu_teatro">Your theater</string>
+    <string name="lz_copia_juego">Game copy</string>
+    <string name="lz_teatro_importada">Imported</string>
+    <string name="lz_teatro_carpeta">Folder</string>
+    <string name="lz_teatro_falta">Missing</string>
+    <string name="lz_mods_activos">Active mods</string>
+    <string name="lz_temporada">Season</string>
+    <string name="lz_temp_hasta">%1$s · until %2$s</string>
+    <string name="lz_temp_semanal">Weekly heads</string>
+    <string name="lz_temp_navidad">Christmas</string>
+    <string name="lz_temp_sanvalentin">Valentine\'s Day</string>
+    <string name="lz_temp_pascua">Easter</string>
+    <string name="lz_temp_halloween">Halloween</string>
+    <string name="lz_temp_gracias">Thanksgiving</string>
+    <string name="lz_salir">Exit</string>
+    <string name="lz_juego_salir">Back to Launcher</string>
+    <string name="lz_juego_saliendo">Returning to the launcher</string>
 </resources>

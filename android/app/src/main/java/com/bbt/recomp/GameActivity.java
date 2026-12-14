@@ -121,6 +121,13 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
                 if (bbtRed != null && !bbtRed.isEmpty()) bbtMensaje.append(" - ").append(bbtRed);
                 Os.setenv("BBT_NEWS_TEXT", bbtMensaje.toString(), true);
                 Os.setenv("BBT_LAN_GAME_TEXT", bbtCtx.getString(R.string.lz_lan_game), true);   // "Xbox LIVE Game" del menú -> LAN
+                Os.setenv("BBT_CABEZA_TITULO", bbtCtx.getString(R.string.lz_cabeza_titulo), true);
+                Os.setenv("BBT_CABEZA_NAVIDAD", bbtCtx.getString(R.string.lz_cabeza_navidad), true);
+                Os.setenv("BBT_CABEZA_SEMANA", bbtCtx.getString(R.string.lz_cabeza_semana), true);
+                Os.setenv("BBT_CABEZA_SANVALENTIN", bbtCtx.getString(R.string.lz_cabeza_sanvalentin), true);
+                Os.setenv("BBT_CABEZA_PASCUA", bbtCtx.getString(R.string.lz_cabeza_pascua), true);
+                Os.setenv("BBT_CABEZA_HALLOWEEN", bbtCtx.getString(R.string.lz_cabeza_halloween), true);
+                Os.setenv("BBT_CABEZA_GRACIAS", bbtCtx.getString(R.string.lz_cabeza_gracias), true);
                 // Jugar por internet: IP de la VPN (Tailscale/ZeroTier) y las IP de anfitriones a las que preguntar directo.
                 android.content.SharedPreferences bbtPrefsVpn = bbtCtx.getSharedPreferences("bbt", android.content.Context.MODE_PRIVATE);
                 boolean bbtVpn = bbtPrefsVpn.getBoolean("lan_vpn", false);

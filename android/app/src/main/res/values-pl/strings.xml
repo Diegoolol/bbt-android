@@ -184,6 +184,46 @@
     <string name="lz_lan_ips_sub">Aby dołączyć przez internet. Kilka oddziel przecinkami.</string>
     <string name="lz_lan_ips_vacia">Brak</string>
     <string name="lz_lan_ips_invalida">Nieprawidłowy IP: %1$s</string>
-    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_subtitulo">Android Recomp</string>
     <string name="lz_noticias">AKTUALNOŚCI</string>
+    <string name="lz_cabeza_titulo">Nowa specjalna głowa!</string>
+    <string name="lz_cabeza_navidad">Prezent świąteczny</string>
+    <string name="lz_cabeza_semana">Głowa tygodnia</string>
+    <string name="lz_cabeza_sanvalentin">Prezent walentynkowy</string>
+    <string name="lz_cabeza_pascua">Prezent wielkanocny</string>
+    <string name="lz_cabeza_halloween">Prezent na Halloween</string>
+    <string name="lz_cabeza_gracias">Prezent na Święto Dziękczynienia</string>
+    <string name="lz_juego_falta_titulo" formatted="false">Nie znaleziono kopii gry</string>
+    <string name="lz_juego_falta" formatted="true">Zaimportuj swoją oryginalną kopię z Xbox 360 (pakiet gry, bez rozpakowywania).\nMożesz też skopiować default.xex i GameData do:\n%1$s</string>
+    <string name="lz_juego_importar" formatted="false">Importuj kopię gry</string>
+    <string name="lz_juego_importar_sub" formatted="false">Oryginalny pakiet Xbox 360, nierozpakowany</string>
+    <string name="lz_juego_en_app" formatted="false">Zaimportowana kopia, zapisana w aplikacji</string>
+    <string name="lz_juego_leyendo" formatted="false">Odczytywanie pakietu…</string>
+    <string name="lz_juego_extrayendo" formatted="true">Rozpakowywanie gry… %1$d %%</string>
+    <string name="lz_juego_no_paquete" formatted="false">Ten plik nie jest pakietem Xbox 360.</string>
+    <string name="lz_juego_otro" formatted="false">Ten pakiet to nie BattleBlock Theater.</string>
+    <string name="lz_juego_version" formatted="false">Ta kopia to inna wersja gry: nie pasuje do wersji portu.</string>
+    <string name="lz_juego_espacio" formatted="true">Za mało miejsca: potrzeba %1$s.</string>
+    <string name="lz_juego_incompleto" formatted="false">Rozpakowana kopia jest niekompletna.</string>
+    <string name="lz_juego_error" formatted="true">Nie udało się zaimportować gry.\n\n%1$s</string>
+    <string name="lz_juego_cancelado" formatted="false">Import anulowany</string>
+    <string name="lz_juego_listo" formatted="false">Gra zaimportowana. Możesz usunąć oryginalny pakiet, aby zwolnić miejsce.</string>
+    <string name="lz_juego_borrar_paquete" formatted="false">Usuń pakiet</string>
+    <string name="lz_juego_paquete_borrado" formatted="false">Pakiet usunięty</string>
+    <string name="lz_juego_paquete_no_borrado" formatted="false">Nie udało się usunąć pakietu; usuń go ręcznie.</string>
+    <string name="lz_juego_importar_boton" formatted="false">Importuj</string>
+    <string name="lz_mods_lanzador_on" formatted="false">Automatycznie: wł.</string>
+    <string name="lz_mods_lanzador_off" formatted="false">Automatycznie: wył.</string>
+    <string name="lz_mods_lanzador_sub" formatted="false">Zarządzany przez launcher (Ustawienia)</string>
+    <string name="lz_xbox_importar" formatted="false">Importuj postęp z Xbox 360</string>
+    <string name="lz_xbox_importar_sub" formatted="false">Profil z konsoli (plik E000…, nierozpakowany)</string>
+    <string name="lz_xbox_confirmar" formatted="false">Obecny postęp zostanie zastąpiony postępem z profilu Xbox. Najpierw kopia zostanie zapisana w Pobrane/BBT.</string>
+    <string name="lz_xbox_leyendo" formatted="false">Odczytywanie profilu…</string>
+    <string name="lz_xbox_no_perfil" formatted="false">Ten plik nie jest profilem Xbox 360.</string>
+    <string name="lz_xbox_sin_bbt" formatted="false">Ten profil nie ma postępu w BattleBlock Theater.</string>
+    <string name="lz_xbox_sin_xuid" formatted="false">Nie udało się odczytać XUID profilu.</string>
+    <string name="lz_xbox_listo" formatted="true">Zaimportowano postęp z profilu %1$s (%2$d osiągnięć na konsoli). Zagraj i pozwól grze zapisać, aby dokończyć przeniesienie.</string>
+    <string name="lz_mods_guardar" formatted="false">Zapisz</string>
+    <string name="lz_mods_ajustes_nota" formatted="false">Zmiany zadziałają przy następnym uruchomieniu gry.</string>
+    <string name="lz_mods_ajustes_guardados" formatted="false">Zapisano ustawienia moda</string>
 </resources>

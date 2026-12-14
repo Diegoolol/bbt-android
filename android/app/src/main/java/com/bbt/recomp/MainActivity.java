@@ -74,8 +74,20 @@ public class MainActivity extends Activity {
     }
     private Typeface bold, medium;
 
-    /** Carpeta del juego: la elegida en Ajustes > Datos o, por defecto, Almacenamiento interno/BBT. */
+    /** BBT_IMPORTAR_JUEGO: copia importada desde el paquete original (Ajustes > Datos), en la carpeta de la app. */
+    static File juegoImportado(android.content.Context c) {
+        File base = c.getExternalFilesDir(null);
+        return base == null ? null : new File(base, "juego");
+    }
+
+    static boolean usaJuegoImportado(android.content.Context c) {
+        File j = juegoImportado(c);
+        return j != null && new File(j, "default.xex").exists();
+    }
+
+    /** Carpeta del juego: la importada; si no, la elegida en Ajustes > Datos o, por defecto, Almacenamiento interno/BBT. */
     static File gameDir(android.content.Context c) {
+        if (usaJuegoImportado(c)) return juegoImportado(c);
         String r = c.getSharedPreferences(PREFS, MODE_PRIVATE).getString("ruta_juego", "");
         return r.isEmpty() ? new File(Environment.getExternalStorageDirectory(), "BBT") : new File(r);
     }
@@ -113,7 +125,12 @@ public class MainActivity extends Activity {
         actualizarIdioma();
         if (!new File(gameDir(this), "default.xex").exists()) {
             LinearLayout col = pantalla();
-            col.addView(texto(t(R.string.lz_falta_juego, gameDir(this).toString()), medium, 16, 0xFFE8E8E8));
+            col.addView(texto(t(R.string.lz_juego_falta_titulo), bold, 20, VERDE));
+            TextView explicacion = texto(t(R.string.lz_juego_falta, gameDir(this).toString()), medium, 14, 0xFFE8E8E8);
+            explicacion.setGravity(Gravity.CENTER);
+            explicacion.setPadding(0, (int) (12 * d), 0, (int) (20 * d));
+            col.addView(explicacion);
+            col.addView(botonDorado(t(R.string.lz_juego_importar), v -> elegirPaqueteJuego()));
             setContentView(col);
             return;
         }
@@ -484,7 +501,7 @@ public class MainActivity extends Activity {
         titulo.addView(sombrero, new LinearLayout.LayoutParams((int) (40 * d), (int) (37 * d)));
         LinearLayout textosTitulo = new LinearLayout(this);
         textosTitulo.setOrientation(LinearLayout.VERTICAL);
-        textosTitulo.addView(texto("Theater Recomp", bold, 22, 0xFFF6F6F6));
+        textosTitulo.addView(texto("BattleBlock Theater", bold, 22, 0xFFF6F6F6));
         textosTitulo.addView(texto(t(R.string.lz_subtitulo), bold, 12, VERDE));
         LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(WRAP, WRAP);
         ttlp.leftMargin = (int) (10 * d);
@@ -962,20 +979,29 @@ public class MainActivity extends Activity {
                         pildora("›", v -> exportarCopia(true))));
                 panelAjustes.addView(fila(t(R.string.lz_importar), t(R.string.lz_importar_sub),
                         pildora("›", v -> confirmarImportar())));
+                panelAjustes.addView(fila(t(R.string.lz_xbox_importar), t(R.string.lz_xbox_importar_sub),
+                        pildora("›", v -> confirmarImportarXbox())));
                 panelAjustes.addView(fila(t(R.string.lz_playlists_exportar), t(R.string.lz_playlists_exportar_sub),
                         pildora("›", v -> elegirPlaylistsExportar())));
                 panelAjustes.addView(fila(t(R.string.lz_playlists_importar), t(R.string.lz_playlists_importar_sub),
                         pildora("›", v -> elegirPlaylistsImportar())));
                 panelAjustes.addView(fila(t(R.string.lz_gen), t(R.string.lz_gen_sub),
                         pildora("›", v -> elegirGenerar())));
-                panelAjustes.addView(fila(t(R.string.lz_copia), t(R.string.lz_copia_sub), pildora("›", v -> comprobarCopiaAhora())));
-                panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
-                        pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
-                if (!prefs.getString("ruta_juego", "").isEmpty())
-                    panelAjustes.addView(fila("", null, pildora(t(R.string.lz_restablecer), v -> {
-                        prefs.edit().remove("ruta_juego").apply();
-                        dibujarPanel();
-                    })));
+                panelAjustes.addView(fila(t(R.string.lz_juego_importar), t(R.string.lz_juego_importar_sub),
+                        botonDorado(t(R.string.lz_juego_importar_boton), v -> elegirPaqueteJuego())));
+                if (usaJuegoImportado(this)) {
+                    // Copia importada: siempre en la carpeta de la app, sin cambiar de ruta ni comprobar archivos.
+                    panelAjustes.addView(fila(t(R.string.lz_ruta), t(R.string.lz_juego_en_app), null));
+                } else {
+                    panelAjustes.addView(fila(t(R.string.lz_copia), t(R.string.lz_copia_sub), pildora("›", v -> comprobarCopiaAhora())));
+                    panelAjustes.addView(fila(t(R.string.lz_ruta), gameDir(this).getAbsolutePath(),
+                            pildora(t(R.string.lz_cambiar), v -> elegirRuta())));
+                    if (!prefs.getString("ruta_juego", "").isEmpty())
+                        panelAjustes.addView(fila("", null, pildora(t(R.string.lz_restablecer), v -> {
+                            prefs.edit().remove("ruta_juego").apply();
+                            dibujarPanel();
+                        })));
+                }
                 break;
             }
             default:   // Acerca de
@@ -1212,6 +1238,14 @@ public class MainActivity extends Activity {
         return cont;
     }
 
+    /** BBT_MODS_LANZADOR: botón principal, dorado con texto oscuro (como Jugar o Instalar mod). */
+    private TextView botonDorado(String t, View.OnClickListener accion) {
+        TextView v = pildora(t, accion);
+        v.setBackground(fondoRedondeado(VERDE, 999, 0));
+        v.setTextColor(OSCURO);
+        return v;
+    }
+
     private TextView pildora(String t, View.OnClickListener accion) {
         TextView v = texto(t, bold, 13, 0xFFF6F6F6);
         v.setBackground(fondoRedondeado(0x00000000, 999, BORDE));
@@ -1349,7 +1383,7 @@ public class MainActivity extends Activity {
     }
 
     // ---- Datos: copia de seguridad y carpeta del juego ----
-    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4, PEDIR_MOD = 5, PEDIR_MOCHILA = 6;
+    private static final int PEDIR_COPIA = 1, PEDIR_CARPETA = 2, PEDIR_PLAYLISTS = 3, PEDIR_CABEZA = 4, PEDIR_MOD = 5, PEDIR_MOCHILA = 6, PEDIR_JUEGO = 7, PEDIR_PERFIL_XBOX = 8;
     private static boolean volverAAjustes = false;
     private static final String[] CARPETAS_COPIA = {"data/bbt/58410A30", "data/bbt/B13EBABEBABEBABE", "data/bbt/achievements",
             "xuid_progreso"};   // con qué XUID está cifrado el progreso de cada perfil
@@ -1580,6 +1614,151 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    // ---- BBT_IMPORTAR_XBOX: progreso de un perfil de Xbox 360 (paquete STFS del perfil -> 58410A30.gpd) ----
+    // BBT guarda su progreso en los ajustes del título del perfil (63E83FFF y 63E83FFE), cifrado con el XUID offline
+    // del perfil (su nombre, p. ej. E00009A452DEAD39). Se copian al perfil del jugador del port y se anota ese XUID en
+    // xuid_progreso: el juego lo carga con él y lo migra al XUID de este dispositivo la próxima vez que guarda.
+    private void confirmarImportarXbox() {
+        new Dialogo()
+                .setMessage(t(R.string.lz_xbox_confirmar))
+                .setPositiveButton(android.R.string.ok, (di, w) -> {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    volverAAjustes = true;
+                    startActivityForResult(i, PEDIR_PERFIL_XBOX);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void importarPerfilXbox(final Uri uri) {
+        final File base = getExternalFilesDir(null);
+        if (base == null) {
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        exportarCopia(false);   // copia de la partida actual en Descargas/BBT, por si acaso
+        final String nombreDoc = nombreDocumento(uri);
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_xbox_leyendo));
+        new Thread(() -> {
+            String error = null, xuid = null;
+            int logros = 0;
+            try (android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "r");
+                 java.io.FileInputStream in = new java.io.FileInputStream(pfd.getFileDescriptor());
+                 java.nio.channels.FileChannel canal = in.getChannel()) {
+                Stfs paquete;
+                try {
+                    paquete = new Stfs(canal);
+                } catch (IOException e) {
+                    throw new IOException(t(R.string.lz_xbox_no_perfil));
+                }
+                // XUID offline: el nombre del perfil en la cabecera (UTF-16, en 0x411) o, si no, el nombre del archivo.
+                java.nio.ByteBuffer cab = java.nio.ByteBuffer.allocate(0x80);
+                canal.read(cab, 0x411);
+                StringBuilder sb = new StringBuilder();
+                for (int k = 0; k + 1 < 0x80; k += 2) {
+                    char ch = cab.getChar(k);
+                    if (ch == 0) break;
+                    sb.append(ch);
+                }
+                xuid = sb.toString().trim().toUpperCase(java.util.Locale.ROOT);
+                if (!xuid.matches("[0-9A-F]{16}") && nombreDoc != null)
+                    xuid = nombreDoc.trim().toUpperCase(java.util.Locale.ROOT);
+                if (!xuid.matches("[0-9A-F]{16}")) throw new IOException(t(R.string.lz_xbox_sin_xuid));
+                byte[] gpdDatos = paquete.leerArchivo(String.format("%08X.gpd", TITULO_BBT));
+                if (gpdDatos == null) throw new IOException(t(R.string.lz_xbox_sin_bbt));
+                Gpd gpd = new Gpd(gpdDatos);
+                byte[] progreso = gpd.ajusteBinario(0x63E83FFF), progreso2 = gpd.ajusteBinario(0x63E83FFE);
+                if (progreso == null) throw new IOException(t(R.string.lz_xbox_sin_bbt));
+                for (Gpd.Logro l : gpd.logros()) if (l.conseguido()) logros++;
+                // Al perfil del jugador del port (la carpeta lleva su nombre, como la escribe el juego).
+                String jugador = nombreJugador();
+                File dir = new File(base, "data/bbt/58410A30/profile/" + jugador);
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException(t(R.string.lz_error));
+                escribirArchivo(new File(dir, "63E83FFF"), progreso);
+                if (progreso2 != null) escribirArchivo(new File(dir, "63E83FFE"), progreso2);
+                else new File(dir, "63E83FFE").delete();
+                File fx = new File(new File(base, "xuid_progreso"), perfilArchivo(jugador) + ".txt");
+                File px = fx.getParentFile();
+                if (px != null) px.mkdirs();
+                escribirArchivo(fx, (xuid + "\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                // Logros conseguidos en la consola, sumados a los que ya tenga el jugador en el port.
+                importarLogros(base, jugador, gpd.logros());
+            } catch (Exception | OutOfMemoryError e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+                android.util.Log.e("BBT", "Importar perfil de Xbox", e);
+            }
+            final String err = error, x = xuid;
+            final int nLogros = logros;
+            runOnUiThread(() -> {
+                carga.dismiss();
+                new Dialogo().setTitle(t(R.string.lz_xbox_importar))
+                        .setMessage(err != null ? t(R.string.lz_juego_error, err) : t(R.string.lz_xbox_listo, x, nLogros))
+                        .setPositiveButton(android.R.string.ok, null).show();
+            });
+        }, "BBT importar perfil").start();
+    }
+
+    /** BBT_LOGROS_XBOX: suma los logros conseguidos en la consola al archivo de logros del jugador, con el formato del
+     *  runtime (achievements/<nombre>/58410A30.toml: "[unlocked.<id>]" y "filetime = <FILETIME>"). Conserva los que ya
+     *  tenga y, si un logro está en los dos, se queda con la fecha más antigua. Devuelve cuántos logros nuevos añadió. */
+    private static int importarLogros(File base, String jugador, java.util.List<Gpd.Logro> consola) throws IOException {
+        // Carpeta como la escribe el runtime (bbt_logros_por_jugador.inc): letras y cifras ASCII, espacio, - y _.
+        StringBuilder carpeta = new StringBuilder();
+        for (byte b : jugador.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+            char c = (char) (b & 0xFF);
+            carpeta.append((c < 128 && (Character.isLetterOrDigit(c) || c == ' ' || c == '-' || c == '_')) ? c : '_');
+        }
+        File f = new File(base, "data/bbt/achievements/" + carpeta + "/58410A30.toml");
+        java.util.TreeMap<Integer, Long> desbloqueados = new java.util.TreeMap<>();
+        // BBT_LOGROS_REEMPLAZAR: como el progreso, los logros se reemplazan por los de la consola (false = sumarlos).
+        final boolean reemplazar = true;
+        if (!reemplazar && f.isFile()) {
+            java.util.regex.Pattern seccion = java.util.regex.Pattern.compile("^\\[unlocked\\.(\\d+)\\]$");
+            Integer id = null;
+            for (String linea : java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                linea = linea.trim();
+                java.util.regex.Matcher m = seccion.matcher(linea);
+                if (m.matches()) {
+                    id = Integer.valueOf(m.group(1));
+                    desbloqueados.put(id, 0L);
+                } else if (id != null && linea.startsWith("filetime") && linea.contains("=")) {
+                    try {
+                        desbloqueados.put(id, Long.parseLong(linea.substring(linea.indexOf('=') + 1).trim()));
+                    } catch (NumberFormatException ignorada) {
+                        // Se queda con la fecha de hoy.
+                    }
+                }
+            }
+        }
+        final long ahora = System.currentTimeMillis() * 10000L + 116444736000000000L;   // FILETIME
+        int nuevos = 0;
+        for (Gpd.Logro l : consola) {
+            if (!l.conseguido() || l.id <= 0) continue;
+            long fecha = l.fecha > 0 ? l.fecha : ahora;
+            Long previa = desbloqueados.get(l.id);
+            if (previa == null) {
+                desbloqueados.put(l.id, fecha);
+                nuevos++;
+            } else if (previa == 0 || fecha < previa) {
+                desbloqueados.put(l.id, fecha);
+            }
+        }
+        StringBuilder sb = new StringBuilder("# Achievement unlock state - managed by ReXGlue runtime\n\n");
+        for (java.util.Map.Entry<Integer, Long> e : desbloqueados.entrySet())
+            sb.append("[unlocked.").append(e.getKey()).append("]\nfiletime = ")
+                    .append(e.getValue() != 0 ? e.getValue() : ahora).append("\n\n");
+        File dir = f.getParentFile();
+        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("no se pudo crear " + dir);
+        escribirArchivo(f, sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return nuevos;
+    }
+
+    private static void escribirArchivo(File f, byte[] datos) throws IOException {
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(datos); }
     }
 
     /** Sustituye la partida por la de una copia (antes guarda una copia de la actual). */
@@ -1827,6 +2006,16 @@ public class MainActivity extends Activity {
 
         final File base = getExternalFilesDir(null);
         final java.util.List<Mods.Mod> lista = Mods.listar(base);
+        // Los del lanzador van al final (menos prioridad que los instalados) y no se mueven.
+        java.util.List<Mods.Mod> propios = new java.util.ArrayList<>(), delLanzador = new java.util.ArrayList<>();
+        for (Mods.Mod x : lista) (Mods.delLanzador(x) ? delLanzador : propios).add(x);
+        final int usuarios = propios.size();
+        propios.addAll(delLanzador);
+        if (!propios.equals(lista)) {
+            lista.clear();
+            lista.addAll(propios);
+            try { Mods.guardar(base, lista); } catch (Exception ignorada) { }
+        }
         if (lista.isEmpty()) {
             TextView vacio = texto(t(R.string.lz_mods_vacio), medium, 13, 0xFFB0B4BA);
             vacio.setPadding(0, (int) (12 * d), 0, 0);
@@ -1845,10 +2034,15 @@ public class MainActivity extends Activity {
                 if (sub.length() > 0) sub.append('\n');
                 sub.append(t(R.string.lz_mods_conflicto, m.conflictos));
             }
+            final boolean delLanzadorMod = Mods.delLanzador(m);
             LinearLayout controles = new LinearLayout(this);
             controles.setGravity(Gravity.CENTER_VERTICAL);
+            if (delLanzadorMod) {
+                controles.addView(conMargen(pildora(t(m.activo ? R.string.lz_mods_lanzador_on : R.string.lz_mods_lanzador_off), null)));
+            } else {
             if (pos > 0) controles.addView(conMargen(pildora("↑", v -> moverMod(lista, pos, -1))));
-            if (pos < lista.size() - 1) controles.addView(conMargen(pildora("↓", v -> moverMod(lista, pos, 1))));
+            if (pos < usuarios - 1) controles.addView(conMargen(pildora("↓", v -> moverMod(lista, pos, 1))));
+            if (ajustesDeclarados(m) != null) controles.addView(conMargen(pildora("⚙", v -> ajustesMod(m))));
             controles.addView(conMargen(pildora("✕", v -> confirmarBorrarMod(m))));
             Switch sw = new Switch(this);
             int[][] estados = {{android.R.attr.state_checked}, {}};
@@ -1860,8 +2054,14 @@ public class MainActivity extends Activity {
                 guardarMods(lista);
             });
             controles.addView(conMargen(sw));
+            }
+            if (delLanzadorMod) {
+                if (sub.length() > 0) sub.append('\n');
+                sub.append(t(R.string.lz_mods_lanzador_sub));
+            }
             String nombre = m.nombre + (m.version.isEmpty() ? "" : "  v" + m.version);
             View f = fila(nombre, sub.length() > 0 ? sub.toString() : null, controles);
+            if (delLanzadorMod) f.setAlpha(0.55f);
             android.graphics.Bitmap portada = m.portada != null ? miniatura(m.portada, (int) (48 * d)) : null;
             if (portada == null) {
                 panel.addView(f);
@@ -1870,6 +2070,7 @@ public class MainActivity extends Activity {
                 h.setGravity(Gravity.CENTER_VERTICAL);
                 android.widget.ImageView iv = new android.widget.ImageView(this);
                 iv.setImageBitmap(portada);
+                if (delLanzadorMod) iv.setAlpha(0.55f);
                 iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
                 LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (44 * d), (int) (44 * d));
                 ilp.rightMargin = (int) (12 * d);
@@ -1879,6 +2080,126 @@ public class MainActivity extends Activity {
             }
         }
         mostrarConFundido(raiz);
+    }
+
+    // ---- BBT_LUA2: ajustes de los mods. mod.json declara "ajustes": [{"clave", "nombre", "tipo", "defecto", ...}]
+    // (tipos: "interruptor", "numero" con "min" y "max", "opciones" con "opciones": [...]). Los valores elegidos se
+    // guardan en files/mods_ajustes/<carpeta>.txt ("clave=valor") y el script los lee con bbt.ajuste(clave, defecto).
+    private static org.json.JSONArray ajustesDeclarados(Mods.Mod m) {
+        try {
+            File f = new File(m.dir, "mod.json");
+            String json = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            org.json.JSONArray a = new org.json.JSONObject(json).optJSONArray("ajustes");
+            return a != null && a.length() > 0 ? a : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private File archivoAjustesMod(Mods.Mod m) {
+        return new File(new File(getExternalFilesDir(null), "mods_ajustes"), m.carpeta + ".txt");
+    }
+
+    private java.util.Map<String, String> leerAjustesMod(Mods.Mod m) {
+        java.util.Map<String, String> v = new java.util.LinkedHashMap<>();
+        File f = archivoAjustesMod(m);
+        if (!f.isFile()) return v;
+        try {
+            for (String l : java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                int i = l.indexOf('=');
+                if (i > 0 && !l.startsWith("#")) v.put(l.substring(0, i).trim(), l.substring(i + 1).trim());
+            }
+        } catch (IOException ignorada) {
+            // Sin valores guardados: los de por defecto.
+        }
+        return v;
+    }
+
+    private void ajustesMod(Mods.Mod m) {
+        final org.json.JSONArray decl = ajustesDeclarados(m);
+        if (decl == null) return;
+        final java.util.Map<String, String> guardados = leerAjustesMod(m);
+        final java.util.Map<String, java.util.function.Supplier<String>> lectores = new java.util.LinkedHashMap<>();
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        TextView nota = texto(t(R.string.lz_mods_ajustes_nota), medium, 12, 0xFF8A9098);
+        nota.setPadding(0, 0, 0, (int) (6 * d));
+        caja.addView(nota);
+        int[][] estados = {{android.R.attr.state_checked}, {}};
+        for (int i = 0; i < decl.length(); i++) {
+            org.json.JSONObject o = decl.optJSONObject(i);
+            if (o == null) continue;
+            final String clave = o.optString("clave", "");
+            if (clave.isEmpty() || clave.contains("=")) continue;
+            final String nombre = o.optString("nombre", clave), desc = o.optString("descripcion", "");
+            final String tipo = o.optString("tipo", "interruptor");
+            final String actual = guardados.containsKey(clave) ? guardados.get(clave) : o.optString("defecto", "");
+            if (tipo.equals("numero")) {
+                final int min = o.optInt("min", 0), max = Math.max(o.optInt("max", 100), o.optInt("min", 0));
+                int valor;
+                try { valor = Integer.parseInt(actual); } catch (NumberFormatException e) { valor = min; }
+                valor = Math.max(min, Math.min(max, valor));
+                final TextView etiqueta = texto(String.valueOf(valor), bold, 14, VERDE);
+                caja.addView(fila(nombre, desc.isEmpty() ? null : desc, etiqueta));
+                final android.widget.SeekBar barra = new android.widget.SeekBar(this);
+                barra.setMax(max - min);
+                barra.setProgress(valor - min);
+                barra.setProgressTintList(android.content.res.ColorStateList.valueOf(VERDE));
+                barra.setThumbTintList(android.content.res.ColorStateList.valueOf(VERDE));
+                barra.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean u) { etiqueta.setText(String.valueOf(min + p)); }
+                    @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+                    @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+                });
+                caja.addView(barra);
+                lectores.put(clave, () -> String.valueOf(min + barra.getProgress()));
+            } else if (tipo.equals("opciones")) {
+                final org.json.JSONArray op = o.optJSONArray("opciones");
+                if (op == null || op.length() == 0) continue;
+                final String[] valores = new String[op.length()];
+                int sel = 0;
+                for (int k = 0; k < valores.length; k++) {
+                    valores[k] = op.optString(k);
+                    if (valores[k].equals(actual)) sel = k;
+                }
+                final int[] elegido = {sel};
+                final TextView p = pildora(valores[sel], null);
+                p.setOnClickListener(v -> {
+                    elegido[0] = (elegido[0] + 1) % valores.length;
+                    p.setText(valores[elegido[0]]);
+                });
+                caja.addView(fila(nombre, desc.isEmpty() ? null : desc, p));
+                lectores.put(clave, () -> valores[elegido[0]]);
+            } else {   // interruptor
+                final Switch sw = new Switch(this);
+                sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
+                sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, 0xFF3A3F47}));
+                sw.setChecked(actual.equals("true") || actual.equals("1"));
+                caja.addView(fila(nombre, desc.isEmpty() ? null : desc, sw));
+                lectores.put(clave, () -> sw.isChecked() ? "true" : "false");
+            }
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(caja);
+        new Dialogo()
+                .setTitle(m.nombre)
+                .setView(scroll)
+                .setPositiveButton(t(R.string.lz_mods_guardar), (di, w) -> {
+                    StringBuilder sb = new StringBuilder();
+                    for (java.util.Map.Entry<String, java.util.function.Supplier<String>> e : lectores.entrySet())
+                        sb.append(e.getKey()).append('=').append(e.getValue().get().replace('\n', ' ')).append('\n');
+                    try {
+                        File f = archivoAjustesMod(m);
+                        File dir = f.getParentFile();
+                        if (dir != null) dir.mkdirs();
+                        escribirArchivo(f, sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        aviso(t(R.string.lz_mods_ajustes_guardados));
+                    } catch (IOException e) {
+                        aviso(t(R.string.lz_error));
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private View conMargen(View v) {
@@ -1923,6 +2244,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton(t(R.string.lz_mods_borrar), (di, b) -> {
                     try {
                         Mods.borrar(getExternalFilesDir(null), m.carpeta);
+                        archivoAjustesMod(m).delete();
                     } catch (Exception e) {
                         aviso(e.getMessage() != null ? e.getMessage() : e.toString());
                     }
@@ -2228,6 +2550,140 @@ public class MainActivity extends Activity {
         aviso(t(R.string.lz_cab_puesta));
     }
 
+    // ---- Importar la copia del juego desde el paquete original de Xbox 360 (lector en Stfs.java) ----
+    private static final int TITULO_BBT = 0x58410A30;
+    /** SHA-256 del default.xex con el que se generó el código recompilado (libmain.so). */
+    private static final String XEX_SHA256 = "87a7c33f5c039dc24796173e22d9ff0d16c5e3663b73f77cdc81fb020250979f";
+    private volatile boolean importacionCancelada;
+
+    private void elegirPaqueteJuego() {
+        volverAAjustes = new File(gameDir(this), "default.xex").exists();   // desde Ajustes, volver a Ajustes
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, PEDIR_JUEGO);
+    }
+
+    private void importarJuego(final Uri uri) {
+        final File base = getExternalFilesDir(null);
+        if (base == null) {
+            aviso(t(R.string.lz_error));
+            return;
+        }
+        importacionCancelada = false;
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        final TextView estado = texto(t(R.string.lz_juego_leyendo), medium, 14, 0xFFE0E3E7);
+        caja.addView(estado);
+        final android.widget.ProgressBar barra =
+                new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(1000);
+        barra.setProgressTintList(android.content.res.ColorStateList.valueOf(VERDE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (12 * d));
+        lp.topMargin = (int) (14 * d);
+        caja.addView(barra, lp);
+        final android.app.AlertDialog dlg = new Dialogo()
+                .setTitle(t(R.string.lz_juego_importar))
+                .setView(caja)
+                .setCancelable(false)
+                .setNegativeButton(android.R.string.cancel, (di, w) -> importacionCancelada = true)
+                .show();
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        new Thread(() -> {
+            String error = null;
+            boolean cancelado = false;
+            final File temporal = new File(base, "juego_importando");
+            final File destino = new File(base, "juego");
+            try (android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "r");
+                 java.io.FileInputStream in = new java.io.FileInputStream(pfd.getFileDescriptor());
+                 java.nio.channels.FileChannel canal = in.getChannel()) {
+                Stfs paquete;
+                try {
+                    paquete = new Stfs(canal);
+                } catch (IOException e) {
+                    throw new IOException(t(R.string.lz_juego_no_paquete));
+                }
+                if (paquete.tituloId != TITULO_BBT) throw new IOException(t(R.string.lz_juego_otro));
+                byte[] xex = paquete.leerArchivo("default.xex");
+                if (xex == null || !XEX_SHA256.equals(sha256Hex(xex))) throw new IOException(t(R.string.lz_juego_version));
+                Stfs.Filtro filtro = r -> r.equalsIgnoreCase("default.xex")
+                        || r.toLowerCase(java.util.Locale.ROOT).startsWith("gamedata/");
+                long necesario = paquete.tamano(filtro) + (64L << 20);
+                if (base.getUsableSpace() < necesario)
+                    throw new IOException(t(R.string.lz_juego_espacio,
+                            android.text.format.Formatter.formatShortFileSize(this, necesario)));
+                borrarArbol(temporal);
+                final long[] ultimo = {0};
+                boolean completo = paquete.extraer(temporal, filtro, (hechos, total, archivo) -> {
+                    long ahora = android.os.SystemClock.uptimeMillis();
+                    if (ahora - ultimo[0] > 100 || hechos == total) {
+                        ultimo[0] = ahora;
+                        final int milesimas = total == 0 ? 1000 : (int) (hechos * 1000 / total);
+                        runOnUiThread(() -> {
+                            barra.setProgress(milesimas);
+                            estado.setText(t(R.string.lz_juego_extrayendo, milesimas / 10));
+                        });
+                    }
+                    return !importacionCancelada;
+                });
+                if (!completo) {
+                    cancelado = true;
+                } else {
+                    if (faltaEnJuego(temporal) != null) throw new IOException(t(R.string.lz_juego_incompleto));
+                    borrarArbol(destino);
+                    if (!temporal.renameTo(destino)) throw new IOException(t(R.string.lz_error));
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+                android.util.Log.e("BBT", "Importar juego", e);
+            } finally {
+                borrarArbol(temporal);   // tras un fallo o al cancelar (si todo fue bien ya se renombró)
+            }
+            final String err = error;
+            final boolean canc = cancelado;
+            runOnUiThread(() -> {
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if (dlg.isShowing()) dlg.dismiss();
+                if (canc) {
+                    aviso(t(R.string.lz_juego_cancelado));
+                } else if (err != null) {
+                    new Dialogo().setTitle(t(R.string.lz_juego_importar)).setMessage(t(R.string.lz_juego_error, err))
+                            .setPositiveButton(android.R.string.ok, null).show();
+                } else {
+                    copiaVigente = false;
+                    new Dialogo().setTitle(t(R.string.lz_juego_importar)).setMessage(t(R.string.lz_juego_listo))
+                            .setCancelable(false)
+                            .setPositiveButton(android.R.string.ok, (di, w) -> recreate())
+                            .setNeutralButton(t(R.string.lz_juego_borrar_paquete), (di, w) -> {
+                                boolean borrado = false;
+                                try {
+                                    borrado = android.provider.DocumentsContract.deleteDocument(getContentResolver(), uri);
+                                } catch (Exception ignorada) {
+                                    // El proveedor no permite borrar: se avisa.
+                                }
+                                Toast.makeText(this, t(borrado ? R.string.lz_juego_paquete_borrado
+                                        : R.string.lz_juego_paquete_no_borrado), Toast.LENGTH_LONG).show();
+                                recreate();
+                            })
+                            .show();
+                }
+            });
+        }, "BBT importar juego").start();
+    }
+
+    private static String sha256Hex(byte[] datos) throws java.security.NoSuchAlgorithmException {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(datos)) sb.append(String.format("%02x", b));
+        return sb.toString();
+    }
+
+    private static void borrarArbol(File f) {
+        if (f == null || !f.exists()) return;
+        File[] hijos = f.isDirectory() ? f.listFiles() : null;
+        if (hijos != null) for (File h : hijos) borrarArbol(h);
+        f.delete();
+    }
+
     private void elegirRuta() {
         volverAAjustes = true;
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PEDIR_CARPETA);
@@ -2258,6 +2714,10 @@ public class MainActivity extends Activity {
             instalarMod(datos.getData());
         } else if (peticion == PEDIR_MOCHILA) {
             crearMochila(datos.getData());
+        } else if (peticion == PEDIR_JUEGO) {
+            importarJuego(datos.getData());
+        } else if (peticion == PEDIR_PERFIL_XBOX) {
+            importarPerfilXbox(datos.getData());
         } else if (peticion == PEDIR_CARPETA) {
             copiaVigente = false;   // otra carpeta: hay que volver a comprobar la copia
             String ruta = rutaDeDocumento(android.provider.DocumentsContract.getTreeDocumentId(datos.getData()));

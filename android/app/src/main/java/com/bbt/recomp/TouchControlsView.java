@@ -483,7 +483,7 @@ public class TouchControlsView extends View {
             float x = e.getX(idx), y = e.getY(idx);
             int id = e.getPointerId(idx);
             if (hit(x, y) == null) {
-                if (stickVisible && left.pointer == -1 && x < w * 0.4f && y > h * 0.35f) { start(left, id, x, y); if (joystickFijo || cruceta) { left.baseX = left.homeX; left.baseY = left.homeY; } }
+                if (stickVisible && left.pointer == -1 && enZonaIzquierda(x, y)) { start(left, id, x, y); if (joystickFijo || cruceta) { left.baseX = left.homeX; left.baseY = left.homeY; } }
                 // Al editar un nivel, el giro no empieza junto a los botones: un toque que no acierta
                 // del todo en uno no debe girar el objeto.
                 else if (cameraEnabled && right.pointer == -1 && x > w * 0.5f
@@ -602,10 +602,19 @@ public class TouchControlsView extends View {
 
     private void drawLeftStick(Canvas c) {
         if (cruceta) { dibujarCruceta(c); return; }
-        boolean active = left.pointer != -1;
+        // BBT_CONTROLES_V2: base gris como los botones; palanca blanca semitransparente, como los iconos.
         flatCircle(c, left.baseX, left.baseY, stickR, false, 0.7f);
-        flatCircle(c, left.knobX, left.knobY, stickR * 0.45f, active, 1f);
+        final float rp = stickR * 0.45f;
+        fill.setColor(Color.WHITE);
+        fill.setAlpha(PALANCA_ALPHA);
+        c.drawCircle(left.knobX, left.knobY, rp, fill);
+        outline.setColor(EDGE);
+        outline.setAlpha(EDGE_ALPHA);
+        c.drawCircle(left.knobX, left.knobY, rp, outline);
     }
+
+    private static final int PALANCA_ALPHA = 153;   // blanco al 60 %
+
 
     @Override
     protected void onDraw(Canvas c) {
@@ -869,45 +878,100 @@ public class TouchControlsView extends View {
         return new float[] {crucetaX, crucetaY};
     }
 
+    private final Path crucetaForma = new Path(), crucetaFlecha = new Path();
+
+    /** Cruz con las esquinas exteriores redondeadas (r) y los rincones interiores suavizados (ri). */
+    private static void formaCruz(Path p, float cx, float cy, float a, float l, float r, float ri) {
+        p.reset();
+        p.moveTo(cx - a, cy - l + r);
+        p.quadTo(cx - a, cy - l, cx - a + r, cy - l);
+        p.lineTo(cx + a - r, cy - l);
+        p.quadTo(cx + a, cy - l, cx + a, cy - l + r);
+        p.lineTo(cx + a, cy - a - ri);
+        p.quadTo(cx + a, cy - a, cx + a + ri, cy - a);
+        p.lineTo(cx + l - r, cy - a);
+        p.quadTo(cx + l, cy - a, cx + l, cy - a + r);
+        p.lineTo(cx + l, cy + a - r);
+        p.quadTo(cx + l, cy + a, cx + l - r, cy + a);
+        p.lineTo(cx + a + ri, cy + a);
+        p.quadTo(cx + a, cy + a, cx + a, cy + a + ri);
+        p.lineTo(cx + a, cy + l - r);
+        p.quadTo(cx + a, cy + l, cx + a - r, cy + l);
+        p.lineTo(cx - a + r, cy + l);
+        p.quadTo(cx - a, cy + l, cx - a, cy + l - r);
+        p.lineTo(cx - a, cy + a + ri);
+        p.quadTo(cx - a, cy + a, cx - a - ri, cy + a);
+        p.lineTo(cx - l + r, cy + a);
+        p.quadTo(cx - l, cy + a, cx - l, cy + a - r);
+        p.lineTo(cx - l, cy - a + r);
+        p.quadTo(cx - l, cy - a, cx - l + r, cy - a);
+        p.lineTo(cx - a - ri, cy - a);
+        p.quadTo(cx - a, cy - a, cx - a, cy - a - ri);
+        p.close();
+    }
+
+    // Zona de toque del joystick / cruceta: un círculo alrededor de su posición de reposo (antes, casi
+    // toda la mitad izquierda). La cruceta, un poco más que su tamaño; el joystick flotante, algo más.
+    private static final float ZONA_CRUCETA = 1.5f;    // en radios del joystick (la cruz mide 1,04)
+    private static final float ZONA_JOYSTICK = 2.0f;
+
+    private boolean enZonaIzquierda(float x, float y) {
+        float zona = stickR * (cruceta ? ZONA_CRUCETA : ZONA_JOYSTICK);
+        return Math.hypot(x - left.homeX, y - left.homeY) <= zona;
+    }
+
     private void dibujarCruceta(Canvas c) {
         final float cx = left.homeX, cy = left.homeY;
-        final float largo = stickR * 1.04f, ancho = stickR * 0.32f, rad = stickR * 0.065f;   // 10% más pequeña
+        final float largo = stickR * 1.04f, ancho = stickR * 0.32f;
         final boolean activa = left.pointer != -1;
-        // Cruz: dos barras que se cruzan.
+        final boolean arriba = activa && crucetaY > 0, abajo = activa && crucetaY < 0;
+        final boolean izquierda = activa && crucetaX < 0, derecha = activa && crucetaX > 0;
+        formaCruz(crucetaForma, cx, cy, ancho, largo, ancho * 0.47f, ancho * 0.26f);
+        // Cruz con el relleno de los botones.
         fill.setColor(FILL);
         fill.setAlpha(FILL_ALPHA);
-        rect.set(cx - ancho, cy - largo, cx + ancho, cy + largo);
-        c.drawRoundRect(rect, rad, rad, fill);
-        rect.set(cx - largo, cy - ancho, cx + largo, cy + ancho);
-        c.drawRoundRect(rect, rad, rad, fill);
-        // Brazos pulsados, iluminados.
-        if (activa) {
+        c.drawPath(crucetaForma, fill);
+        // Brazo pulsado: el mismo efecto que un botón pulsado (gris más claro y más opaco).
+        if (arriba || abajo || izquierda || derecha) {
+            c.save();
+            if (arriba) c.clipRect(cx - largo, cy - largo, cx + largo, cy - ancho);
+            else if (abajo) c.clipRect(cx - largo, cy + ancho, cx + largo, cy + largo);
+            else if (izquierda) c.clipRect(cx - largo, cy - largo, cx - ancho, cy + largo);
+            else c.clipRect(cx + ancho, cy - largo, cx + largo, cy + largo);
             fill.setColor(FILL_DOWN);
             fill.setAlpha(FILL_ALPHA_DOWN);
-            if (crucetaY > 0) { rect.set(cx - ancho, cy - largo, cx + ancho, cy - ancho); c.drawRoundRect(rect, rad, rad, fill); }
-            if (crucetaY < 0) { rect.set(cx - ancho, cy + ancho, cx + ancho, cy + largo); c.drawRoundRect(rect, rad, rad, fill); }
-            if (crucetaX < 0) { rect.set(cx - largo, cy - ancho, cx - ancho, cy + ancho); c.drawRoundRect(rect, rad, rad, fill); }
-            if (crucetaX > 0) { rect.set(cx + ancho, cy - ancho, cx + largo, cy + ancho); c.drawRoundRect(rect, rad, rad, fill); }
+            c.drawPath(crucetaForma, fill);
+            c.restore();
         }
-        // Contorno de la cruz.
-        Path cruz = new Path();
-        cruz.addRect(cx - ancho, cy - largo, cx + ancho, cy + largo, Path.Direction.CW);
-        Path horizontal = new Path();
-        horizontal.addRect(cx - largo, cy - ancho, cx + largo, cy + ancho, Path.Direction.CW);
-        cruz.op(horizontal, Path.Op.UNION);
         outline.setColor(EDGE);
         outline.setAlpha(EDGE_ALPHA);
-        c.drawPath(cruz, outline);
-        // Flechas.
-        fill.setColor(Color.WHITE);
-        fill.setAlpha(ICON_ALPHA);
+        c.drawPath(crucetaForma, outline);
+        // Círculo hundido en el centro.
+        final float rc = ancho * 0.58f;
+        fill.setColor(EDGE);
+        fill.setAlpha(115);
+        c.drawCircle(cx, cy, rc, fill);
+        float grosor = outline.getStrokeWidth();
+        outline.setStrokeWidth(grosor * 0.67f);
+        c.drawCircle(cx, cy, rc, outline);
+        outline.setStrokeWidth(grosor);
+        // Flechas: la del brazo pulsado, más opaca (como el icono de un botón pulsado).
         final float punta = largo * 0.88f, base = largo * 0.60f, mitad = ancho * 0.38f;
-        Path flecha = new Path();
-        flecha.moveTo(cx, cy - punta); flecha.lineTo(cx + mitad, cy - base); flecha.lineTo(cx - mitad, cy - base); flecha.close();
-        flecha.moveTo(cx, cy + punta); flecha.lineTo(cx + mitad, cy + base); flecha.lineTo(cx - mitad, cy + base); flecha.close();
-        flecha.moveTo(cx - punta, cy); flecha.lineTo(cx - base, cy - mitad); flecha.lineTo(cx - base, cy + mitad); flecha.close();
-        flecha.moveTo(cx + punta, cy); flecha.lineTo(cx + base, cy - mitad); flecha.lineTo(cx + base, cy + mitad); flecha.close();
-        c.drawPath(flecha, fill);
+        fill.setColor(Color.WHITE);
+        flecha(c, arriba, cx, cy - punta, cx + mitad, cy - base, cx - mitad, cy - base);
+        flecha(c, abajo, cx, cy + punta, cx + mitad, cy + base, cx - mitad, cy + base);
+        flecha(c, izquierda, cx - punta, cy, cx - base, cy - mitad, cx - base, cy + mitad);
+        flecha(c, derecha, cx + punta, cy, cx + base, cy - mitad, cx + base, cy + mitad);
+    }
+
+    private void flecha(Canvas c, boolean on, float x0, float y0, float x1, float y1, float x2, float y2) {
+        crucetaFlecha.reset();
+        crucetaFlecha.moveTo(x0, y0);
+        crucetaFlecha.lineTo(x1, y1);
+        crucetaFlecha.lineTo(x2, y2);
+        crucetaFlecha.close();
+        fill.setAlpha(on ? ICON_ALPHA_DOWN : ICON_ALPHA);
+        c.drawPath(crucetaFlecha, fill);
     }
 
     // ---- BBT: stick derecho al editar un nivel (gira los objetos) ----

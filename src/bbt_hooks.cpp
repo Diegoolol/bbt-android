@@ -1,7 +1,10 @@
+#include <iterator>
+#include <filesystem>
 #if defined(__ANDROID__)
 #include <android/log.h>
 #endif
 #include <ctime>
+#include "bbt_lua.h"   // BBT_LUA
 #include <rex/kernel/xam/module.h>
 // bbt - ReXGlue Recompiled Project
 
@@ -292,6 +295,27 @@ extern "C" void __imp__XamInputGetState(PPCContext& ctx, uint8_t* base) {
   static uint32_t packet[4] = {};
   static VirtualPad last[4];
   if (!(pad == last[user])) { last[user] = pad; ++packet[user]; }  // el juego detecta cambios así
+  {   // BBT_LUA2: evento "boton" para los scripts de los mods (solo los cambios)
+    static uint16_t prev[4] = {};
+    static bool prev_lt[4] = {}, prev_rt[4] = {};
+    const uint16_t botones = uint16_t(pad.buttons);
+    const bool lt = pad.lt > 128, rt = pad.rt > 128;
+    if (bbt_lua::HayEvento("boton")) {
+      static const struct { uint16_t bit; const char* nombre; } kBotones[] = {
+          {0x1000, "a"}, {0x2000, "b"}, {0x4000, "x"}, {0x8000, "y"}, {0x0100, "lb"}, {0x0200, "rb"},
+          {0x0010, "start"}, {0x0020, "back"}, {0x0001, "arriba"}, {0x0002, "abajo"}, {0x0004, "izquierda"},
+          {0x0008, "derecha"}, {0x0040, "ls"}, {0x0080, "rs"}};
+      const uint16_t cambio = botones ^ prev[user];
+      if (cambio)
+        for (const auto& k : kBotones)
+          if (cambio & k.bit) bbt_lua::Boton(user, k.nombre, (botones & k.bit) != 0);
+      if (lt != prev_lt[user]) bbt_lua::Boton(user, "lt", lt);
+      if (rt != prev_rt[user]) bbt_lua::Boton(user, "rt", rt);
+    }
+    prev[user] = botones;
+    prev_lt[user] = lt;
+    prev_rt[user] = rt;
+  }
 
   // XINPUT_STATE en memoria de la 360 (big-endian):
   // +0 paquete | +4 botones | +6 LT | +7 RT | +8 LX | +10 LY | +12 RX | +14 RY
@@ -481,90 +505,280 @@ void Run() {
 
 
 
+// ===== BBT: cabezas especiales por fecha, permanentes y con el aviso del juego (BBT_CABEZAS_V5) =====
+// Igual que las cabezas de promoción del juego (sub_821A8478): bit en la máscara de la categoría 4 del
+// registro del jugador (+520), perfil marcado para guardar (+12 |= 0x80) y aviso animado con
+// sub_821A1DD0([0x82514E38], jugador, bit, texto, texto). Se hace justo después de que el juego procese a
+// un jugador recién conectado (marca mgr+11132+i), en el menú principal.
+// Registro del jugador = mgr + [mgr+11128]*5544 + slot*1384, slot = [mgr+11152+jugador].
+// Bit n = cuadro n de kSpecialFaceClip (LittleGuyAnims.baf). Los bits 0-12 los reparte el propio juego.
+// Textos en el idioma del juego: variables BBT_CABEZA_* (GameActivity, recursos lz_cabeza_*).
+// Diagnóstico: BBT_CABEZA_BIT=n (env.txt) otorga solo ese bit. Es permanente: usar un perfil de prueba.
 namespace bbt_cabezas_especiales {
 
-static uint64_t CalcularMascaraPorFecha() {
-  std::time_t ahora = std::time(nullptr);
-  std::tm tm_local{};
-#if defined(_WIN32)
-  localtime_s(&tm_local, &ahora);
-#else
-  localtime_r(&ahora, &tm_local);
-#endif
+constexpr uint32_t kGestorAvisos = 0x82514E38u;   // [dir] = r3 de sub_821A1DD0
 
-  const int mes = tm_local.tm_mon + 1;
-  const int dia = tm_local.tm_mday;
-  const int semana = tm_local.tm_yday / 7;
+enum Motivo { kSemana, kNavidad, kSanValentin, kPascua, kHalloween, kGracias, kPrueba, kMotivos };
 
-  uint64_t mascara = 0;
+constexpr uint64_t B(int n) { return 1ULL << n; }
+constexpr uint64_t kCabezasNavidad = B(17) | B(18);       // Santa, Regalo
+constexpr uint64_t kCabezasSanValentin = B(20) | B(21);
+constexpr uint64_t kCabezasPascua = B(62);                // huevo
+constexpr uint64_t kCabezasHalloween = B(40) | B(52);
+constexpr uint64_t kCabezasGracias = B(16);               // pavo
 
-  // Rotación semanal (2 cabezas por semana)
-  const uint32_t rotacion_a = uint32_t(semana % 24);
-  const uint32_t rotacion_b = uint32_t((semana + 7) % 24);
-  mascara |= (1ULL << rotacion_a) | (1ULL << rotacion_b);
+// Rotación semanal: 2 por semana. Bits 13-63 sin los de temporada (16, 17, 18, 20, 21, 40, 52, 62).
+static constexpr uint8_t kRotacion[] = {13, 14, 15, 19, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+                                        33, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48,
+                                        49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63};
 
-  // Navidad / Invierno (10 dic - 6 ene): Santa (bit 17) y Regalo (bit 18)
-  if ((mes == 12 && dia >= 10) || (mes == 1 && dia <= 6)) {
-    mascara |= (1ULL << 17) | (1ULL << 18);
+struct Mascaras {
+  uint64_t m[kMotivos] = {};
+  uint64_t Todas() const {
+    uint64_t t = 0;
+    for (uint64_t v : m) t |= v;
+    return t;
   }
+};
 
-  return mascara;
+static int BitDiagnostico() {
+  static const int bit = [] {
+    const char* e = std::getenv("BBT_CABEZA_BIT");
+    if (!e || !*e) return -1;
+    const int b = std::atoi(e);
+    return (b >= 0 && b < 64) ? b : -1;
+  }();
+  return bit;
 }
 
-static void AplicarMascaraEnPerfil(PPCContext& ctx, uint8_t* base, uint32_t perfil_base_arg, uint32_t slot_arg) {
-  static bool logged = false;
-  const uint64_t mask = CalcularMascaraPorFecha();
-  if (mask == 0) return;
+// Día del año (0-365) de una fecha del año "anio" (mes 1-12; normaliza días fuera de rango).
+static int DiaDelAnio(int anio, int mes, int dia) {
+  std::tm t{};
+  t.tm_year = anio - 1900;
+  t.tm_mon = mes - 1;
+  t.tm_mday = dia;
+  t.tm_hour = 12;
+  t.tm_isdst = -1;
+  std::mktime(&t);
+  return t.tm_yday;
+}
 
-  uint32_t r10_val = REX_LOAD_U32(perfil_base_arg + 11128);
-  uint32_t r11_val = uint32_t(slot_arg) * 1384u;
-  r10_val = r10_val * 5544u;
-  uint32_t dir_struct = r10_val + r11_val + perfil_base_arg;
-  uint32_t dir_bitmask = dir_struct + 520u;
+// Domingo de Pascua (calendario gregoriano, algoritmo anónimo): mes y día.
+static void Pascua(int y, int& mes, int& dia) {
+  const int a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+  const int h = (19 * a + b - d - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const int m = (a + 11 * h + 22 * l) / 451;
+  mes = (h + l - 7 * m + 114) / 31;
+  dia = (h + l - 7 * m + 114) % 31 + 1;
+}
 
-  uint64_t actual = REX_LOAD_U64(dir_bitmask);
-  uint64_t combinado = actual | mask;
-  REX_STORE_U64(dir_bitmask, combinado);
+// Cuarto jueves de noviembre (Acción de Gracias, EE. UU.).
+static int DiaAccionDeGracias(int anio) {
+  std::tm t{};
+  t.tm_year = anio - 1900;
+  t.tm_mon = 10;
+  t.tm_mday = 1;
+  t.tm_hour = 12;
+  t.tm_isdst = -1;
+  std::mktime(&t);
+  return 1 + (4 - t.tm_wday + 7) % 7 + 21;
+}
 
-  if (!logged) {
-    logged = true;
-#if defined(__ANDROID__)
-    __android_log_print(ANDROID_LOG_INFO, "BBT_HOOK",
-                        "NAVIDAD_OK mask=0x%016llx dir=0x%08X (0x%llx -> 0x%llx)",
-                        (unsigned long long)mask,
-                        dir_bitmask,
-                        (unsigned long long)actual,
-                        (unsigned long long)combinado);
-#endif
+static Mascaras CalcularPorFecha(std::time_t ahora) {
+  Mascaras r;
+  if (const int b = BitDiagnostico(); b >= 0) {
+    r.m[kPrueba] = 1ULL << b;
+    return r;
   }
+  std::tm hoy{};
+#if defined(_WIN32)
+  localtime_s(&hoy, &ahora);
+#else
+  localtime_r(&ahora, &hoy);
+#endif
+  const int anio = hoy.tm_year + 1900, mes = hoy.tm_mon + 1, dia = hoy.tm_mday, yday = hoy.tm_yday;
+  auto entre = [&](int m1, int d1, int m2, int d2) {   // incluye los extremos; admite cruzar el año
+    const int x = mes * 100 + dia, a = m1 * 100 + d1, b = m2 * 100 + d2;
+    return a <= b ? (x >= a && x <= b) : (x >= a || x <= b);
+  };
+
+  if (entre(12, 10, 1, 6)) r.m[kNavidad] = kCabezasNavidad;          // 10 dic - 6 ene
+  if (entre(2, 10, 2, 18)) r.m[kSanValentin] = kCabezasSanValentin;  // 10 - 18 feb
+  if (entre(10, 15, 11, 5)) r.m[kHalloween] = kCabezasHalloween;     // 15 oct - 5 nov
+  {
+    int pm, pd;
+    Pascua(anio, pm, pd);
+    const int domingo = DiaDelAnio(anio, pm, pd);
+    if (yday >= domingo - 7 && yday <= domingo) r.m[kPascua] = kCabezasPascua;   // Ramos - Pascua
+  }
+  {
+    const int jueves = DiaDelAnio(anio, 11, DiaAccionDeGracias(anio));
+    if (yday >= jueves - 3 && yday <= jueves + 3) r.m[kGracias] = kCabezasGracias;   // lunes - domingo
+  }
+
+  // Rotación: semanas desde 1970 que empiezan en lunes (no se reinicia en enero). BBT_SEMANA_LOCAL: con el día
+  // LOCAL (antes con ahora/86400, que es UTC: en UTC-5 la semana cambiaba el domingo a las 19:00).
+  const long dias_locales = [&] {   // días desde el 1-1-1970 de la fecha local (algoritmo de H. Hinnant)
+    const long y = anio - (mes <= 2), era = (y >= 0 ? y : y - 399) / 400;
+    const long yoe = y - era * 400, doy = (153 * (mes + (mes > 2 ? -3 : 9)) + 2) / 5 + dia - 1;
+    return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+  }();
+  const long semana = (dias_locales + 3) / 7;
+  constexpr long n = long(sizeof(kRotacion));
+  r.m[kSemana] = B(kRotacion[(semana * 2) % n]) | B(kRotacion[(semana * 2 + 1) % n]);
+  return r;
+}
+
+// Registro del jugador en la partida actual (0 si no hay).
+static uint32_t Registro(uint8_t* base, uint32_t mgr, uint32_t jugador) {
+  if (mgr == 0 || jugador >= 4u) return 0;
+  const uint32_t slot = REX_LOAD_U8(mgr + 11152u + jugador);
+  if (slot >= 4u) return 0;
+  return mgr + REX_LOAD_U32(mgr + 11128u) * 5544u + slot * 1384u;
+}
+
+// Texto de una variable de entorno (UTF-8) como UTF-16 big-endian en la memoria del juego.
+static uint32_t TextoGuest(uint8_t* base, const char* variable, const char* por_defecto) {
+  const char* v = std::getenv(variable);
+  if (!v || !*v) v = por_defecto;
+  std::vector<uint16_t> u16;
+  for (const unsigned char* c = reinterpret_cast<const unsigned char*>(v); *c && u16.size() < 120;) {
+    uint32_t cp;
+    if (*c < 0x80) { cp = *c++; }
+    else if ((*c & 0xE0) == 0xC0 && c[1]) { cp = ((c[0] & 0x1F) << 6) | (c[1] & 0x3F); c += 2; }
+    else if ((*c & 0xF0) == 0xE0 && c[1] && c[2]) {
+      cp = ((c[0] & 0x0F) << 12) | ((c[1] & 0x3F) << 6) | (c[2] & 0x3F); c += 3;
+    } else { ++c; continue; }
+    u16.push_back(uint16_t(cp));
+  }
+  u16.push_back(0);
+  auto* ks = rex::system::kernel_state();
+  if (!ks) return 0;
+  const uint32_t g = ks->memory()->SystemHeapAlloc(uint32_t(u16.size() * 2));
+  if (!g) return 0;
+  for (size_t i = 0; i < u16.size(); ++i) {
+    base[g + 2 * i] = uint8_t(u16[i] >> 8);
+    base[g + 2 * i + 1] = uint8_t(u16[i] & 0xFF);
+  }
+  return g;
+}
+
+static uint32_t TextoMotivo(uint8_t* base, int motivo) {
+  static uint32_t textos[kMotivos] = {};
+  static const char* const kVar[kMotivos] = {"BBT_CABEZA_SEMANA", "BBT_CABEZA_NAVIDAD", "BBT_CABEZA_SANVALENTIN",
+                                             "BBT_CABEZA_PASCUA", "BBT_CABEZA_HALLOWEEN", "BBT_CABEZA_GRACIAS",
+                                             "BBT_CABEZA_PRUEBA"};
+  static const char* const kDef[kMotivos] = {"Head of the week", "Christmas gift", "Valentine's Day gift",
+                                             "Easter gift", "Halloween gift", "Thanksgiving gift",
+                                             "BBT_CABEZA_BIT"};
+  if (!textos[motivo]) textos[motivo] = TextoGuest(base, kVar[motivo], kDef[motivo]);
+  return textos[motivo];
+}
+
+static void Otorgar(PPCContext& ctx, uint8_t* base, uint32_t mgr, uint32_t jugador) {
+  const Mascaras m = CalcularPorFecha(std::time(nullptr));
+  const uint64_t todas = m.Todas();
+  if (todas == 0) return;
+  const uint32_t reg = Registro(base, mgr, jugador);
+  if (!reg) return;
+  const uint64_t tenia = REX_LOAD_U64(reg + 520u);
+  const uint64_t nuevas = todas & ~tenia;
+  if (nuevas == 0) return;
+
+  // Como el juego con las de promoción: máscara de la categoría 4 y perfil marcado para guardar.
+  REX_STORE_U64(reg + 520u, tenia | nuevas);
+  base[reg + 12u] |= 0x80;
+
+  // Textos del aviso (r6 título, r7 motivo).
+  static const uint32_t t_titulo = TextoGuest(base, "BBT_CABEZA_TITULO", "New special head!");
+  const uint32_t avisos = REX_LOAD_U32(kGestorAvisos);
+  if (avisos) {
+    const PPCContext guardado = ctx;
+    for (uint32_t n = 0; n < 64; ++n) {
+      const uint64_t bit = 1ULL << n;
+      if (!(nuevas & bit)) continue;
+      int motivo = kSemana;
+      for (int k = kMotivos - 1; k > kSemana; --k)
+        if (m.m[k] & bit) { motivo = k; break; }
+      ctx.r3.u64 = avisos;
+      ctx.r4.u64 = jugador;
+      ctx.r5.u64 = n;
+      ctx.r6.u64 = t_titulo;
+      ctx.r7.u64 = TextoMotivo(base, motivo);
+      sub_821A1DD0(ctx, base);
+    }
+    ctx = guardado;
+  }
+  REXLOG_INFO("BBT cabezas especiales: jugador {} registro {:08X} 0x{:016X} + 0x{:016X} -> 0x{:016X}", jugador,
+              reg, tenia, nuevas, REX_LOAD_U64(reg + 520u));
+}
+
+// BBT_LUA: cabezas desde los scripts de los mods (bbt.cabeza_especial / bbt.tiene_cabeza). Solo durante el evento
+// "jugador_conectado": es cuando hay gestor de perfiles y un contexto con el que mostrar el aviso del juego.
+struct ContextoScript {
+  PPCContext* ctx;
+  uint8_t* base;
+  uint32_t mgr;
+};
+static thread_local ContextoScript* g_script = nullptr;
+
+static int TieneCabezaScript(uint32_t jugador, uint32_t bit) {
+  if (!g_script || bit >= 64) return -1;
+  uint8_t* base = g_script->base;
+  const uint32_t reg = Registro(base, g_script->mgr, jugador);
+  if (!reg) return -1;
+  return ((REX_LOAD_U64(reg + 520u) >> bit) & 1) ? 1 : 0;
+}
+
+static bool CabezaScript(uint32_t jugador, uint32_t bit, const std::string& texto) {
+  if (!g_script || bit >= 64) return false;
+  PPCContext& ctx = *g_script->ctx;
+  uint8_t* base = g_script->base;
+  const uint32_t reg = Registro(base, g_script->mgr, jugador);
+  if (!reg) return false;
+  const uint64_t tenia = REX_LOAD_U64(reg + 520u), b = 1ULL << bit;
+  if (tenia & b) return false;
+  REX_STORE_U64(reg + 520u, tenia | b);
+  base[reg + 12u] |= 0x80;
+  static const uint32_t t_titulo = TextoGuest(base, "BBT_CABEZA_TITULO", "New special head!");
+  static std::map<std::string, uint32_t> textos;
+  uint32_t& t = textos[texto];
+  if (!t) t = TextoGuest(base, "", texto.empty() ? "Mod" : texto.c_str());
+  const uint32_t avisos = REX_LOAD_U32(kGestorAvisos);
+  if (avisos) {
+    const PPCContext guardado = ctx;
+    ctx.r3.u64 = avisos;
+    ctx.r4.u64 = jugador;
+    ctx.r5.u64 = bit;
+    ctx.r6.u64 = t_titulo;
+    ctx.r7.u64 = t;
+    sub_821A1DD0(ctx, base);
+    ctx = guardado;
+  }
+  REXLOG_INFO("BBT Lua: cabeza especial {} para el jugador {}", bit, jugador);
+  return true;
 }
 
 }  // namespace bbt_cabezas_especiales
 
-REX_HOOK_RAW(sub_821A40A8) {
-  const uint32_t cat = ctx.r5.u32;
+REX_HOOK_RAW(sub_821A8478) {
   const uint32_t mgr = ctx.r3.u32;
-  const uint32_t idx = ctx.r4.u32;
-  if (cat == 4u && mgr != 0u && idx < 4u) {
-    uint32_t slot = REX_LOAD_U8(mgr + 11152u + idx);
-    if (slot < 4u) {
-      bbt_cabezas_especiales::AplicarMascaraEnPerfil(ctx, base, mgr, slot);
+  uint8_t pendiente[4] = {};
+  if (mgr)
+    for (uint32_t i = 0; i < 4; ++i) pendiente[i] = REX_LOAD_U8(mgr + 11132u + i);
+  __imp__sub_821A8478(ctx, base);
+  if (!mgr) return;
+  // Jugador procesado por el juego en este fotograma (su marca de pendiente se ha borrado)
+  for (uint32_t i = 0; i < 4; ++i)
+    if (pendiente[i] && !REX_LOAD_U8(mgr + 11132u + i)) {
+      bbt_cabezas_especiales::Otorgar(ctx, base, mgr, i);
+      if (bbt_lua::HayEvento("jugador_conectado")) {   // BBT_LUA
+        bbt_cabezas_especiales::ContextoScript cs{&ctx, base, mgr};
+        bbt_cabezas_especiales::g_script = &cs;
+        bbt_lua::JugadorConectado(i);
+        bbt_cabezas_especiales::g_script = nullptr;
+      }
     }
-  }
-  __imp__sub_821A40A8(ctx, base);
-}
-
-REX_HOOK_RAW(sub_821A43F0) {
-  const uint32_t cat = ctx.r5.u32;
-  const uint32_t mgr = ctx.r3.u32;
-  const uint32_t idx = ctx.r4.u32;
-  if (cat == 4u && mgr != 0u && idx < 4u) {
-    uint32_t slot = REX_LOAD_U8(mgr + 11152u + idx);
-    if (slot < 4u) {
-      bbt_cabezas_especiales::AplicarMascaraEnPerfil(ctx, base, mgr, slot);
-    }
-  }
-  __imp__sub_821A43F0(ctx, base);
 }
 
 // ===== fin BBT =====
@@ -1514,6 +1728,24 @@ static jint BbtContextoTactil() {
 }
 
 extern "C" int64_t BbtUltimaConsulta(uint32_t id);   // definida al final del archivo
+
+// BBT_LUA2: evento "situacion" para los scripts de los mods (nativeGetContext se consulta sin parar desde Java).
+static void BbtLuaSituacion(int c) {
+  static int actual = -1, candidata = -1;
+  static int64_t desde = 0;
+  const int64_t t = bbt_ctx::AhoraMs();
+  if (c != candidata) {
+    candidata = c;
+    desde = t;
+    return;
+  }
+  if (c != actual && t - desde >= 250) {
+    const int anterior = actual;
+    actual = c;
+    if (bbt_lua::HayEvento("situacion")) bbt_lua::Situacion(c, anterior);
+  }
+}
+
 extern "C" JNIEXPORT jint JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   jint c = BbtContextoTactil();
@@ -1525,6 +1757,7 @@ Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
     if (BbtUltimaConsulta(31) != 0 && !BbtConsultasDePartida(ahora - 800)) c = 6;
   }
   bbt_pausa::ctx.store(c, std::memory_order_relaxed);
+  BbtLuaSituacion(c);
   return c;
 }
 #endif
@@ -2231,6 +2464,7 @@ void BbtVibrarSonido(uint32_t id, double volumen, uint8_t* base) {
 REX_HOOK_RAW(sub_82206620) {
   BbtNotaSonido(0x82206620u, uint32_t(ctx.lr), ctx.r4.u32, ctx.r5.u32, base);
   BbtVibrarSonido(ctx.r4.u32, ctx.f1.f64, base);
+  if (bbt_lua::HayEvento("sonido")) bbt_lua::Sonido(ctx.r4.u32, BbtNombreSonido(ctx.r4.u32, base), ctx.f1.f64);   // BBT_LUA
   __imp__sub_82206620(ctx, base);
 }
 REX_HOOK_RAW(sub_82206A70) {
@@ -2373,14 +2607,25 @@ REX_HOOK_RAW(sub_821C0858) {
 // del ejecutable. La tercera es una línea vacía (0x820CBCC4) que separa el copyright: ahí va el crédito.
 // Solo si de verdad está vacía (si el juego fuera otro, no se toca nada).
 
-// ===== BBT: parches declarativos desde parches.json de cada mod activo =====
-// Lee $HOME/mods_activos.txt (de menos a más prioridad) y aplica parches de memoria virtual PowerPC
-// declarados en el archivo parches.json de cada mod activo sin recompilar C++.
-// Formato soportado en parches.json:
-//   { "dir": "0x821C4EE0", "tipo": "u32", "valor": "0x60000000" }
-//   { "dir": "0x82014580", "tipo": "f32", "valor": 1.5 }
+// ===== BBT: parches de datos desde parches.json de cada mod activo (BBT_PARCHES_V2) =====
+// Lee $HOME/mods_activos.txt (de menos a más prioridad) y escribe en la memoria del juego los valores
+// declarados en parches.json de cada mod activo. SOLO DATOS (textos, constantes, tablas): el código del
+// juego está recompilado a C++, así que cambiar instrucciones PowerPC en memoria no tiene efecto, y las
+// direcciones de código se rechazan con un aviso en el log.
+// Se aplica una vez, la primera vez que el juego dibuja un texto (antes del menú principal).
+// Formato (una entrada por objeto; "valor" en decimal o 0x...):
+//   { "dir": "0x82014580", "tipo": "f32",   "valor": 1.5 }
+//   { "dir": "0x824F0000", "tipo": "u32",   "valor": "0x00000010" }
 //   { "dir": "0x820CBCC4", "tipo": "bytes", "valor": "486F6C6100" }
+// Tipos: u8, u16, u32, f32, bytes (hexadecimal, número par de cifras).
 namespace bbt_parches {
+
+// Imagen del ejecutable: datos de solo lectura, código y datos.
+constexpr uint32_t kImagenIni = 0x82000000u;
+constexpr uint32_t kCodigoIni = 0x82170000u;
+constexpr uint32_t kCodigoFin = 0x824D0000u;
+constexpr uint32_t kImagenFin = 0x825B0000u;
+
 inline std::string Trim(std::string v) {
   while (!v.empty() && (v.back() == ' ' || v.back() == '\t' || v.back() == '\r' || v.back() == '\n' || v.back() == ',')) v.pop_back();
   size_t i = 0;
@@ -2405,61 +2650,94 @@ inline std::string ExtraerCampo(const std::string& obj, const std::string& clave
   return Trim(obj.substr(pos, fin == std::string::npos ? std::string::npos : fin - pos));
 }
 
-void AplicarArchivo(uint8_t* base, const std::filesystem::path& ruta, const std::string& nombre_mod) {
-  FILE* f = std::fopen(ruta.string().c_str(), "rb");
-  if (!f) return;
-  std::fseek(f, 0, SEEK_END);
-  long tam = std::ftell(f);
-  std::fseek(f, 0, SEEK_SET);
-  if (tam <= 0 || tam > 1024 * 1024) { std::fclose(f); return; }
-  std::string json(size_t(tam), '\0');
-  std::fread(json.data(), 1, size_t(tam), f);
-  std::fclose(f);
+// Número entero completo (sin basura al final) y que quepa en "max".
+inline bool LeerEntero(const std::string& s, uint32_t max, uint32_t& out) {
+  try {
+    size_t usados = 0;
+    const unsigned long long v = std::stoull(s, &usados, 0);
+    if (usados != s.size() || v > max) return false;
+    out = uint32_t(v);
+    return true;
+  } catch (...) {
+    return false;
+  }
+}
 
-  int aplicados = 0;
+inline int Hex(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return -1;
+}
+
+void AplicarArchivo(uint8_t* base, const std::filesystem::path& ruta, const std::string& nombre_mod) {
+  std::ifstream f(ruta, std::ios::binary);
+  if (!f) return;
+  std::string json((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  if (json.empty() || json.size() > 1024 * 1024) return;
+
+  int aplicados = 0, rechazados = 0;
+  auto rechazar = [&](const std::string& dir, const char* motivo) {
+    ++rechazados;
+    REXLOG_INFO("BBT mods: '{}' parches.json: entrada {} ignorada ({})", nombre_mod, dir, motivo);
+  };
+
   size_t cursor = 0;
   while ((cursor = json.find('{', cursor)) != std::string::npos) {
     size_t fin = json.find('}', cursor);
     if (fin == std::string::npos) break;
-    std::string bloque = json.substr(cursor + 1, fin - cursor - 1);
+    const std::string bloque = json.substr(cursor + 1, fin - cursor - 1);
     cursor = fin + 1;
 
-    std::string s_dir = ExtraerCampo(bloque, "dir");
-    std::string s_tipo = ExtraerCampo(bloque, "tipo");
-    std::string s_val = ExtraerCampo(bloque, "valor");
-    if (s_dir.empty() || s_tipo.empty() || s_val.empty()) continue;
+    const std::string s_dir = ExtraerCampo(bloque, "dir");
+    const std::string s_tipo = ExtraerCampo(bloque, "tipo");
+    const std::string s_val = ExtraerCampo(bloque, "valor");
+    if (s_dir.empty() && s_tipo.empty() && s_val.empty()) continue;   // objeto envolvente u otro
+    if (s_dir.empty() || s_tipo.empty() || s_val.empty()) { rechazar(s_dir, "faltan dir, tipo o valor"); continue; }
 
     uint32_t dir = 0;
-    try { dir = uint32_t(std::stoul(s_dir, nullptr, 0)); } catch (...) { continue; }
-    // Validar rango típico del ejecutable/heap de Xbox 360 para evitar escrituras fuera de rango
-    if (dir < 0x82000000u || dir >= 0x90000000u) continue;
+    if (!LeerEntero(s_dir, 0xFFFFFFFFu, dir)) { rechazar(s_dir, "dirección no válida"); continue; }
 
-    if (s_tipo == "u32") {
-      uint32_t v = uint32_t(std::stoul(s_val, nullptr, 0));
-      REX_STORE_U32(dir, v);
-      ++aplicados;
-    } else if (s_tipo == "u16") {
-      uint16_t v = uint16_t(std::stoul(s_val, nullptr, 0));
-      REX_STORE_U16(dir, v);
-      ++aplicados;
-    } else if (s_tipo == "u8") {
-      uint8_t v = uint8_t(std::stoul(s_val, nullptr, 0));
-      base[dir] = v;
-      ++aplicados;
+    // Bytes a escribir y su contenido (en big-endian, como la memoria de la 360).
+    std::vector<uint8_t> datos;
+    uint32_t v = 0;
+    if (s_tipo == "u8" || s_tipo == "u16" || s_tipo == "u32") {
+      const uint32_t n = s_tipo == "u8" ? 1 : s_tipo == "u16" ? 2 : 4;
+      const uint32_t max = n == 4 ? 0xFFFFFFFFu : (1u << (8 * n)) - 1u;
+      if (!LeerEntero(s_val, max, v)) { rechazar(s_dir, "valor no válido para el tipo"); continue; }
+      for (uint32_t i = 0; i < n; ++i) datos.push_back(uint8_t(v >> (8 * (n - 1 - i))));
     } else if (s_tipo == "f32") {
-      float v = std::stof(s_val);
-      REX_STORE_U32(dir, __builtin_bit_cast(uint32_t, v));
-      ++aplicados;
+      float fv = 0;
+      try {
+        size_t usados = 0;
+        fv = std::stof(s_val, &usados);
+        if (usados != s_val.size()) throw 0;
+      } catch (...) { rechazar(s_dir, "valor f32 no válido"); continue; }
+      v = __builtin_bit_cast(uint32_t, fv);
+      for (int i = 3; i >= 0; --i) datos.push_back(uint8_t(v >> (8 * i)));
     } else if (s_tipo == "bytes") {
-      for (size_t i = 0; i + 1 < s_val.size(); i += 2) {
-        uint8_t b = uint8_t(std::stoul(s_val.substr(i, 2), nullptr, 16));
-        base[dir + uint32_t(i / 2)] = b;
+      bool ok = s_val.size() % 2 == 0;
+      for (size_t i = 0; ok && i < s_val.size(); i += 2) {
+        const int a = Hex(s_val[i]), b = Hex(s_val[i + 1]);
+        if (a < 0 || b < 0) ok = false; else datos.push_back(uint8_t(a * 16 + b));
       }
-      ++aplicados;
+      if (!ok || datos.empty()) { rechazar(s_dir, "bytes: hexadecimal con número par de cifras"); continue; }
+    } else {
+      rechazar(s_dir, "tipo desconocido (u8, u16, u32, f32, bytes)");
+      continue;
     }
+
+    const uint64_t ini = dir, fin_dir = uint64_t(dir) + datos.size();
+    if (ini < kImagenIni || fin_dir > kImagenFin) { rechazar(s_dir, "fuera de la imagen del juego"); continue; }
+    if (ini < kCodigoFin && fin_dir > kCodigoIni) {
+      rechazar(s_dir, "zona de código: está recompilado, cambiarlo no tiene efecto");
+      continue;
+    }
+    std::memcpy(base + dir, datos.data(), datos.size());
+    ++aplicados;
   }
-  if (aplicados > 0) {
-    REXLOG_INFO("BBT mods: '{}' aplicó {} parche(s) de memoria desde parches.json", nombre_mod, aplicados);
+  if (aplicados > 0 || rechazados > 0) {
+    REXLOG_INFO("BBT mods: '{}' parches.json: {} aplicado(s), {} ignorado(s)", nombre_mod, aplicados, rechazados);
   }
 }
 
@@ -2469,22 +2747,19 @@ void AplicarTodos(uint8_t* base) {
     const char* home = std::getenv("HOME");
     if (!home) return;
     std::vector<std::filesystem::path> mods;
-    if (FILE* f = std::fopen((std::string(home) + "/mods_activos.txt").c_str(), "r")) {
-      char linea[1024];
-      while (std::fgets(linea, sizeof(linea), f)) {
+    if (std::ifstream f(std::string(home) + "/mods_activos.txt"); f) {
+      std::string linea;
+      while (std::getline(f, linea)) {
         std::string l = Trim(linea);
         if (l.empty() || l[0] == '#') continue;
         mods.push_back(l[0] == '/' ? std::filesystem::path(l) : std::filesystem::path(home) / "mods" / l);
       }
-      std::fclose(f);
     }
-    // De menos a más prioridad, igual que el sistema de archivos virtual
+    // De menos a más prioridad, igual que el sistema de archivos virtual: el último escrito gana.
     for (auto it = mods.rbegin(); it != mods.rend(); ++it) {
-      std::filesystem::path p = *it / "parches.json";
+      const std::filesystem::path p = *it / "parches.json";
       std::error_code ec;
-      if (std::filesystem::is_regular_file(p, ec)) {
-        AplicarArchivo(base, p, it->filename().string());
-      }
+      if (std::filesystem::is_regular_file(p, ec)) AplicarArchivo(base, p, it->filename().string());
     }
   });
 }
@@ -2492,6 +2767,10 @@ void AplicarTodos(uint8_t* base) {
 
 void BbtCreditoPort(PPCContext& ctx, uint8_t* base) {
   bbt_parches::AplicarTodos(base);
+  // BBT_LUA: scripts de los mods (una vez, al primer texto que dibuja el juego).
+  bbt_lua::FijarFunciones([](const std::string& t) { REXLOG_INFO("{}", t); },
+                          bbt_cabezas_especiales::CabezaScript, bbt_cabezas_especiales::TieneCabezaScript);
+  bbt_lua::Iniciar(base);
   constexpr uint32_t kVacia = 0x820CBCC4u;
   if (uint32_t(ctx.lr) != 0x821D80C0u || ctx.r10.u32 != kVacia) return;
   if (base[kVacia] || base[kVacia + 1]) return;
@@ -2511,6 +2790,50 @@ void BbtCreditoPort(PPCContext& ctx, uint8_t* base) {
 REX_HOOK_RAW(sub_821AE0C8) {
   BbtCreditoPort(ctx, base);
   __imp__sub_821AE0C8(ctx, base);
+}
+
+// BBT_LOGOS3: logos del arranque. La secuencia (constructor sub_821FFA20, vtable 0x820CD73C) avanza en su método
+// de actualización sub_822001A8(this, f1 = tiempo del fotograma): suma el tiempo en +28 y, según el estado de +32,
+// 0 = logo de Xbox LIVE Arcade/ESRB (+40), 1 = Microsoft (+36), 2 en adelante = The Behemoth. En los estados 0 y 1
+// pasa al siguiente cuando +28 llega al umbral de 0x820073B4 (destruye el logo, reinicia +28 y, al salir del 1, crea
+// The Behemoth y su sonido). Para saltar un logo basta con poner +28 muy alto: el propio juego hace el resto.
+// Saltar también el de Microsoft no ahorra tiempo: el juego espera ahí a que cargue The Behemoth y después
+// muestra la pantalla de carga que antes quedaba tapada por los logos.
+// BBT_LOGOS (variable de entorno): sin definir = se salta Xbox LIVE Arcade y Microsoft queda en negro (tapa la
+// carga sin verse), "ms" = se ve el de Microsoft, "ninguno" = solo The Behemoth, "todos" = como el original.
+REX_HOOK_RAW(sub_822001A8) {
+  const uint32_t obj = ctx.r3.u32;
+  const uint32_t estado = REX_LOAD_U32(obj + 32);
+  if (estado <= 1) {
+    const char* modo = std::getenv("BBT_LOGOS");
+    const bool todos = modo && std::strcmp(modo, "todos") == 0;
+    const bool ninguno = modo && std::strcmp(modo, "ninguno") == 0;
+    if (!todos && (estado == 0 || ninguno)) {
+      const float alto = 1000.0f;
+      uint32_t bits;
+      std::memcpy(&bits, &alto, 4);
+      REX_STORE_U32(obj + 28, bits);
+      static bool avisado[2] = {};
+      if (!avisado[estado]) {
+        avisado[estado] = true;
+        REXLOG_INFO("BBT logos: {} omitido", estado == 0 ? "Xbox LIVE Arcade/ESRB" : "Microsoft");
+      }
+    }
+  }
+  __imp__sub_822001A8(ctx, base);
+}
+
+// BBT_LOGOS_NEGRO: método de dibujo de la secuencia de logos (vtable [2]). En el estado 1 solo dibuja el logo de
+// Microsoft (+36) y devuelve 0; sin dibujarlo, ese tiempo queda en negro.
+REX_HOOK_RAW(sub_821FFDA8) {
+  if (REX_LOAD_U32(ctx.r3.u32 + 32) == 1) {
+    const char* modo = std::getenv("BBT_LOGOS");
+    if (!modo || (std::strcmp(modo, "ms") != 0 && std::strcmp(modo, "todos") != 0)) {
+      ctx.r3.u64 = 0;
+      return;
+    }
+  }
+  __imp__sub_821FFDA8(ctx, base);
 }
 // ===== fin BBT =====
 

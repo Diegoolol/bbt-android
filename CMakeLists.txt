@@ -38,7 +38,14 @@ if(REXSDK_DIR)
     bbt_stage_sdk_outputs("${REXSDK_DIR}")
 endif()
 
-set(BBT_SOURCES src/main.cpp src/bbt_hooks.cpp)
+set(BBT_SOURCES src/main.cpp src/bbt_hooks.cpp src/bbt_lua.cpp)
+# BBT_LUA: Lua 5.4 (licencia MIT, third_party/lua) para los scripts de los mods.
+file(GLOB BBT_LUA_SOURCES CONFIGURE_DEPENDS third_party/lua/*.c)
+list(FILTER BBT_LUA_SOURCES EXCLUDE REGEX "(^|/)(lua|luac|onelua|ltests)\\.c$")
+add_library(bbt_lua_core STATIC ${BBT_LUA_SOURCES})
+target_include_directories(bbt_lua_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua")
+target_compile_definitions(bbt_lua_core PRIVATE LUA_USE_POSIX)
+set_target_properties(bbt_lua_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # Renderizador nativo experimental (adaptado de BattleBlockRecomp-NX, GPL-3.0): sustituye la emulación
 # de la GPU de la Xbox 360. Se activa en tiempo de ejecución con --bbt_native_renderer=true.
 option(BBT_NATIVE_RENDERER "Compilar el renderizador nativo experimental" ON)
@@ -53,6 +60,7 @@ else()
     add_executable(bbt ${BBT_SOURCES})
 endif()
 target_include_directories(bbt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(bbt PRIVATE bbt_lua_core)
 if(BBT_NATIVE_RENDERER)
     target_compile_definitions(bbt PRIVATE BBT_NATIVE_RENDERER=1 BATTLEBLOCK_NATIVE_RENDERER=1 XXH_INLINE_ALL=1 BATTLEBLOCK_NX_RENDERER_DEFAULT="xenos")
     target_include_directories(bbt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/native_nx/compat")

@@ -352,7 +352,8 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
 ### Compilar con el renderizador nativo (rama principal desde la fusión)
 - La rama principal incluye src/native_nx. Antes de compilar en otra máquina (o tras reinstalar el runtime):
   tools/sdk_nativo.sh aplicar   (tools/sdk_nativo.sh estado para comprobarlo). Los parches solo añaden cosas.
-- El renderizador nativo es opcional: Ajustes > Pantalla > Renderizador (por defecto, el emulado).
+- El renderizador nativo es el predeterminado; el emulado queda como salida de emergencia con el archivo
+  files/renderizador_emulado.txt.
 - Iconos de la partida (siluetas propias): assets/iconos_botones, fuera del repositorio y del APK público
   (build_publica.sh los aparta como el fondo). Los iconos de menús y editor (ic_bbt_*.xml) van en todas las versiones.
 
@@ -483,3 +484,84 @@ botón de saltar) · 5 título · 6 logos · 7 editor (botones automáticos) · 
   ms, segundos, cuentas atrás) y horas de 64 bits guardadas al entrar. Los textos del menú se piden desde el
   dibujo genérico de la interfaz (821A2A70 < 822D85F0), así que la pila no lleva al temporizador. Sin
   resolver; si se retoma: hora de 32 bits guardada o temporizador fuera de ese rango de memoria.
+
+## Cambios del 13 de diciembre de 2026
+
+### Cabezas especiales por temporada y semanales (src/bbt_hooks.cpp, namespace bbt_cabezas_especiales)
+- Máscara de 64 bits de las cabezas especiales de cada jugador: `registro + 520`, con
+  `registro = mgr + [mgr+11128]*5544 + slot*1384` y `slot = [mgr+11152+jugador]`. Tras escribirla hay que marcar el
+  registro como modificado (`registro+12 |= 0x80`) para que el juego lo guarde. Bit n = fotograma n de
+  `kSpecialFaceClip` (LittleGuyAnims.baf). El juego reparte por su cuenta los bits 0-12.
+- Animación de desbloqueo del propio juego: `sub_821A1DD0([0x82514E38], jugador, bit, r6 título, r7 texto)`; títulos y
+  textos en el idioma del lanzador (GameActivity pone BBT_CABEZA_TITULO/NAVIDAD/SEMANA/SANVALENTIN/PASCUA/HALLOWEEN/
+  GRACIAS desde las cadenas lz_cabeza_*).
+- Se otorgan en el hook de `sub_821A8478` (procesa a los jugadores recién conectados; pendientes en mgr+11132+i).
+  Ojo: `sub_821A9678` y `sub_821A97F8` trabajan con otra máscara de 13 bits en +528; no son de cabezas.
+- Temporadas: Navidad 17, 18 (10 dic - 6 ene); San Valentín 20, 21 (10-18 feb); Pascua 62 (Ramos a Pascua);
+  Halloween 40, 52 (15 oct - 5 nov); Acción de Gracias 16 (lunes a domingo de la semana del 4.º jueves de noviembre).
+  Rotación semanal: 2 cabezas por semana de los bits 13-63 sin los de temporada, semanas desde 1970 que empiezan en
+  lunes, calculadas con la **fecha local** (BBT_SEMANA_LOCAL; antes con UTC, y en UTC-5 cambiaba el domingo 19:00).
+- Son permanentes (van al progreso). Diagnóstico: BBT_CABEZA_BIT=n en env.txt otorga solo ese bit (usar un perfil de
+  prueba).
+
+### Logos del inicio (BBT_LOGOS3 y BBT_LOGOS_NEGRO)
+- Secuencia: constructor `sub_821FFA20`, vtable 0x820CD73C ([1] actualizar `sub_822001A8`, [2] dibujar
+  `sub_821FFDA8`). Campos: +28 tiempo acumulado, +32 estado (0 Xbox LIVE Arcade o ESRB según la región, 1 Microsoft,
+  2-4 The Behemoth, 5 fin), +36 logo de Microsoft, +40 el otro, +44 animación de The Behemoth, +48 su sonido.
+- Cada logo se crea con `sub_821C22E8` (r5 = ruta de la textura `game:\GameData\Textures\*_Logo.xpr`, f1/f2 = ancho
+  y alto, NO tiempos). No crearlo cierra el juego: la secuencia usa el objeto después.
+- Para saltar un logo basta con poner +28 muy alto antes de actualizar: el juego avanza solo. El estado 1 además
+  espera a que carguen los recursos de The Behemoth, así que saltar el de Microsoft no ahorra tiempo (aparece una
+  pantalla de carga). Por defecto: se salta Xbox LIVE Arcade y Microsoft no se dibuja (negro). BBT_LOGOS en env.txt:
+  `ms` (se ve Microsoft), `ninguno` (se salta también, con la carga visible), `todos` (original).
+
+### Importar la copia del juego (MainActivity, Stfs.java)
+- El lanzador importa el paquete original de Xbox 360 (STFS: tablas de hash y bloques) sin extraerlo antes. Comprueba
+  el título y el SHA-256 de default.xex
+  (87a7c33f5c039dc24796173e22d9ff0d16c5e3663b73f77cdc81fb020250979f). Prioridad de la carpeta del juego: importada,
+  luego /sdcard/BBT. Probado con la copia real: 1966 entradas, 1177 MB en 9,4 s, idéntica a la extraída a mano.
+
+### Importar progreso y logros de un perfil de Xbox 360 (Gpd.java)
+- Se lee el GPD del juego dentro del perfil (formato XDBF). El progreso está en los ajustes 0x63E83FFF (1000 bytes) y
+  0x63E83FFE (412 bytes), cifrado con el **XUID offline** del perfil (el "Display Name" de la cabecera, en 0x411, p. ej.
+  E00009A452DEAD39; si no, el nombre del archivo). Se escribe el progreso y se anota ese XUID en
+  `xuid_progreso/<perfil>.txt` para que el parche 0004 lo descifre y lo vuelva a cifrar con el del dispositivo.
+- Los logros se importan a `achievements/<perfil>/58410A30.toml` (`[unlocked.<id>]` con `filetime`), reemplazando los
+  que hubiera (BBT_LOGROS_REEMPLAZAR). Importar una copia del port también reemplaza los logros.
+- Permisos: los archivos creados con adb dentro de /sdcard/Android/data no tienen escritura de grupo y la app recibe
+  EACCES ("Something went wrong" al importar). Arreglo: `chmod -R a+rwX` sobre la carpeta. El dueño siempre sale como
+  `shell`: no significa nada (no borrar por dueño).
+
+### Lanzador
+- Título "BattleBlock Theater" y subtítulo "Android Recomp" (12 idiomas). Botón dorado para importar el juego.
+- Mods que necesita el lanzador (pantalla_ancha_fondos, "Mochila propia"): en gris, al final, sin desactivar ni borrar
+  (Mods.delLanzador).
+- Controles táctiles v2 (BBT_CONTROLES_V2): palanca blanca al 60 %, cruceta redondeada con círculo central y el brazo
+  pulsado como los botones; zona de toque de la cruceta 1,5 veces su tamaño y del joystick 2 veces (antes casi toda la
+  mitad izquierda).
+
+### Mods con Lua (src/bbt_lua.h/.cpp, third_party/lua)
+- Lua 5.4.7 incluido como biblioteca estática `bbt_lua_core` (todo third_party/lua menos lua.c, luac.c, onelua.c y
+  ltests.c; LUA_USE_POSIX). Un estado por mod con scripts/main.lua, sin io ni os, require limitado a scripts/.
+- Se cargan en BbtCreditoPort (hook de `sub_821AE0C8`, primer texto que dibuja el juego), después de parches.json.
+- Eventos: `inicio`; `jugador_conectado` (hook de sub_821A8478); `sonido` (hook de sub_82206620); `boton` (en
+  `__imp__XamInputGetState`, solo los cambios y solo si algún script lo escucha); `situacion` (desde nativeGetContext,
+  cuando lleva 250 ms estable, porque la situación calculada parpadea).
+- Ajustes por mod: `"ajustes"` en mod.json, ventana ⚙ en el lanzador, valores en files/mods_ajustes/<mod>.txt.
+- Documentación completa para hacer mods: docs/MODS_LUA.md.
+- Mods de PC: los .pak de PC (PKTB, cifrados; Unbound, Hatty) no son compatibles ni se descifran. Hatty no existe
+  como gráfico en la versión de Xbox (solo en los vídeos). Su contenido habría que rehacerlo en formato de Xbox.
+
+### Depuración
+- Logs con fecha de 2027 (de pruebas cambiando la fecha) rompen `ls -t`: buscar con
+  `grep -l '<texto>' $L/*.log` o apartarlos (`grep -l '^\[2027' $L/*.log | xargs -r mv -t $L/futuro/`).
+- Para encontrar dónde usa el juego un dato: buscar el texto en la memoria con un mod Lua (bbt.leer_u8 sobre
+  0x82000000-0x825B0000) y después el par `lis`/`addi` en generated/default/*.cpp (así se encontraron los logos).
+
+### Pendiente
+1. Pausa en el hub de capítulos: a veces aparecen un instante los botones de pausa y vuelven los de partida sin que
+   el juego se pause. Diagnosticar con `--bbt_ui_diag=true` en args.txt y un mod Lua registrando botones y situaciones.
+2. Lua: hooks sobre funciones del juego (bbt.antes/bbt.despues con lista permitida), eventos de entrar/salir de nivel,
+   pasar las cabezas de temporada a un script.
+3. Mods de contenido al estilo de PC (capítulo nuevo con su puerta, más colores), idealmente con modders de PC.
+4. Mostrar en el lanzador solo las cabezas desbloqueadas.

@@ -184,6 +184,46 @@
     <string name="lz_lan_ips_sub">インターネット経由で参加します。複数はカンマで区切ります。</string>
     <string name="lz_lan_ips_vacia">なし</string>
     <string name="lz_lan_ips_invalida">無効な IP: %1$s</string>
-    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_subtitulo">Android Recomp</string>
     <string name="lz_noticias">ニュース</string>
+    <string name="lz_cabeza_titulo">新しいスペシャルヘッド！</string>
+    <string name="lz_cabeza_navidad">クリスマスプレゼント</string>
+    <string name="lz_cabeza_semana">今週のヘッド</string>
+    <string name="lz_cabeza_sanvalentin">バレンタインのプレゼント</string>
+    <string name="lz_cabeza_pascua">イースターのプレゼント</string>
+    <string name="lz_cabeza_halloween">ハロウィンのプレゼント</string>
+    <string name="lz_cabeza_gracias">感謝祭のプレゼント</string>
+    <string name="lz_juego_falta_titulo" formatted="false">ゲームのコピーが見つかりません</string>
+    <string name="lz_juego_falta" formatted="true">Xbox 360 のオリジナルのコピー（展開していないゲームパッケージ）をインポートしてください。\ndefault.xex と GameData を次の場所にコピーすることもできます：\n%1$s</string>
+    <string name="lz_juego_importar" formatted="false">ゲームのコピーをインポート</string>
+    <string name="lz_juego_importar_sub" formatted="false">展開していない Xbox 360 のパッケージ</string>
+    <string name="lz_juego_en_app" formatted="false">インポートしたコピー（アプリ内に保存）</string>
+    <string name="lz_juego_leyendo" formatted="false">パッケージを読み込み中…</string>
+    <string name="lz_juego_extrayendo" formatted="true">ゲームを展開中… %1$d %%</string>
+    <string name="lz_juego_no_paquete" formatted="false">このファイルは Xbox 360 のパッケージではありません。</string>
+    <string name="lz_juego_otro" formatted="false">このパッケージは BattleBlock Theater ではありません。</string>
+    <string name="lz_juego_version" formatted="false">このコピーは別のバージョンです。移植版の元になったものと一致しません。</string>
+    <string name="lz_juego_espacio" formatted="true">空き容量が足りません：%1$s 必要です。</string>
+    <string name="lz_juego_incompleto" formatted="false">展開したコピーが不完全です。</string>
+    <string name="lz_juego_error" formatted="true">ゲームをインポートできませんでした。\n\n%1$s</string>
+    <string name="lz_juego_cancelado" formatted="false">インポートをキャンセルしました</string>
+    <string name="lz_juego_listo" formatted="false">ゲームをインポートしました。空き容量を増やすため、元のパッケージは削除できます。</string>
+    <string name="lz_juego_borrar_paquete" formatted="false">パッケージを削除</string>
+    <string name="lz_juego_paquete_borrado" formatted="false">パッケージを削除しました</string>
+    <string name="lz_juego_paquete_no_borrado" formatted="false">パッケージを削除できませんでした。手動で削除してください。</string>
+    <string name="lz_juego_importar_boton" formatted="false">インポート</string>
+    <string name="lz_mods_lanzador_on" formatted="false">自動：オン</string>
+    <string name="lz_mods_lanzador_off" formatted="false">自動：オフ</string>
+    <string name="lz_mods_lanzador_sub" formatted="false">ランチャーが管理（設定）</string>
+    <string name="lz_xbox_importar" formatted="false">Xbox 360 の進行状況をインポート</string>
+    <string name="lz_xbox_importar_sub" formatted="false">本体のプロフィール（E000… ファイル、展開しない）</string>
+    <string name="lz_xbox_confirmar" formatted="false">現在の進行状況は Xbox プロフィールのものに置き換えられます。先にダウンロード/BBT にバックアップを保存します。</string>
+    <string name="lz_xbox_leyendo" formatted="false">プロフィールを読み込み中…</string>
+    <string name="lz_xbox_no_perfil" formatted="false">このファイルは Xbox 360 のプロフィールではありません。</string>
+    <string name="lz_xbox_sin_bbt" formatted="false">このプロフィールには BattleBlock Theater の進行状況がありません。</string>
+    <string name="lz_xbox_sin_xuid" formatted="false">プロフィールの XUID を読み取れませんでした。</string>
+    <string name="lz_xbox_listo" formatted="true">プロフィール %1$s から進行状況をインポートしました（本体で獲得した実績：%2$d）。プレイしてゲームに保存させると移行が完了します。</string>
+    <string name="lz_mods_guardar" formatted="false">保存</string>
+    <string name="lz_mods_ajustes_nota" formatted="false">変更は次にゲームを起動したときに反映されます。</string>
+    <string name="lz_mods_ajustes_guardados" formatted="false">MOD の設定を保存しました</string>
 </resources>

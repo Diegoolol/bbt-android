@@ -24,9 +24,18 @@ Port creado por **Curved**.
   *Skip* en las cinemáticas). Se desvanecen tras unos segundos sin tocar la pantalla.
 - **Mandos** físicos (Bluetooth o USB): al usarlos, los controles táctiles se ocultan solos.
 - **Avisos de logros** propios, con su nombre y puntuación.
-- El aviso de "no conectado a Xbox LIVE" al empezar una partida local se omite automáticamente.
-- **Idioma automático** según el idioma del teléfono.
+- El aviso de "no conectado a Xbox LIVE" al empezar una partida local se omite automáticamente, y el logo de
+  Xbox LIVE Arcade del inicio se salta (el de Microsoft queda en negro mientras carga).
+- **Idioma automático** según el idioma del teléfono, también en el lanzador (12 idiomas).
 - Audio con OpenSL ES, para que funcione a velocidad normal también con auriculares Bluetooth.
+- **Renderizador nativo** por defecto, a 60 fps, y **pantalla ancha** experimental con fondos ampliados.
+- **Partidas en red local (LAN)**, también por internet con una VPN (Tailscale, ZeroTier).
+- **Importar** desde el lanzador: la copia del juego directamente desde el paquete original de Xbox 360 (STFS, con
+  comprobación del ejecutable), y el progreso y los logros de un perfil de Xbox 360.
+- **Cabezas especiales por temporada** (Navidad, San Valentín, Pascua, Halloween, Acción de Gracias) y dos más cada
+  semana, con la animación de desbloqueo del propio juego.
+- **Mods**: archivos y texturas por capas, valores en memoria y **scripts Lua** con eventos y ajustes propios
+  (ver [`docs/MODS_LUA.md`](docs/MODS_LUA.md)).
 
 ## Compatibilidad
 
@@ -49,7 +58,8 @@ Port creado por **Curved**.
    `default.xex`. El resultado se guarda en `generated/default/`, que **no** se sube al repositorio.
 2. Clona nfsmw-android junto a este repositorio y aplica el parche de `docs/`.
 3. Compila el APK desde `android/` con `./gradlew assembleRelease`.
-4. Copia `default.xex` y `GameData` a `/sdcard/BBT/` en el teléfono e instala el APK.
+4. Instala el APK y, en el lanzador, importa el paquete original del juego (o copia `default.xex` y `GameData` a
+   `/sdcard/BBT/`).
 
 Los detalles, los parches al SDK, las funciones del juego interceptadas y las herramientas de
 diagnóstico están documentados en [`docs/NOTAS_PROYECTO.md`](docs/NOTAS_PROYECTO.md).
@@ -59,7 +69,9 @@ diagnóstico están documentados en [`docs/NOTAS_PROYECTO.md`](docs/NOTAS_PROYEC
 Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.recomp/files/`):
 
 - `args.txt`: opciones del runtime, una por línea (por ejemplo, `--bbt_skip_live_warning=false`).
-- `env.txt`: variables de entorno, una por línea (por ejemplo, `SDL_AUDIO_DRIVER=aaudio`).
+- `env.txt`: variables de entorno, una por línea (por ejemplo, `SDL_AUDIO_DRIVER=aaudio`, o `BBT_LOGOS=todos`
+  para ver los logos del inicio como en el original).
+- `renderizador_emulado.txt`: si existe, se usa el renderizador emulado en lugar del nativo.
 
 ## Créditos
 
@@ -74,6 +86,7 @@ Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.reco
 - **SDL 3**, las cabeceras de **Vulkan** y el resto de bibliotecas incluidas en el SDK, cada una con
   su propia licencia.
 - Fuente **Montserrat**, bajo la SIL Open Font License (ver `licenses/Montserrat-OFL.txt`).
+- [**Lua 5.4**](https://www.lua.org) (Lua.org, PUC-Rio, licencia MIT): scripts de los mods (`third_party/lua`).
 - [**stb_image**](https://github.com/nothings/stb) (Sean Barrett, dominio público): lectura de los PNG de las texturas
   de reemplazo (`src/native_nx/stb_image.h`, v2.34).
 
@@ -82,9 +95,8 @@ Sin necesidad de recompilar, en la carpeta de la app (`Android/data/com.bbt.reco
 El código de este repositorio se distribuye bajo la **GNU General Public License v3.0**
 (ver [`LICENSE`](LICENSE)), la misma licencia del SDK en el que se basa.
 
-## Renderizador nativo (experimental)
-El renderizador nativo opcional (Ajustes > Pantalla > Renderizador) está adaptado del de
+## Renderizador nativo
+El renderizador nativo, el predeterminado, está adaptado del de
 [BattleBlockRecomp-NX](https://github.com/andresarevalo1/BattleBlockRecomp-NX) (GPL-3.0), con cambios para Android:
 texturas DXT descomprimidas en la CPU, subida inmediata de las texturas pequeñas y render passes clásicos para las GPU
 sin dynamic rendering.
-

@@ -48,6 +48,12 @@ final class Mods {
 
     static File dirMods(File base) { return new File(base, CARPETA); }
 
+    /** BBT_MODS_LANZADOR: mods que crea y mantiene el lanzador (pantalla ancha, mochila propia). En la lista de mods
+     *  se ven en gris, sin apagar, borrar ni mover; se controlan desde sus ajustes. */
+    static boolean delLanzador(Mod m) {
+        return AnchoFondos.CARPETA.equals(m.carpeta) || "Mochila propia".equals(m.nombre);
+    }
+
     /** Los mods instalados en el orden guardado; los nuevos (sin entrada en orden.txt) van primero y activos. */
     static List<Mod> listar(File base) {
         File raiz = dirMods(base);
@@ -133,7 +139,7 @@ final class Mods {
             String n = h.getName();
             if (n.startsWith(".")) continue;
             String bajo = n.toLowerCase(Locale.ROOT);
-            if (raiz && (bajo.equals("mod.json") || bajo.equals("portada.png") || bajo.equals("parches.json") || bajo.equals(ORDEN))) continue;
+            if (raiz && (bajo.equals("mod.json") || bajo.equals("portada.png") || bajo.equals("parches.json") || bajo.equals("scripts") || bajo.equals(ORDEN))) continue;
             if (raiz && bajo.equals("texturas") && h.isDirectory()) {
                 File[] pngs = h.listFiles();
                 if (pngs != null)

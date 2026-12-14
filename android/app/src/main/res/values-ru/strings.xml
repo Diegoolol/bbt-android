@@ -184,6 +184,46 @@
     <string name="lz_lan_ips_sub">Для подключения через интернет. Несколько — через запятую.</string>
     <string name="lz_lan_ips_vacia">Нет</string>
     <string name="lz_lan_ips_invalida">Неверный IP: %1$s</string>
-    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_subtitulo">Android Recomp</string>
     <string name="lz_noticias">НОВОСТИ</string>
+    <string name="lz_cabeza_titulo">Новая особая голова!</string>
+    <string name="lz_cabeza_navidad">Рождественский подарок</string>
+    <string name="lz_cabeza_semana">Голова недели</string>
+    <string name="lz_cabeza_sanvalentin">Подарок ко Дню святого Валентина</string>
+    <string name="lz_cabeza_pascua">Пасхальный подарок</string>
+    <string name="lz_cabeza_halloween">Подарок на Хэллоуин</string>
+    <string name="lz_cabeza_gracias">Подарок ко Дню благодарения</string>
+    <string name="lz_juego_falta_titulo" formatted="false">Копия игры не найдена</string>
+    <string name="lz_juego_falta" formatted="true">Импортируйте оригинальную копию с Xbox 360 (пакет игры, без распаковки).\nТакже можно скопировать default.xex и GameData в:\n%1$s</string>
+    <string name="lz_juego_importar" formatted="false">Импорт копии игры</string>
+    <string name="lz_juego_importar_sub" formatted="false">Оригинальный пакет Xbox 360, без распаковки</string>
+    <string name="lz_juego_en_app" formatted="false">Импортированная копия хранится в приложении</string>
+    <string name="lz_juego_leyendo" formatted="false">Чтение пакета…</string>
+    <string name="lz_juego_extrayendo" formatted="true">Распаковка игры… %1$d %%</string>
+    <string name="lz_juego_no_paquete" formatted="false">Этот файл не является пакетом Xbox 360.</string>
+    <string name="lz_juego_otro" formatted="false">Этот пакет — не BattleBlock Theater.</string>
+    <string name="lz_juego_version" formatted="false">Это другая версия игры: она не совпадает с той, из которой собран порт.</string>
+    <string name="lz_juego_espacio" formatted="true">Недостаточно места: нужно %1$s.</string>
+    <string name="lz_juego_incompleto" formatted="false">Распакованная копия неполная.</string>
+    <string name="lz_juego_error" formatted="true">Не удалось импортировать игру.\n\n%1$s</string>
+    <string name="lz_juego_cancelado" formatted="false">Импорт отменён</string>
+    <string name="lz_juego_listo" formatted="false">Игра импортирована. Можно удалить исходный пакет, чтобы освободить место.</string>
+    <string name="lz_juego_borrar_paquete" formatted="false">Удалить пакет</string>
+    <string name="lz_juego_paquete_borrado" formatted="false">Пакет удалён</string>
+    <string name="lz_juego_paquete_no_borrado" formatted="false">Не удалось удалить пакет; удалите его вручную.</string>
+    <string name="lz_juego_importar_boton" formatted="false">Импорт</string>
+    <string name="lz_mods_lanzador_on" formatted="false">Автоматически: вкл.</string>
+    <string name="lz_mods_lanzador_off" formatted="false">Автоматически: выкл.</string>
+    <string name="lz_mods_lanzador_sub" formatted="false">Управляется лаунчером (Настройки)</string>
+    <string name="lz_xbox_importar" formatted="false">Импорт прогресса Xbox 360</string>
+    <string name="lz_xbox_importar_sub" formatted="false">Профиль консоли (файл E000…, без распаковки)</string>
+    <string name="lz_xbox_confirmar" formatted="false">Текущий прогресс будет заменён прогрессом из профиля Xbox. Сначала копия сохраняется в Загрузки/BBT.</string>
+    <string name="lz_xbox_leyendo" formatted="false">Чтение профиля…</string>
+    <string name="lz_xbox_no_perfil" formatted="false">Этот файл не является профилем Xbox 360.</string>
+    <string name="lz_xbox_sin_bbt" formatted="false">В этом профиле нет прогресса BattleBlock Theater.</string>
+    <string name="lz_xbox_sin_xuid" formatted="false">Не удалось прочитать XUID профиля.</string>
+    <string name="lz_xbox_listo" formatted="true">Прогресс импортирован из профиля %1$s (достижений на консоли: %2$d). Сыграйте и дайте игре сохраниться, чтобы завершить перенос.</string>
+    <string name="lz_mods_guardar" formatted="false">Сохранить</string>
+    <string name="lz_mods_ajustes_nota" formatted="false">Изменения применятся при следующем запуске игры.</string>
+    <string name="lz_mods_ajustes_guardados" formatted="false">Настройки мода сохранены</string>
 </resources>

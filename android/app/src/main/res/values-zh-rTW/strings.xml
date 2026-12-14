@@ -184,6 +184,46 @@
     <string name="lz_lan_ips_sub">通过互联网加入。多个用逗号分隔。</string>
     <string name="lz_lan_ips_vacia">无</string>
     <string name="lz_lan_ips_invalida">无效的 IP：%1$s</string>
-    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_subtitulo">Android Recomp</string>
     <string name="lz_noticias">新聞</string>
+    <string name="lz_cabeza_titulo">新的特殊頭像！</string>
+    <string name="lz_cabeza_navidad">聖誕禮物</string>
+    <string name="lz_cabeza_semana">本週頭像</string>
+    <string name="lz_cabeza_sanvalentin">情人節禮物</string>
+    <string name="lz_cabeza_pascua">復活節禮物</string>
+    <string name="lz_cabeza_halloween">萬聖節禮物</string>
+    <string name="lz_cabeza_gracias">感恩節禮物</string>
+    <string name="lz_juego_falta_titulo" formatted="false">找不到遊戲副本</string>
+    <string name="lz_juego_falta" formatted="true">請匯入你的 Xbox 360 原版副本（未解壓縮的遊戲套件）。\n也可以將 default.xex 和 GameData 複製到：\n%1$s</string>
+    <string name="lz_juego_importar" formatted="false">匯入遊戲副本</string>
+    <string name="lz_juego_importar_sub" formatted="false">未解壓縮的 Xbox 360 原版套件</string>
+    <string name="lz_juego_en_app" formatted="false">已匯入的副本，儲存在應用程式中</string>
+    <string name="lz_juego_leyendo" formatted="false">正在讀取套件…</string>
+    <string name="lz_juego_extrayendo" formatted="true">正在解壓縮遊戲… %1$d %%</string>
+    <string name="lz_juego_no_paquete" formatted="false">此檔案不是 Xbox 360 套件。</string>
+    <string name="lz_juego_otro" formatted="false">此套件不是 BattleBlock Theater。</string>
+    <string name="lz_juego_version" formatted="false">此副本是其他版本的遊戲，與移植所用的版本不符。</string>
+    <string name="lz_juego_espacio" formatted="true">空間不足：需要 %1$s。</string>
+    <string name="lz_juego_incompleto" formatted="false">解壓縮的副本不完整。</string>
+    <string name="lz_juego_error" formatted="true">無法匯入遊戲。\n\n%1$s</string>
+    <string name="lz_juego_cancelado" formatted="false">已取消匯入</string>
+    <string name="lz_juego_listo" formatted="false">遊戲已匯入。你可以刪除原始套件以釋放空間。</string>
+    <string name="lz_juego_borrar_paquete" formatted="false">刪除套件</string>
+    <string name="lz_juego_paquete_borrado" formatted="false">套件已刪除</string>
+    <string name="lz_juego_paquete_no_borrado" formatted="false">無法刪除套件，請手動刪除。</string>
+    <string name="lz_juego_importar_boton" formatted="false">匯入</string>
+    <string name="lz_mods_lanzador_on" formatted="false">自動：開啟</string>
+    <string name="lz_mods_lanzador_off" formatted="false">自動：關閉</string>
+    <string name="lz_mods_lanzador_sub" formatted="false">由啟動器管理（設定）</string>
+    <string name="lz_xbox_importar" formatted="false">匯入 Xbox 360 進度</string>
+    <string name="lz_xbox_importar_sub" formatted="false">主機設定檔（E000… 檔案，未解壓縮）</string>
+    <string name="lz_xbox_confirmar" formatted="false">目前的進度將被 Xbox 設定檔的進度取代。會先在 下載/BBT 中儲存備份。</string>
+    <string name="lz_xbox_leyendo" formatted="false">正在讀取設定檔…</string>
+    <string name="lz_xbox_no_perfil" formatted="false">此檔案不是 Xbox 360 設定檔。</string>
+    <string name="lz_xbox_sin_bbt" formatted="false">此設定檔沒有 BattleBlock Theater 的進度。</string>
+    <string name="lz_xbox_sin_xuid" formatted="false">無法讀取設定檔的 XUID。</string>
+    <string name="lz_xbox_listo" formatted="true">已從設定檔 %1$s 匯入進度（在主機上取得了 %2$d 項成就）。遊玩並讓遊戲存檔一次即可完成轉移。</string>
+    <string name="lz_mods_guardar" formatted="false">儲存</string>
+    <string name="lz_mods_ajustes_nota" formatted="false">變更將在下次啟動遊戲時生效。</string>
+    <string name="lz_mods_ajustes_guardados" formatted="false">已儲存模組設定</string>
 </resources>

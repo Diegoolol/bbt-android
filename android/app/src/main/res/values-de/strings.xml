@@ -184,6 +184,46 @@
     <string name="lz_lan_ips_sub">Zum Beitreten über das Internet. Mehrere mit Kommas trennen.</string>
     <string name="lz_lan_ips_vacia">Keine</string>
     <string name="lz_lan_ips_invalida">Ungültige IP: %1$s</string>
-    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_subtitulo">Android Recomp</string>
     <string name="lz_noticias">NEUIGKEITEN</string>
+    <string name="lz_cabeza_titulo">Neuer Spezialkopf!</string>
+    <string name="lz_cabeza_navidad">Weihnachtsgeschenk</string>
+    <string name="lz_cabeza_semana">Kopf der Woche</string>
+    <string name="lz_cabeza_sanvalentin">Valentinstagsgeschenk</string>
+    <string name="lz_cabeza_pascua">Ostergeschenk</string>
+    <string name="lz_cabeza_halloween">Halloween-Geschenk</string>
+    <string name="lz_cabeza_gracias">Thanksgiving-Geschenk</string>
+    <string name="lz_juego_falta_titulo" formatted="false">Spielkopie nicht gefunden</string>
+    <string name="lz_juego_falta" formatted="true">Importiere deine originale Xbox-360-Kopie (das Spielpaket, nicht entpackt).\nDu kannst auch default.xex und GameData kopieren nach:\n%1$s</string>
+    <string name="lz_juego_importar" formatted="false">Spielkopie importieren</string>
+    <string name="lz_juego_importar_sub" formatted="false">Originales Xbox-360-Paket, nicht entpackt</string>
+    <string name="lz_juego_en_app" formatted="false">Importierte Kopie, in der App gespeichert</string>
+    <string name="lz_juego_leyendo" formatted="false">Paket wird gelesen…</string>
+    <string name="lz_juego_extrayendo" formatted="true">Spiel wird entpackt… %1$d %%</string>
+    <string name="lz_juego_no_paquete" formatted="false">Diese Datei ist kein Xbox-360-Paket.</string>
+    <string name="lz_juego_otro" formatted="false">Dieses Paket ist nicht BattleBlock Theater.</string>
+    <string name="lz_juego_version" formatted="false">Diese Kopie ist eine andere Spielversion: Sie passt nicht zu der des Ports.</string>
+    <string name="lz_juego_espacio" formatted="true">Nicht genug Speicher: %1$s benötigt.</string>
+    <string name="lz_juego_incompleto" formatted="false">Die entpackte Kopie ist unvollständig.</string>
+    <string name="lz_juego_error" formatted="true">Das Spiel konnte nicht importiert werden.\n\n%1$s</string>
+    <string name="lz_juego_cancelado" formatted="false">Import abgebrochen</string>
+    <string name="lz_juego_listo" formatted="false">Spiel importiert. Du kannst das Originalpaket löschen, um Speicher freizugeben.</string>
+    <string name="lz_juego_borrar_paquete" formatted="false">Paket löschen</string>
+    <string name="lz_juego_paquete_borrado" formatted="false">Paket gelöscht</string>
+    <string name="lz_juego_paquete_no_borrado" formatted="false">Das Paket konnte nicht gelöscht werden; lösche es selbst.</string>
+    <string name="lz_juego_importar_boton" formatted="false">Importieren</string>
+    <string name="lz_mods_lanzador_on" formatted="false">Automatisch: an</string>
+    <string name="lz_mods_lanzador_off" formatted="false">Automatisch: aus</string>
+    <string name="lz_mods_lanzador_sub" formatted="false">Vom Launcher verwaltet (Einstellungen)</string>
+    <string name="lz_xbox_importar" formatted="false">Xbox-360-Fortschritt importieren</string>
+    <string name="lz_xbox_importar_sub" formatted="false">Konsolenprofil (Datei E000…, nicht entpackt)</string>
+    <string name="lz_xbox_confirmar" formatted="false">Dein aktueller Fortschritt wird durch den des Xbox-Profils ersetzt. Vorher wird eine Sicherung in Downloads/BBT gespeichert.</string>
+    <string name="lz_xbox_leyendo" formatted="false">Profil wird gelesen…</string>
+    <string name="lz_xbox_no_perfil" formatted="false">Diese Datei ist kein Xbox-360-Profil.</string>
+    <string name="lz_xbox_sin_bbt" formatted="false">Dieses Profil hat keinen BattleBlock-Theater-Fortschritt.</string>
+    <string name="lz_xbox_sin_xuid" formatted="false">Die XUID des Profils konnte nicht gelesen werden.</string>
+    <string name="lz_xbox_listo" formatted="true">Fortschritt aus Profil %1$s importiert (%2$d Erfolge auf der Konsole). Spiele und lass das Spiel speichern, um die Übertragung abzuschließen.</string>
+    <string name="lz_mods_guardar" formatted="false">Speichern</string>
+    <string name="lz_mods_ajustes_nota" formatted="false">Änderungen gelten ab dem nächsten Spielstart.</string>
+    <string name="lz_mods_ajustes_guardados" formatted="false">Mod-Einstellungen gespeichert</string>
 </resources>

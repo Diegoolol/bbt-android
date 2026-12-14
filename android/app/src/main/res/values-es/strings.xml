@@ -184,6 +184,46 @@
     <string name="lz_lan_ips_sub">Para unirte por internet. Separa varias con comas.</string>
     <string name="lz_lan_ips_vacia">Ninguna</string>
     <string name="lz_lan_ips_invalida">IP no válida: %1$s</string>
-    <string name="lz_subtitulo">BattleBlock Theater Android Port</string>
+    <string name="lz_subtitulo">Android Recomp</string>
     <string name="lz_noticias">NOTICIAS</string>
+    <string name="lz_cabeza_titulo">¡Cabeza especial!</string>
+    <string name="lz_cabeza_navidad">Regalo de Navidad</string>
+    <string name="lz_cabeza_semana">Cabeza de la semana</string>
+    <string name="lz_cabeza_sanvalentin">Regalo de San Valentín</string>
+    <string name="lz_cabeza_pascua">Regalo de Pascua</string>
+    <string name="lz_cabeza_halloween">Regalo de Halloween</string>
+    <string name="lz_cabeza_gracias">Regalo de Acción de Gracias</string>
+    <string name="lz_juego_falta_titulo" formatted="false">Falta la copia del juego</string>
+    <string name="lz_juego_falta" formatted="true">Importa tu copia original de Xbox 360 (el paquete del juego, sin extraer).\nTambién puedes copiar default.xex y GameData a:\n%1$s</string>
+    <string name="lz_juego_importar" formatted="false">Importar copia del juego</string>
+    <string name="lz_juego_importar_sub" formatted="false">Paquete original de Xbox 360, sin extraer</string>
+    <string name="lz_juego_en_app" formatted="false">Copia importada, guardada en la app</string>
+    <string name="lz_juego_leyendo" formatted="false">Leyendo el paquete…</string>
+    <string name="lz_juego_extrayendo" formatted="true">Extrayendo el juego… %1$d %%</string>
+    <string name="lz_juego_no_paquete" formatted="false">Ese archivo no es un paquete de Xbox 360.</string>
+    <string name="lz_juego_otro" formatted="false">Ese paquete no es BattleBlock Theater.</string>
+    <string name="lz_juego_version" formatted="false">Esta copia es de otra versión del juego: no coincide con la que usa el port.</string>
+    <string name="lz_juego_espacio" formatted="true">No hay espacio suficiente: hacen falta %1$s.</string>
+    <string name="lz_juego_incompleto" formatted="false">La copia extraída está incompleta.</string>
+    <string name="lz_juego_error" formatted="true">No se pudo importar el juego.\n\n%1$s</string>
+    <string name="lz_juego_cancelado" formatted="false">Importación cancelada</string>
+    <string name="lz_juego_listo" formatted="false">Juego importado. Si quieres, puedes borrar el paquete original para liberar espacio.</string>
+    <string name="lz_juego_borrar_paquete" formatted="false">Borrar el paquete</string>
+    <string name="lz_juego_paquete_borrado" formatted="false">Paquete borrado</string>
+    <string name="lz_juego_paquete_no_borrado" formatted="false">No se pudo borrar el paquete; puedes borrarlo a mano.</string>
+    <string name="lz_juego_importar_boton" formatted="false">Importar</string>
+    <string name="lz_mods_lanzador_on" formatted="false">Automático: activo</string>
+    <string name="lz_mods_lanzador_off" formatted="false">Automático: apagado</string>
+    <string name="lz_mods_lanzador_sub" formatted="false">Lo gestiona el lanzador (Ajustes)</string>
+    <string name="lz_xbox_importar" formatted="false">Importar progreso de Xbox 360</string>
+    <string name="lz_xbox_importar_sub" formatted="false">Perfil de la consola (archivo E000…, sin extraer)</string>
+    <string name="lz_xbox_confirmar" formatted="false">Tu progreso actual se sustituirá por el del perfil de Xbox. Antes se guarda una copia en Descargas/BBT.</string>
+    <string name="lz_xbox_leyendo" formatted="false">Leyendo el perfil…</string>
+    <string name="lz_xbox_no_perfil" formatted="false">Ese archivo no es un perfil de Xbox 360.</string>
+    <string name="lz_xbox_sin_bbt" formatted="false">Ese perfil no tiene progreso de BattleBlock Theater.</string>
+    <string name="lz_xbox_sin_xuid" formatted="false">No se pudo leer el XUID del perfil.</string>
+    <string name="lz_xbox_listo" formatted="true">Progreso importado del perfil %1$s (%2$d logros conseguidos en la consola). Juega y deja que el juego guarde para terminar de pasarlo a este dispositivo.</string>
+    <string name="lz_mods_guardar" formatted="false">Guardar</string>
+    <string name="lz_mods_ajustes_nota" formatted="false">Los cambios se aplican la próxima vez que abras el juego.</string>
+    <string name="lz_mods_ajustes_guardados" formatted="false">Ajustes del mod guardados</string>
 </resources>

@@ -246,4 +246,20 @@
     <string name="lz_salir">退出</string>
     <string name="lz_juego_salir">返回啟動器</string>
     <string name="lz_juego_saliendo">正在返回啟動器</string>
+    <string name="lz_nombre_ejemplo">玩家</string>
+    <string name="lz_act_titulo">有可用更新</string>
+    <string name="lz_act_mensaje">有新版本：%1$s（目前 %2$s）。</string>
+    <string name="lz_act_personal">這是你的個人版本：請自行編譯新版本以保留你的圖片。</string>
+    <string name="lz_act_instalar">下載並安裝</string>
+    <string name="lz_act_ver">在 GitHub 上查看</string>
+    <string name="lz_act_despues">稍後</string>
+    <string name="lz_act_descargando">正在下載更新…</string>
+    <string name="lz_act_buscando">正在檢查更新…</string>
+    <string name="lz_act_permiso">請允許 BBT 安裝應用程式，然後再試一次。</string>
+    <string name="lz_act_error">無法下載或安裝更新。</string>
+    <string name="lz_act_error_buscar">無法檢查更新。</string>
+    <string name="lz_act_al_dia">已是最新版本</string>
+    <string name="lz_act_buscar">檢查更新</string>
+    <string name="lz_act_buscar_sub">檢查 GitHub 上是否有新版本</string>
+    <string name="lz_buscar">檢查</string>
 </resources>

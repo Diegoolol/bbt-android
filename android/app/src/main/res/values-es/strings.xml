@@ -246,4 +246,20 @@
     <string name="lz_salir">Salir</string>
     <string name="lz_juego_salir">Volver al lanzador</string>
     <string name="lz_juego_saliendo">Volviendo al lanzador</string>
+    <string name="lz_nombre_ejemplo">Jugador</string>
+    <string name="lz_act_titulo">Actualización disponible</string>
+    <string name="lz_act_mensaje">Hay una versión nueva: %1$s (tienes la %2$s).</string>
+    <string name="lz_act_personal">Esta es tu versión personal: compila la nueva tú mismo para conservar tus imágenes.</string>
+    <string name="lz_act_instalar">Descargar e instalar</string>
+    <string name="lz_act_ver">Ver en GitHub</string>
+    <string name="lz_act_despues">Más tarde</string>
+    <string name="lz_act_descargando">Descargando la actualización…</string>
+    <string name="lz_act_buscando">Buscando actualizaciones…</string>
+    <string name="lz_act_permiso">Permite que BBT instale aplicaciones y vuelve a intentarlo.</string>
+    <string name="lz_act_error">No se pudo descargar o instalar la actualización.</string>
+    <string name="lz_act_error_buscar">No se pudo comprobar si hay actualizaciones.</string>
+    <string name="lz_act_al_dia">Tienes la última versión</string>
+    <string name="lz_act_buscar">Buscar actualizaciones</string>
+    <string name="lz_act_buscar_sub">Comprueba si hay una versión nueva en GitHub</string>
+    <string name="lz_buscar">Buscar</string>
 </resources>

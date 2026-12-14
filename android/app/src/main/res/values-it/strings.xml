@@ -246,4 +246,20 @@
     <string name="lz_salir">Esci</string>
     <string name="lz_juego_salir">Torna al launcher</string>
     <string name="lz_juego_saliendo">Ritorno al launcher</string>
+    <string name="lz_nombre_ejemplo">Giocatore</string>
+    <string name="lz_act_titulo">Aggiornamento disponibile</string>
+    <string name="lz_act_mensaje">C\'è una nuova versione: %1$s (hai la %2$s).</string>
+    <string name="lz_act_personal">Questa è la tua versione personale: compila tu la nuova per conservare le tue immagini.</string>
+    <string name="lz_act_instalar">Scarica e installa</string>
+    <string name="lz_act_ver">Vedi su GitHub</string>
+    <string name="lz_act_despues">Più tardi</string>
+    <string name="lz_act_descargando">Download dell\'aggiornamento…</string>
+    <string name="lz_act_buscando">Ricerca di aggiornamenti…</string>
+    <string name="lz_act_permiso">Consenti a BBT di installare app e riprova.</string>
+    <string name="lz_act_error">Impossibile scaricare o installare l\'aggiornamento.</string>
+    <string name="lz_act_error_buscar">Impossibile cercare aggiornamenti.</string>
+    <string name="lz_act_al_dia">Hai l\'ultima versione</string>
+    <string name="lz_act_buscar">Cerca aggiornamenti</string>
+    <string name="lz_act_buscar_sub">Controlla se c\'è una nuova versione su GitHub</string>
+    <string name="lz_buscar">Cerca</string>
 </resources>

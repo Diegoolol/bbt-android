@@ -246,4 +246,20 @@
     <string name="lz_salir">종료</string>
     <string name="lz_juego_salir">런처로 돌아가기</string>
     <string name="lz_juego_saliendo">런처로 돌아가는 중</string>
+    <string name="lz_nombre_ejemplo">플레이어</string>
+    <string name="lz_act_titulo">업데이트 가능</string>
+    <string name="lz_act_mensaje">새 버전이 있습니다: %1$s (현재 %2$s).</string>
+    <string name="lz_act_personal">개인용 빌드입니다. 이미지를 유지하려면 새 버전을 직접 컴파일하세요.</string>
+    <string name="lz_act_instalar">다운로드 및 설치</string>
+    <string name="lz_act_ver">GitHub에서 보기</string>
+    <string name="lz_act_despues">나중에</string>
+    <string name="lz_act_descargando">업데이트 다운로드 중…</string>
+    <string name="lz_act_buscando">업데이트 확인 중…</string>
+    <string name="lz_act_permiso">BBT가 앱을 설치하도록 허용한 뒤 다시 시도하세요.</string>
+    <string name="lz_act_error">업데이트를 다운로드하거나 설치하지 못했습니다.</string>
+    <string name="lz_act_error_buscar">업데이트를 확인하지 못했습니다.</string>
+    <string name="lz_act_al_dia">최신 버전입니다</string>
+    <string name="lz_act_buscar">업데이트 확인</string>
+    <string name="lz_act_buscar_sub">GitHub에 새 버전이 있는지 확인합니다</string>
+    <string name="lz_buscar">확인</string>
 </resources>

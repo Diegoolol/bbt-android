@@ -672,6 +672,15 @@ void Aplicar(const UntileJob& j, uint64_t hash, const Imagen& im) {
 void BbtTexturas(const UntileJob& j) {
   const bool volcar = REXCVAR_GET(bbt_volcar_texturas);
   const bool reemplazar = REXCVAR_GET(bbt_reemplazar_texturas);
+  if (volcar) {   // Diagnóstico: cada combinación nueva de formato y tamaño subida, en cualquier formato (una vez)
+    static std::mutex mx_subidas;
+    static std::unordered_set<uint64_t> subidas;
+    const uint64_t clave = (uint64_t(uint32_t(j.format)) << 48) | (uint64_t(j.width) << 24) | uint64_t(j.height);
+    std::lock_guard<std::mutex> lk(mx_subidas);
+    if (subidas.insert(clave).second)
+      REXLOG_INFO("BBT textura subida: formato {} {}x{} conversión {} niveles {}", uint32_t(j.format), j.width, j.height,
+                  int(j.conversion), j.level_count);
+  }
   if (!volcar && !reemplazar) return;
   if (reemplazar) std::call_once(bbt_texturas::g_carga, bbt_texturas::Cargar);
   const bool hay_reemplazos = reemplazar && !bbt_texturas::g_reemplazos.empty();

@@ -34,13 +34,42 @@ REXCVAR_DEFINE_BOOL(bbt_achievement_native, true, "UI",
 #if defined(__ANDROID__)
 #include <jni.h>
 #include <SDL3/SDL_system.h>
+#include <rex/system/kernel_state.h>
 namespace bbt_toast {
-inline bool ShowAndroid(const std::string& label, uint32_t gamerscore) {
+// BBT_ICONO_LOGRO: la imagen del logro está en la base XDBF del juego (sección de imágenes, PNG).
+inline bool ShowAndroidIcon(JNIEnv* env, jobject activity, jclass cls, const std::string& label,
+                            uint32_t gamerscore, uint32_t image_id) {
+  if (!image_id) return false;
+  auto* ks = rex::system::kernel_state();
+  if (!ks) return false;
+  const auto db = ks->title_xdbf();
+  if (!db.is_valid()) return false;
+  const auto block = db.GetEntry(rex::system::util::XdbfSection::kImage, static_cast<uint64_t>(image_id));
+  if (!block || block.size == 0 || block.size > 512 * 1024) return false;
+  jmethodID mid = env->GetMethodID(cls, "showAchievementIcon", "(Ljava/lang/String;I[B)V");
+  if (!mid) { env->ExceptionClear(); return false; }
+  jbyteArray png = env->NewByteArray(static_cast<jsize>(block.size));
+  if (!png) { env->ExceptionClear(); return false; }
+  env->SetByteArrayRegion(png, 0, static_cast<jsize>(block.size), reinterpret_cast<const jbyte*>(block.buffer));
+  jstring text = env->NewStringUTF(label.c_str());
+  env->CallVoidMethod(activity, mid, text, jint(gamerscore), png);
+  if (text) env->DeleteLocalRef(text);
+  env->DeleteLocalRef(png);
+  if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+  return true;
+}
+
+inline bool ShowAndroid(const std::string& label, uint32_t gamerscore, uint32_t image_id = 0) {
   JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
   jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
   if (!env || !activity) return false;
   bool ok = false;
   jclass cls = env->GetObjectClass(activity);
+  if (cls && ShowAndroidIcon(env, activity, cls, label, gamerscore, image_id)) {
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+    return true;
+  }
   jmethodID mid = cls ? env->GetMethodID(cls, "showAchievement", "(Ljava/lang/String;I)V") : nullptr;
   if (mid) {
     jstring text = env->NewStringUTF(label.c_str());

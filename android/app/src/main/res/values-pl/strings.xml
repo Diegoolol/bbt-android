@@ -246,4 +246,20 @@
     <string name="lz_salir">Wyjdź</string>
     <string name="lz_juego_salir">Wróć do launchera</string>
     <string name="lz_juego_saliendo">Powrót do launchera</string>
+    <string name="lz_nombre_ejemplo">Gracz</string>
+    <string name="lz_act_titulo">Dostępna aktualizacja</string>
+    <string name="lz_act_mensaje">Jest nowa wersja: %1$s (masz %2$s).</string>
+    <string name="lz_act_personal">To twoja wersja osobista: skompiluj nową sam, aby zachować swoje obrazy.</string>
+    <string name="lz_act_instalar">Pobierz i zainstaluj</string>
+    <string name="lz_act_ver">Zobacz na GitHubie</string>
+    <string name="lz_act_despues">Później</string>
+    <string name="lz_act_descargando">Pobieranie aktualizacji…</string>
+    <string name="lz_act_buscando">Szukanie aktualizacji…</string>
+    <string name="lz_act_permiso">Pozwól BBT instalować aplikacje i spróbuj ponownie.</string>
+    <string name="lz_act_error">Nie udało się pobrać ani zainstalować aktualizacji.</string>
+    <string name="lz_act_error_buscar">Nie udało się sprawdzić aktualizacji.</string>
+    <string name="lz_act_al_dia">Masz najnowszą wersję</string>
+    <string name="lz_act_buscar">Szukaj aktualizacji</string>
+    <string name="lz_act_buscar_sub">Sprawdza, czy na GitHubie jest nowa wersja</string>
+    <string name="lz_buscar">Szukaj</string>
 </resources>

@@ -363,22 +363,27 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
 
     // ---- Avisos de logros: tarjeta propia dibujada por Android (no afecta al rendimiento) ----
     private android.widget.FrameLayout notices;
-    private final java.util.ArrayDeque<String[]> pendingAchievements = new java.util.ArrayDeque<>();
+    private final java.util.ArrayDeque<Object[]> pendingAchievements = new java.util.ArrayDeque<>();   // BBT_ICONO_LOGRO
     private boolean achievementShowing = false;
 
     /** Llamado desde C++ (rex_app.cpp) al desbloquear un logro. */
     public void showAchievement(final String label, final int gamerscore) {
+        showAchievementIcon(label, gamerscore, null);
+    }
+
+    /** Igual, con la imagen del logro (PNG de la base XDBF del juego); null = trofeo. */
+    public void showAchievementIcon(final String label, final int gamerscore, final byte[] png) {
         runOnUiThread(() -> {
-            pendingAchievements.add(new String[] { label, String.valueOf(gamerscore) });
+            pendingAchievements.add(new Object[] { label, String.valueOf(gamerscore), png });
             if (!achievementShowing) nextAchievement();
         });
     }
 
     private void nextAchievement() {
-        final String[] a = pendingAchievements.poll();
+        final Object[] a = pendingAchievements.poll();
         if (a == null || notices == null) { achievementShowing = false; return; }
         achievementShowing = true;
-        final View card = buildAchievementCard(a[0], a[1]);
+        final View card = buildAchievementCard((String) a[0], (String) a[1], (byte[]) a[2]);
         notices.addView(card);
         final float dy = -24 * getResources().getDisplayMetrics().density;
         card.setAlpha(0f);
@@ -541,19 +546,54 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         fila.setPadding((int) (10 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
         android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
         fondo.setColor(0xEB1E2127);
-        fondo.setCornerRadius(16 * d);
+        fondo.setCornerRadius(8 * d);
         fondo.setStroke((int) Math.max(1, 1.5f * d), hecho ? 0x73F2C531 : 0xFF3A3F47);
         fila.setBackground(fondo);
 
         android.widget.ImageView insignia = new android.widget.ImageView(this);
-        insignia.setImageResource(R.drawable.ic_achievement_badge);
+        android.graphics.Bitmap imagen = null;
+        String b64 = a.optString("i");
+        if (!b64.isEmpty()) {
+            try {
+                byte[] png = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                imagen = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length);
+            } catch (IllegalArgumentException e) {
+                imagen = null;
+            }
+        }
+        if (imagen != null) {
+            insignia.setImageBitmap(imagen);
+            insignia.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            final float radio = 5 * d;
+            insignia.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radio);
+                }
+            });
+            insignia.setClipToOutline(true);
+        } else {
+            insignia.setImageResource(R.drawable.ic_achievement_badge);
+        }
         if (!hecho) {
             android.graphics.ColorMatrix gris = new android.graphics.ColorMatrix();
             gris.setSaturation(0);
             insignia.setColorFilter(new android.graphics.ColorMatrixColorFilter(gris));
             insignia.setAlpha(0.45f);
         }
-        fila.addView(insignia, new android.widget.LinearLayout.LayoutParams((int) (42 * d), (int) (42 * d)));
+        if (imagen != null) {   // BBT_MARCO_LISTA: contorno dorado si está conseguido, gris si no (como el aviso)
+            android.widget.FrameLayout marco = new android.widget.FrameLayout(this);
+            android.graphics.drawable.GradientDrawable borde = new android.graphics.drawable.GradientDrawable();
+            borde.setCornerRadius(7 * d);
+            borde.setColor(hecho ? 0xFFF2C531 : 0xFF5A5E66);
+            marco.setBackground(borde);
+            int b = (int) Math.max(1, 2 * d);
+            marco.setPadding(b, b, b, b);
+            marco.addView(insignia, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            fila.addView(marco, new android.widget.LinearLayout.LayoutParams((int) (42 * d), (int) (42 * d)));
+        } else {
+            fila.addView(insignia, new android.widget.LinearLayout.LayoutParams((int) (42 * d), (int) (42 * d)));
+        }
 
         android.widget.LinearLayout textos = new android.widget.LinearLayout(this);
         textos.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -929,7 +969,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         return Math.max(1, Math.min(255, Math.round(base * nivel)));
     }
 
-    private View buildAchievementCard(String label, String gamerscore) {
+    private View buildAchievementCard(String label, String gamerscore, byte[] png) {
         final float d = getResources().getDisplayMetrics().density;
         final android.graphics.Typeface bold = getResources().getFont(R.font.montserrat_bold);
         final android.graphics.Typeface medium = getResources().getFont(R.font.montserrat_medium);
@@ -939,7 +979,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         android.widget.LinearLayout card = new android.widget.LinearLayout(this);
         card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        card.setPadding((int) (10 * d), (int) (8 * d), (int) (28 * d), (int) (8 * d));
+        card.setPadding((int) (18 * d), (int) (10 * d), (int) (28 * d), (int) (10 * d));   // BBT_ICONOS_LISTA: más margen
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(0xEB1E2127);
         bg.setCornerRadius(999 * d);
@@ -947,10 +987,34 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         card.setBackground(bg);
         card.setElevation(6 * d);
 
-        // Insignia hexagonal con el trofeo.
-        android.widget.ImageView icon = new android.widget.ImageView(this);
-        icon.setImageResource(R.drawable.ic_achievement_badge);
-        card.addView(icon, new android.widget.LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d)));
+        // Imagen del logro (esquinas redondeadas y borde dorado); si no hay, la insignia con el trofeo.
+        android.graphics.Bitmap bmp = png != null ? android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length) : null;
+        if (bmp != null) {
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setImageBitmap(bmp);
+            icon.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            final float radio = 5 * d;   // BBT_MARCOS_RECTOS
+            icon.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radio);
+                }
+            });
+            icon.setClipToOutline(true);
+            android.widget.FrameLayout marco = new android.widget.FrameLayout(this);
+            android.graphics.drawable.GradientDrawable borde = new android.graphics.drawable.GradientDrawable();
+            borde.setCornerRadius(radio + 2 * d);
+            borde.setColor(0xFFF2C531);
+            marco.setBackground(borde);
+            int b = (int) Math.max(1, 2 * d);
+            marco.setPadding(b, b, b, b);
+            marco.addView(icon, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            card.addView(marco, new android.widget.LinearLayout.LayoutParams((int) (42 * d), (int) (42 * d)));
+        } else {
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setImageResource(R.drawable.ic_achievement_badge);
+            card.addView(icon, new android.widget.LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d)));
+        }
 
         // Textos: título y, debajo, "G" + "puntos - nombre".
         android.widget.LinearLayout texts = new android.widget.LinearLayout(this);

@@ -144,15 +144,20 @@ public class MainActivity extends Activity {
             mostrarAjustes();
             return;
         }
+        // BBT_NOMBRE_PRIMERO: la primera vez, solo el fondo y el diálogo del nombre; el lanzador aparece después, ya con
+        // el nombre elegido (no con el de por defecto). También se comprueba al pulsar Jugar.
+        if (!nombreListo()) {
+            setContentView(fondoLanzador());
+            getWindow().getDecorView().post(() -> pedirNombre(() -> {
+                if (ACCION_AJUSTES.equals(getIntent().getAction())) mostrarAjustes(); else mostrarInicio();
+            }));
+            return;
+        }
         if (ACCION_AJUSTES.equals(getIntent().getAction())) {
             mostrarAjustes();
         } else {
             mostrarInicio();
         }
-        // Primera vez: pedir el nombre en cuanto se ve el lanzador (también se comprueba al pulsar Jugar).
-        if (!nombreListo()) getWindow().getDecorView().post(() -> pedirNombre(() -> {
-            if (ACCION_AJUSTES.equals(getIntent().getAction())) mostrarAjustes(); else mostrarInicio();
-        }));
     }
 
     // ---- Pantalla de carga: un fondo negro que tapa el lanzador mientras se monta (al principio no responde) ----
@@ -586,7 +591,10 @@ public class MainActivity extends Activity {
         piePortada.setPadding(pp, 0, pp, pp);
         piePortada.addView(texto(t(R.string.lz_listo_iniciar), bold, 24, 0xFFF6F6F6));
         long ultima = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("ultima_partida", 0);
-        String sub = "● " + nombreJugador() + (ultima > 0 ? " · " + t(R.string.lz_ultima_partida, fechaCorta(ultima)) : "");
+        // BBT_NOMBRE_OCULTO: sin nombre elegido no se muestra el de por defecto
+        String quien = nombreListo() ? nombreJugador() : "";
+        String cuando = ultima > 0 ? t(R.string.lz_ultima_partida, fechaCorta(ultima)) : "";
+        String sub = "● " + quien + (!quien.isEmpty() && !cuando.isEmpty() ? " · " : "") + cuando;
         android.text.SpannableString subS = new android.text.SpannableString(sub);
         subS.setSpan(new android.text.style.ForegroundColorSpan(0xFF5CC26B), 0, 1, 0);
         TextView subT = texto("", medium, 12, 0xFFC9CCD1);
@@ -728,6 +736,10 @@ public class MainActivity extends Activity {
 
         mostrarConFundido(raiz);
         jugar.requestFocus();
+        if (!actualizacionBuscada) {   // BBT_ACTUALIZAR: una vez por sesión, sin molestar si falla
+            actualizacionBuscada = true;
+            raiz.postDelayed(() -> buscarActualizacion(false), 2500);
+        }
     }
 
     // ---- BBT_LANZADOR_V2: piezas y datos de la pantalla de inicio ----
@@ -878,6 +890,171 @@ public class MainActivity extends Activity {
         f.set(anio, mes - 1, dia);
         String patron = android.text.format.DateFormat.getBestDateTimePattern(l, "dMMM");
         return t(R.string.lz_temp_hasta, t(nombre), new java.text.SimpleDateFormat(patron, l).format(f.getTime()));
+    }
+
+    // ---- BBT_ACTUALIZAR: actualizaciones desde los releases de GitHub ----
+    // Consulta el último release (api.github.com) y compara su etiqueta (vX.Y.Z) con la versión instalada. El APK público
+    // lo descarga y lo instala con PackageInstaller (el sistema pide confirmación). El APK personal (lleva assets/fondo)
+    // solo avisa: instalar el público encima le quitaría el fondo, el banner y los iconos propios.
+    static final String API_RELEASE = "https://api.github.com/repos/Diegoolol/bbt-android/releases/latest";
+    private static boolean actualizacionBuscada = false;
+    private static final String ACCION_INSTALADA = "com.bbt.recomp.ACTUALIZACION_INSTALADA";
+
+    private boolean esApkPersonal() {
+        try {
+            String[] f = getAssets().list("fondo");
+            return f != null && f.length > 0;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** -1, 0 o 1 comparando "1.10.2" con "1.9.1" número a número. */
+    static int compararVersiones(String a, String b) {
+        String[] x = a.replaceAll("[^0-9.]", "").split("\\."), y = b.replaceAll("[^0-9.]", "").split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length && !x[i].isEmpty() ? Integer.parseInt(x[i]) : 0;
+            int q = i < y.length && !y[i].isEmpty() ? Integer.parseInt(y[i]) : 0;
+            if (p != q) return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+
+    private void buscarActualizacion(final boolean manual) {
+        final android.app.AlertDialog carga = manual ? dialogoCarga(t(R.string.lz_act_buscando)) : null;
+        new Thread(() -> {
+            String tag = null, apk = null, pagina = REPO + "/releases";
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(API_RELEASE).openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", "bbt-android");
+                if (c.getResponseCode() == 200) {
+                    try (InputStream in = c.getInputStream()) {
+                        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                        org.json.JSONObject r = new org.json.JSONObject(b.toString("UTF-8"));
+                        tag = r.optString("tag_name", null);
+                        pagina = r.optString("html_url", pagina);
+                        org.json.JSONArray assets = r.optJSONArray("assets");
+                        for (int i = 0; assets != null && i < assets.length(); i++) {
+                            org.json.JSONObject a = assets.getJSONObject(i);
+                            if (a.optString("name").toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
+                                apk = a.optString("browser_download_url", null);
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                tag = null;
+            }
+            final String fTag = tag, fApk = apk, fPagina = pagina;
+            runOnUiThread(() -> {
+                if (carga != null) carga.dismiss();
+                if (isFinishing()) return;
+                String actual = version().replaceFirst("^v", "");
+                if (fTag == null) { if (manual) aviso(t(R.string.lz_act_error_buscar)); return; }
+                if (compararVersiones(fTag, actual) <= 0) { if (manual) aviso(t(R.string.lz_act_al_dia)); return; }
+                SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+                if (!manual && fTag.equals(p.getString("actualizacion_omitida", ""))) return;   // ya dijo "más tarde"
+                mostrarActualizacion(fTag, actual, fApk, fPagina);
+            });
+        }, "BBT actualizaciones").start();
+    }
+
+    private void mostrarActualizacion(String tag, String actual, String apk, String pagina) {
+        final boolean personal = esApkPersonal();
+        Dialogo dl = new Dialogo()
+                .setTitle(t(R.string.lz_act_titulo))
+                .setMessage(t(R.string.lz_act_mensaje, tag, "v" + actual) + (personal ? "\n\n" + t(R.string.lz_act_personal) : ""))
+                .setNegativeButton(t(R.string.lz_act_despues), (di, w) ->
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("actualizacion_omitida", tag).apply());
+        if (personal || apk == null)
+            dl.setPositiveButton(t(R.string.lz_act_ver), (di, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pagina))));
+        else
+            dl.setPositiveButton(t(R.string.lz_act_instalar), (di, w) -> descargarEInstalar(apk));
+        dl.show();
+    }
+
+    private void descargarEInstalar(final String url) {
+        if (!getPackageManager().canRequestPackageInstalls()) {   // permiso "instalar apps desconocidas" para BBT
+            aviso(t(R.string.lz_act_permiso));
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        final android.app.AlertDialog carga = dialogoCarga(t(R.string.lz_act_descargando));
+        new Thread(() -> {
+            File destino = new File(getExternalCacheDir(), "bbt_actualizacion.apk");
+            boolean ok = false;
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setInstanceFollowRedirects(true);   // GitHub redirige a su almacenamiento
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(30000);
+                c.setRequestProperty("User-Agent", "bbt-android");
+                try (InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(destino)) {
+                    byte[] buf = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                ok = destino.length() > 1024 * 1024;
+            } catch (Exception e) {
+                ok = false;
+            }
+            final boolean fOk = ok;
+            runOnUiThread(() -> {
+                carga.dismiss();
+                if (!fOk) { aviso(t(R.string.lz_act_error)); return; }
+                instalarApk(destino);
+            });
+        }, "BBT descarga").start();
+    }
+
+    private void instalarApk(File apk) {
+        try {
+            android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+            android.content.pm.PackageInstaller.SessionParams sp =
+                    new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            int id = pi.createSession(sp);
+            try (android.content.pm.PackageInstaller.Session s = pi.openSession(id)) {
+                try (InputStream in = new java.io.FileInputStream(apk); java.io.OutputStream out = s.openWrite("bbt", 0, apk.length())) {
+                    byte[] buf = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    s.fsync(out);
+                }
+                // El sistema avisa del resultado aquí; si necesita la confirmación del usuario, la abrimos.
+                android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+                    @Override public void onReceive(android.content.Context ctx, Intent it) {
+                        int estado = it.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+                        if (estado == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                            Intent confirmar = Build.VERSION.SDK_INT >= 33
+                                    ? it.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
+                                    : it.getParcelableExtra(Intent.EXTRA_INTENT);
+                            if (confirmar != null) {
+                                confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                startActivity(confirmar);
+                            }
+                        } else if (estado != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                            aviso(t(R.string.lz_act_error));
+                        }
+                    }
+                };
+                android.content.IntentFilter filtro = new android.content.IntentFilter(ACCION_INSTALADA);
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, filtro, android.content.Context.RECEIVER_NOT_EXPORTED);
+                else registerReceiver(r, filtro);
+                Intent aviso = new Intent(ACCION_INSTALADA).setPackage(getPackageName());
+                android.app.PendingIntent pend = android.app.PendingIntent.getBroadcast(this, id, aviso,
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE);
+                s.commit(pend.getIntentSender());
+            }
+        } catch (Exception e) {
+            aviso(t(R.string.lz_act_error));
+        }
     }
 
     // ---- Ajustes por secciones: se guardan al momento ----
@@ -1144,6 +1321,8 @@ public class MainActivity extends Activity {
             }
             default:   // Acerca de
                 panelAjustes.addView(fila(t(R.string.lz_version), null, pildora(version(), null)));
+                panelAjustes.addView(fila(t(R.string.lz_act_buscar), t(R.string.lz_act_buscar_sub),
+                        pildora(t(R.string.lz_buscar), v -> buscarActualizacion(true))));
                 panelAjustes.addView(fila(t(R.string.lz_dispositivo), null, pildora(dispositivo(), null)));
                 panelAjustes.addView(fila(t(R.string.lz_repositorio), t(R.string.lz_repositorio_sub), pildora(t(R.string.lz_abrir),
                         v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO))))));
@@ -1465,7 +1644,7 @@ public class MainActivity extends Activity {
         if (pidiendoNombre) return;
         pidiendoNombre = true;
         final EditText campo = new EditText(this);
-        campo.setHint("Curved");
+        campo.setHint(t(R.string.lz_nombre_ejemplo));   // "Player", sin un nombre concreto
         campo.setSingleLine(true);
         campo.setFilters(new InputFilter[] {new InputFilter.LengthFilter(15)});
         FrameLayout marco = new FrameLayout(this);

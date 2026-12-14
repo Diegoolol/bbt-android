@@ -68,6 +68,8 @@ extern "C" void __imp__ExTerminateThread(PPCContext& ctx, uint8_t* base) {
 #include <atomic>
 namespace bbt_touch {
 std::atomic<uint32_t> g_buttons{0};
+std::atomic<uint32_t> g_retenidos{0};          // BBT_TOQUES_CORTOS: pulsados hace poco (aunque ya se soltaran)
+std::atomic<int64_t> g_retenidos_hasta{0};
 std::atomic<int32_t> g_lx{0}, g_ly{0}, g_rx{0}, g_ry{0};
 }  // namespace bbt_touch
 
@@ -86,6 +88,14 @@ Java_com_bbt_recomp_TouchControlsView_nativeSetTouchState(JNIEnv*, jclass, jint 
                                                           jfloat lx, jfloat ly, jfloat rx, jfloat ry) {
   if ((buttons & 0x0010) && bbt_pausa::ctx.load(std::memory_order_relaxed) == 0)
     bbt_pausa::pedida.store(bbt_pausa::Ms(), std::memory_order_relaxed);
+  {   // BBT_TOQUES_CORTOS: cada botón recién pulsado se retiene 50 ms (el juego lee el mando una vez por fotograma,
+      // ~16 ms; un toque más corto se perdía: p. ej., la pausa no se abría pero salían sus botones).
+    const uint32_t nuevos = static_cast<uint32_t>(buttons) & ~bbt_touch::g_buttons.load(std::memory_order_relaxed);
+    if (nuevos) {
+      bbt_touch::g_retenidos.fetch_or(nuevos, std::memory_order_relaxed);
+      bbt_touch::g_retenidos_hasta.store(bbt_pausa::Ms() + 50, std::memory_order_relaxed);
+    }
+  }
   bbt_touch::g_buttons.store(static_cast<uint32_t>(buttons), std::memory_order_relaxed);
   bbt_touch::g_lx.store(static_cast<int32_t>(lx * 32767.0f), std::memory_order_relaxed);
   bbt_touch::g_ly.store(static_cast<int32_t>(ly * 32767.0f), std::memory_order_relaxed);
@@ -143,7 +153,13 @@ void AddKeyboard(VirtualPad& pad) {
 // Aquí se sumarán los botones en pantalla y el joystick táctil.
 void AddTouch(VirtualPad& pad) {
 #if defined(__ANDROID__)
-  const uint32_t b = bbt_touch::g_buttons.load(std::memory_order_relaxed);
+  uint32_t b = bbt_touch::g_buttons.load(std::memory_order_relaxed);
+  if (const uint32_t r = bbt_touch::g_retenidos.load(std::memory_order_relaxed)) {   // BBT_TOQUES_CORTOS
+    const int64_t ahora = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (ahora < bbt_touch::g_retenidos_hasta.load(std::memory_order_relaxed)) b |= r;
+    else bbt_touch::g_retenidos.store(0, std::memory_order_relaxed);
+  }
   pad.buttons |= static_cast<uint16_t>(b & 0xFFFF);
   if (b & 0x10000) pad.lt = 255;   // LT (bit propio de TouchControlsView)
   if (b & 0x20000) pad.rt = 255;   // RT
@@ -761,6 +777,56 @@ static bool CabezaScript(uint32_t jugador, uint32_t bit, const std::string& text
 
 }  // namespace bbt_cabezas_especiales
 
+// ===== BBT_JAILBREAKER: el logro "Jail Breaker" (16, liberar 50 prisioneros en la tienda) =====
+// En la versión 0.0.0.5 no salta aunque se tengan 50 o más; la TU 0.0.1.5 lo arregla, pero recompila todo el juego.
+// Aquí se cuentan los prisioneros del registro de cada jugador (máscaras de 64 bits: +488 círculo, +496 triángulo,
+// +504 cuadrado, +512 cilindro; +520 especiales) y, con 50 o más, se desbloquea el logro.
+// Verificado (13 dic 2026): las cuentas coinciden con la personalización. Solo cuenta el jugador 0 (el perfil).
+#if defined(__ANDROID__)
+#include <rex/system/achievement_manager.h>
+#endif
+#include <chrono>
+namespace bbt_jailbreaker {
+constexpr bool kDesbloquear = true;   // verificado: las máscaras coinciden con la personalización
+constexpr uint32_t kLogro = 16;
+constexpr int kNecesarios = 50;
+inline int Bits64(uint8_t* base, uint32_t dir) {
+  return __builtin_popcount(REX_LOAD_U32(dir)) + __builtin_popcount(REX_LOAD_U32(dir + 4));
+}
+void Revisar(uint8_t* base, uint32_t mgr) {
+  static int64_t ultima_ms = 0;
+  static int ultimo[4] = {-1, -1, -1, -1};
+  static bool hecho = false;
+  const int64_t ahora = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()).count();
+  if (ahora - ultima_ms < 2000) return;   // como mucho cada 2 s
+  ultima_ms = ahora;
+  for (uint32_t j = 0; j < 4; ++j) {
+    const uint32_t reg = bbt_cabezas_especiales::Registro(base, mgr, j);
+    if (!reg) continue;
+    int c[5];
+    for (int k = 0; k < 5; ++k) c[k] = Bits64(base, reg + 488u + 8u * uint32_t(k));
+    const int formas = c[0] + c[1] + c[2] + c[3];
+    if (formas != ultimo[j]) {
+      ultimo[j] = formas;
+      REXLOG_INFO("BBT prisioneros jugador {}: círculo {} · triángulo {} · cuadrado {} · cilindro {} · especiales {} "
+                  "(formas {}, total {})", j, c[0], c[1], c[2], c[3], c[4], formas, formas + c[4]);
+    }
+#if defined(__ANDROID__)
+    if (kDesbloquear && !hecho && j == 0 && formas >= kNecesarios) {   // solo el perfil del jugador 0
+      hecho = true;
+      if (auto* ks = rex::system::kernel_state()) {
+        if (ks->achievements().UnlockAchievement(kLogro, rex::system::AchievementNotification::kShow) ==
+            rex::system::AchievementUnlockResult::kUnlocked)
+          REXLOG_INFO("BBT: logro Jail Breaker desbloqueado ({} prisioneros)", formas);
+      }
+    }
+#endif
+  }
+}
+}  // namespace bbt_jailbreaker
+// ===== fin BBT =====
+
 REX_HOOK_RAW(sub_821A8478) {
   const uint32_t mgr = ctx.r3.u32;
   uint8_t pendiente[4] = {};
@@ -768,6 +834,7 @@ REX_HOOK_RAW(sub_821A8478) {
     for (uint32_t i = 0; i < 4; ++i) pendiente[i] = REX_LOAD_U8(mgr + 11132u + i);
   __imp__sub_821A8478(ctx, base);
   if (!mgr) return;
+  bbt_jailbreaker::Revisar(base, mgr);   // BBT_JAILBREAKER
   // Jugador procesado por el juego en este fotograma (su marca de pendiente se ha borrado)
   for (uint32_t i = 0; i < 4; ++i)
     if (pendiente[i] && !REX_LOAD_U8(mgr + 11132u + i)) {
@@ -1627,7 +1694,11 @@ static jint BbtContextoCalculado() {
     }
     // Al cambiar de submenú la lista desaparece un instante; en línea el juego no se detiene y parecería la
     // partida. Si la lista se vio hace poco y el menú no se está cerrando, sigue siendo la pausa.
-    if (t - pausa_con_lista < 600 && t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana)
+    // (En la zona de la tienda el componente de pausa sigue dibujándose sin lista; si ya se consultan acciones en
+    //  partida, la pausa se cerró: no se espera. También en red: con la LAN siempre activa, la historia normal
+    //  también tiene sesión de anfitrión.)
+    if (t - pausa_con_lista < 600 && t - bbt_ctx::g_pausa_cierre.load(std::memory_order_relaxed) >= kVentana &&
+        !BbtConsultasDePartida(t - 300))
       return 2;
   }
   // Sala de espera en línea: antes que la cinemática (dibuja el mundo sin consultar acciones).
@@ -1756,12 +1827,19 @@ static void BbtLuaSituacion(int c) {
 extern "C" JNIEXPORT jint JNICALL
 Java_com_bbt_recomp_TouchControlsView_nativeGetContext(JNIEnv*, jclass) {
   jint c = BbtContextoTactil();
-  if (c == 0 && bbt_pausa::Ms() - bbt_pausa::pedida.load(std::memory_order_relaxed) < 800) c = 2;   // pausa pedida
+  // BBT_CTX_TRANSICIONES: la pausa pedida (botones de pausa al instante al pulsar Start) solo si el juego estaba
+  // consultando acciones: en una transición o donde no se puede pausar, Start no abre la pausa y no deben salir sus
+  // botones un momento.
+  if (c == 0 && bbt_pausa::Ms() - bbt_pausa::pedida.load(std::memory_order_relaxed) < 800 &&
+      BbtConsultasDePartida(bbt_ctx::AhoraMs() - 300)) c = 2;   // pausa pedida
   // Telón: solo ocultar botones (c = 6) si el juego lleva >800ms sin consultar
   // NINGUNA acción/movimiento de partida (IDs 13..31), evitando falsos positivos en barandales.
   if (c == 0 && !bbt_ctx::g_en_editor.load(std::memory_order_relaxed)) {
     const int64_t ahora = bbt_ctx::AhoraMs();
-    if (BbtUltimaConsulta(31) != 0 && !BbtConsultasDePartida(ahora - 800)) c = 6;
+    // Telón (salir o reiniciar un nivel, entrar o salir de un capítulo): sin consultar acciones, se ocultan los
+    // botones. 1,2 s: salir de la tienda (~0,85 s) ya no los oculta; el telón y la carga de los niveles sí.
+    constexpr int64_t kTelonMs = 1200;
+    if (BbtUltimaConsulta(31) != 0 && !BbtConsultasDePartida(ahora - kTelonMs)) c = 6;
   }
   bbt_pausa::ctx.store(c, std::memory_order_relaxed);
   BbtLuaSituacion(c);
@@ -1936,7 +2014,31 @@ void BbtTituloPulsado() {
 #include <jni.h>
 #include <rex/kernel/xboxkrnl/video.h>
 #include <rex/system/achievement_manager.h>
+#include <rex/system/kernel_state.h>
 namespace bbt_logros {
+// BBT_ICONOS_LISTA: imagen del logro (PNG de la sección de imágenes del XDBF) en base64.
+std::string ImagenBase64(uint32_t image_id) {
+  if (!image_id) return {};
+  auto* ks = rex::system::kernel_state();
+  if (!ks) return {};
+  const auto db = ks->title_xdbf();
+  if (!db.is_valid()) return {};
+  const auto b = db.GetEntry(rex::system::util::XdbfSection::kImage, static_cast<uint64_t>(image_id));
+  if (!b || b.size == 0 || b.size > 512 * 1024) return {};
+  static const char* k = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string r;
+  r.reserve((b.size + 2) / 3 * 4);
+  for (size_t i = 0; i < b.size; i += 3) {
+    uint32_t v = uint32_t(b.buffer[i]) << 16;
+    if (i + 1 < b.size) v |= uint32_t(b.buffer[i + 1]) << 8;
+    if (i + 2 < b.size) v |= b.buffer[i + 2];
+    r += k[(v >> 18) & 63];
+    r += k[(v >> 12) & 63];
+    r += i + 1 < b.size ? k[(v >> 6) & 63] : '=';
+    r += i + 2 < b.size ? k[v & 63] : '=';
+  }
+  return r;
+}
 std::string Escapar(const std::string& texto) {
   std::string r;
   for (char c : texto) {
@@ -1959,8 +2061,8 @@ void MostrarLista() {
     const bool hecho = gestor->IsUnlocked(a.id);
     const std::string& desc =
         (hecho || a.unachieved_description.empty()) ? a.description : a.unachieved_description;
-    json += fmt::format("{}{{\"n\":\"{}\",\"d\":\"{}\",\"g\":{},\"u\":{}}}", primero ? "" : ",",
-                        Escapar(a.label), Escapar(desc), a.gamerscore, hecho ? 1 : 0);
+    json += fmt::format("{}{{\"n\":\"{}\",\"d\":\"{}\",\"g\":{},\"u\":{},\"i\":\"{}\"}}", primero ? "" : ",",
+                        Escapar(a.label), Escapar(desc), a.gamerscore, hecho ? 1 : 0, ImagenBase64(a.image_id));
     primero = false;
   }
   listado = true;
@@ -2840,46 +2942,61 @@ REX_HOOK_RAW(sub_821AE0C8) {
   __imp__sub_821AE0C8(ctx, base);
 }
 
-// BBT_LOGOS3: logos del arranque. La secuencia (constructor sub_821FFA20, vtable 0x820CD73C) avanza en su método
-// de actualización sub_822001A8(this, f1 = tiempo del fotograma): suma el tiempo en +28 y, según el estado de +32,
-// 0 = logo de Xbox LIVE Arcade/ESRB (+40), 1 = Microsoft (+36), 2 en adelante = The Behemoth. En los estados 0 y 1
-// pasa al siguiente cuando +28 llega al umbral de 0x820073B4 (destruye el logo, reinicia +28 y, al salir del 1, crea
-// The Behemoth y su sonido). Para saltar un logo basta con poner +28 muy alto: el propio juego hace el resto.
-// Saltar también el de Microsoft no ahorra tiempo: el juego espera ahí a que cargue The Behemoth y después
-// muestra la pantalla de carga que antes quedaba tapada por los logos.
-// BBT_LOGOS (variable de entorno): sin definir = se salta Xbox LIVE Arcade y Microsoft queda en negro (tapa la
-// carga sin verse), "ms" = se ve el de Microsoft, "ninguno" = solo The Behemoth, "todos" = como el original.
-REX_HOOK_RAW(sub_822001A8) {
+// BBT_LOGOS_ESRB: logos del arranque. La secuencia (constructor sub_821FFA20, vtable 0x820CD73C):
+//   - crea cada logo con sub_821C22E8 (r5 = ruta de la textura, f1/f2 = ancho y alto): en +40 el de Xbox LIVE Arcade
+//     (o el de ESRB, según la región) y en +36 el de Microsoft;
+//   - los actualiza en sub_822001A8 (+28 tiempo, +32 estado: 0 = +40, 1 = Microsoft, 2 en adelante = The Behemoth);
+//   - los dibuja en sub_821FFDA8 (en los estados 0 y 1 solo dibuja ese logo).
+// Mientras salen, el juego carga el perfil en segundo plano: saltarlos deja llegar al menú sin el perfil cargado
+// (cabezas por defecto, logros que tardan), así que por defecto se mantiene el tiempo original.
+// BBT_LOGOS (variable de entorno, env.txt):
+//   sin definir o "esrb" = ESRB en lugar de Xbox LIVE Arcade y después Microsoft (tiempo original)
+//   "esrb_solo"           = Xbox LIVE Arcade en negro y ESRB en lugar de Microsoft
+//   "negro"               = los dos en negro          "ms" = Xbox LIVE Arcade en negro y Microsoft visible
+//   "rapido"              = salta el primero (¡perfil sin cargar!)   "ninguno" = salta los dos
+//   "todos"               = como el original
+namespace bbt_logos {
+constexpr uint32_t kMs = 0x820CD6C8u, kEsrb = 0x820CD6ECu, kXbla = 0x820CD714u;
+inline bool Modo(const char* m) {
+  const char* v = std::getenv("BBT_LOGOS");
+  if (!v || !*v) v = "esrb";
+  return std::strcmp(v, m) == 0;
+}
+}  // namespace bbt_logos
+
+REX_HOOK_RAW(sub_821C22E8) {   // creación de cada logo: cambiar la textura
+  const uint32_t ruta = ctx.r5.u32;
+  if (ruta == bbt_logos::kXbla && bbt_logos::Modo("esrb")) {
+    ctx.r5.u64 = bbt_logos::kEsrb;   // mismo hueco y tamaño que usa el juego para ESRB
+    REXLOG_INFO("BBT logos: ESRB en lugar de Xbox LIVE Arcade");
+  } else if (ruta == bbt_logos::kMs && bbt_logos::Modo("esrb_solo")) {
+    ctx.r5.u64 = bbt_logos::kEsrb;
+    ctx.f1.f64 = 2.0;   // el tamaño con el que el juego crea el de ESRB (2 x 1)
+    ctx.f2.f64 = 1.0;
+    REXLOG_INFO("BBT logos: ESRB en lugar de Microsoft");
+  }
+  __imp__sub_821C22E8(ctx, base);
+}
+
+REX_HOOK_RAW(sub_822001A8) {   // actualización: saltar logos solo si se pide
   const uint32_t obj = ctx.r3.u32;
   const uint32_t estado = REX_LOAD_U32(obj + 32);
-  if (estado <= 1) {
-    const char* modo = std::getenv("BBT_LOGOS");
-    const bool todos = modo && std::strcmp(modo, "todos") == 0;
-    const bool ninguno = modo && std::strcmp(modo, "ninguno") == 0;
-    if (!todos && (estado == 0 || ninguno)) {
-      const float alto = 1000.0f;
-      uint32_t bits;
-      std::memcpy(&bits, &alto, 4);
-      REX_STORE_U32(obj + 28, bits);
-      static bool avisado[2] = {};
-      if (!avisado[estado]) {
-        avisado[estado] = true;
-        REXLOG_INFO("BBT logos: {} omitido", estado == 0 ? "Xbox LIVE Arcade/ESRB" : "Microsoft");
-      }
-    }
+  if (estado <= 1 && ((bbt_logos::Modo("rapido") && estado == 0) || bbt_logos::Modo("ninguno"))) {
+    const float alto = 1000.0f;
+    uint32_t bits;
+    std::memcpy(&bits, &alto, 4);
+    REX_STORE_U32(obj + 28, bits);
   }
   __imp__sub_822001A8(ctx, base);
 }
 
-// BBT_LOGOS_NEGRO: método de dibujo de la secuencia de logos (vtable [2]). En el estado 1 solo dibuja el logo de
-// Microsoft (+36) y devuelve 0; sin dibujarlo, ese tiempo queda en negro.
-REX_HOOK_RAW(sub_821FFDA8) {
-  if (REX_LOAD_U32(ctx.r3.u32 + 32) == 1) {
-    const char* modo = std::getenv("BBT_LOGOS");
-    if (!modo || (std::strcmp(modo, "ms") != 0 && std::strcmp(modo, "todos") != 0)) {
-      ctx.r3.u64 = 0;
-      return;
-    }
+REX_HOOK_RAW(sub_821FFDA8) {   // dibujo: logos en negro
+  const uint32_t estado = REX_LOAD_U32(ctx.r3.u32 + 32);
+  const bool negro = (estado == 0 && (bbt_logos::Modo("esrb_solo") || bbt_logos::Modo("negro") || bbt_logos::Modo("ms"))) ||
+                     (estado == 1 && bbt_logos::Modo("negro"));
+  if (negro) {
+    ctx.r3.u64 = 0;   // el método no dibuja nada más en estos estados y siempre devuelve 0
+    return;
   }
   __imp__sub_821FFDA8(ctx, base);
 }

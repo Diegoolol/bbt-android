@@ -262,4 +262,6 @@
     <string name="lz_act_buscar">Check for updates</string>
     <string name="lz_act_buscar_sub">Look for a new version on GitHub</string>
     <string name="lz_buscar">Check</string>
+    <string name="lz_act_novedades">What\'s new:</string>
+    <string name="lz_bloques">Blocks</string>
 </resources>

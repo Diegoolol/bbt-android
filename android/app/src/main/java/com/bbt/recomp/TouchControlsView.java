@@ -145,8 +145,11 @@ public class TouchControlsView extends View {
     }
 
     // ---- Estilo: gris oscuro semitransparente con contorno gris más oscuro ----
-    private static final int FILL = 0xFF4A4A4A, FILL_DOWN = 0xFF6A6A6A, EDGE = 0xFF2A2A2A;
-    private static final int FILL_ALPHA = 140, FILL_ALPHA_DOWN = 190, EDGE_ALPHA = 170;
+    // BBT_DORADO: fondo gris oscuro del lanzador y contorno dorado, los dos atenuados para no tapar el juego.
+    private static final int FILL = 0xFF1E2127, FILL_DOWN = 0xFF343943, EDGE = 0xFF2A2A2A;
+    private static final int FILL_ALPHA = 115, FILL_ALPHA_DOWN = 175, EDGE_ALPHA = 170;
+    private static final int ORO = 0xFFF2C531, ORO_ALPHA = 110, ORO_ALPHA_DOWN = 175;
+    private static final int ESTANTE = 0xFF0B0C0F;
     private static final int ICON_ALPHA = 150, ICON_ALPHA_DOWN = 235;
 
     // ---- Estilo cartón (true) o gris plano (false) ----
@@ -163,6 +166,7 @@ public class TouchControlsView extends View {
         boolean modoAbanico;   // BBT: disposición con la que se dibuja (se mantiene mientras se desvanece)
         Drawable vecUltimo;    // BBT: icono con el que se dibuja (se mantiene mientras se desvanece)
         boolean pegado;        // BBT: LT/RT pegados a su lado (se mantiene mientras se desvanece)
+        boolean esBloque;      // BBT_BLOQUES: botón cuadrado con escalón (solo en la partida)
         Drawable drawable;
         Btn(String label, int bit, float ax, float ox, float fy, float fr, int icon) {
             this.label = label; this.bit = bit; this.ax = ax; this.ox = ox;
@@ -201,9 +205,21 @@ public class TouchControlsView extends View {
         ABANICO.put("RT", new float[] {-0.511f, 0.556f, 0.060f});   // agarrar y lanzar
         ABANICO.put("LT", new float[] {-0.250f, 0.422f, 0.052f});   // pedir ayuda
     }
+    // BBT_BLOQUES: bloques en abanico (predeterminada). {desplazamiento desde el borde derecho, alto, medio lado}.
+    private static final java.util.Map<String, float[]> BLOQUES = new java.util.HashMap<>();
+    static {
+        // BBT_BLOQUES2: tamaños como los círculos de antes (el tercer valor es el radio equivalente).
+        BLOQUES.put("A", new float[] {-0.174f, 0.833f, 0.080f});    // saltar
+        BLOQUES.put("B", new float[] {-0.444f, 0.847f, 0.077f});    // atacar
+        BLOQUES.put("X", new float[] {-0.365f, 0.642f, 0.067f});    // empujar
+        BLOQUES.put("Y", new float[] {-0.174f, 0.563f, 0.067f});    // explotar
+        BLOQUES.put("RT", new float[] {-0.472f, 0.444f, 0.077f});   // agarrar y lanzar
+        BLOQUES.put("LT", new float[] {-0.146f, 0.389f, 0.054f});   // pedir ayuda
+    }
     private final java.util.Map<String, android.graphics.Bitmap> iconosBotones = new java.util.HashMap<>();
     private boolean iconosCargados = false;
     private boolean disposicionClasica = false;   // Ajustes > Controles > Disposición: rombo del mando
+    private int disposicion = 0;                  // 0 bloques, 1 clásica, 2 abanico redondo
     private final Paint pIcono = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final android.graphics.RectF rIcono = new android.graphics.RectF();
     private int anchoVista, altoVista;
@@ -211,7 +227,8 @@ public class TouchControlsView extends View {
     /** Iconos de assets/iconos_botones (solo en el APK personal); sin ellos, los botones llevan su letra. */
     private void cargarIconosBotones() {
         iconosCargados = true;
-        disposicionClasica = getContext().getSharedPreferences("bbt", 0).getInt("disposicion", 0) == 1;
+        disposicion = getContext().getSharedPreferences("bbt", 0).getInt("disposicion", 0);
+        disposicionClasica = disposicion == 1;
         for (String n : new String[] {"A", "B", "X", "Y", "RT", "LT"}) {
             try (java.io.InputStream in = getContext().getAssets().open("iconos_botones/" + n + ".png")) {
                 android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
@@ -242,9 +259,12 @@ public class TouchControlsView extends View {
         if (anchoVista == 0) return;
         boolean abanico = enPartidaOTienda();
         for (Btn b : btns) {
-            float[] p = ABANICO.get(b.label);
+            float[] p = (disposicion == 0 ? BLOQUES : ABANICO).get(b.label);
             if (p == null) continue;
-            if ((b.bit & visibleBits) != 0 || b.vis <= 0.01f) b.modoAbanico = abanico;
+            if ((b.bit & visibleBits) != 0 || b.vis <= 0.01f) {
+                b.modoAbanico = abanico;
+                b.esBloque = abanico && disposicion == 0;
+            }
             if (b.modoAbanico && !disposicionClasica) {
                 b.cx = anchoVista + altoVista * p[0];
                 b.cy = altoVista * p[1];
@@ -533,8 +553,8 @@ public class TouchControlsView extends View {
             fill.setColor(down ? FILL_DOWN : FILL);
             fill.setAlpha((int) ((down ? FILL_ALPHA_DOWN : FILL_ALPHA) * fillScale));
             c.drawCircle(cx, cy, r, fill);
-            outline.setColor(EDGE);
-            outline.setAlpha(EDGE_ALPHA);
+            outline.setColor(ORO);
+            outline.setAlpha(ORO_ALPHA);
             c.drawCircle(cx, cy, r, outline);
             return;
         }
@@ -600,17 +620,66 @@ public class TouchControlsView extends View {
         c.drawText(b.label, b.cx, b.cy + size * 0.35f, text);
     }
 
+    // ---- BBT_BLOQUES: escalón oscuro bajo cada control; al pulsar, el control baja sobre él ----
+    private static final float PROF_BLOQUE = 0.16f;      // altura del escalón de los bloques, en medios lados
+    private static final float PROF_STICK = 0.07f;       // del joystick y la cruceta, en radios del joystick
+    private static final int ESTANTE_ALPHA = 150;
+    private final android.graphics.RectF rectB = new android.graphics.RectF(), rectE = new android.graphics.RectF();
+    private final Path formaB = new Path();
+
+    private static final float LADO_BLOQUE = 0.886f;   // medio lado = radio × 0,886: la misma superficie que el círculo
+
+    private void dibujarBloque(Canvas c, Btn b, boolean on) {
+        final float r = b.r * LADO_BLOQUE, rr = r * 0.34f;
+        rectB.set(b.cx - r, b.cy - r, b.cx + r, b.cy + r);
+        if (!on) {   // pulsado, el bloque tapa su escalón (dibujarBoton ya lo ha bajado)
+            formaB.reset();
+            formaB.addRoundRect(rectB, rr, rr, Path.Direction.CW);
+            c.save();
+            c.clipOutPath(formaB);
+            rectE.set(rectB);
+            rectE.offset(0, r * PROF_BLOQUE);
+            fill.setColor(ESTANTE);
+            fill.setAlpha(ESTANTE_ALPHA);
+            c.drawRoundRect(rectE, rr, rr, fill);
+            c.restore();
+        }
+        fill.setColor(on ? FILL_DOWN : FILL);
+        fill.setAlpha(on ? FILL_ALPHA_DOWN : FILL_ALPHA);
+        c.drawRoundRect(rectB, rr, rr, fill);
+        outline.setColor(ORO);
+        outline.setAlpha(on ? ORO_ALPHA_DOWN : ORO_ALPHA);
+        c.drawRoundRect(rectB, rr, rr, outline);
+    }
+
+    /** Escalón bajo un círculo: la media luna oscura que asoma por debajo. */
+    private void estanteCirculo(Canvas c, float cx, float cy, float r, float prof, float escalaAlpha) {
+        formaB.reset();
+        formaB.addCircle(cx, cy, r, Path.Direction.CW);
+        c.save();
+        c.clipOutPath(formaB);
+        fill.setColor(ESTANTE);
+        fill.setAlpha((int) (ESTANTE_ALPHA * escalaAlpha));
+        c.drawCircle(cx, cy + prof, r, fill);
+        c.restore();
+    }
+
     private void drawLeftStick(Canvas c) {
         if (cruceta) { dibujarCruceta(c); return; }
         // BBT_CONTROLES_V2: base gris como los botones; palanca blanca semitransparente, como los iconos.
+        estanteCirculo(c, left.baseX, left.baseY, stickR, stickR * PROF_STICK, 0.7f);
         flatCircle(c, left.baseX, left.baseY, stickR, false, 0.7f);
         final float rp = stickR * 0.45f;
+        final boolean activo = left.pointer != -1;
+        final float profP = rp * 0.18f;
+        if (!activo) estanteCirculo(c, left.knobX, left.knobY, rp, profP, 1f);
+        final float ky = left.knobY + (activo ? profP : 0f);   // al tocarla, la palanca baja sobre su escalón
         fill.setColor(Color.WHITE);
         fill.setAlpha(PALANCA_ALPHA);
-        c.drawCircle(left.knobX, left.knobY, rp, fill);
-        outline.setColor(EDGE);
-        outline.setAlpha(EDGE_ALPHA);
-        c.drawCircle(left.knobX, left.knobY, rp, outline);
+        c.drawCircle(left.knobX, ky, rp, fill);
+        outline.setColor(ORO);
+        outline.setAlpha(activo ? ORO_ALPHA_DOWN : ORO_ALPHA);
+        c.drawCircle(left.knobX, ky, rp, outline);
     }
 
     private static final int PALANCA_ALPHA = 153;   // blanco al 60 %
@@ -640,7 +709,10 @@ public class TouchControlsView extends View {
                 float m = b.r * 1.4f;
                 capa = c.saveLayerAlpha(b.cx - m, b.cy - m, b.cx + m, b.cy + m, (int) (255 * b.vis));
             }
+            final boolean hundido = (pressed & b.bit) != 0;   // todos los botones son bloques
+            if (hundido) { c.save(); c.translate(0, b.r * LADO_BLOQUE * PROF_BLOQUE); }   // baja sobre su escalón
             dibujarBoton(c, b);
+            if (hundido) c.restore();
             if (capa >= 0) c.restoreToCount(capa);
         }
         float objetivoStick = stickVisible ? 1f : 0f;
@@ -665,7 +737,7 @@ public class TouchControlsView extends View {
     private void dibujarBoton(Canvas c, Btn b) {
         boolean on = (pressed & b.bit) != 0;
         if (GAME_STYLE && drawGameButton(c, b, on)) return;
-        flatCircle(c, b.cx, b.cy, b.r, on, 1f);
+        dibujarBloque(c, b, on);
         android.graphics.Bitmap icono = b.modoAbanico ? iconosBotones.get(b.label) : null;
         if (icono == null) {
             // Mientras se desvanece, el botón conserva su icono: si no, al cambiar de pantalla (p. ej. al salir de la
@@ -927,24 +999,45 @@ public class TouchControlsView extends View {
         final boolean arriba = activa && crucetaY > 0, abajo = activa && crucetaY < 0;
         final boolean izquierda = activa && crucetaX < 0, derecha = activa && crucetaX > 0;
         formaCruz(crucetaForma, cx, cy, ancho, largo, ancho * 0.47f, ancho * 0.26f);
-        // Cruz con el relleno de los botones.
+        final boolean pulsada = arriba || abajo || izquierda || derecha;
+        final float prof = stickR * PROF_STICK;
+        profCruceta = 0f;   // BBT_CRUCETA_3D: las flechas ya se mueven con la cruz entera
+        // Escalón bajo la cruz (fijo: la cruz se inclina encima de él).
+        c.save();
+        c.clipOutPath(crucetaForma);
+        c.translate(0, prof);
+        fill.setColor(ESTANTE);
+        fill.setAlpha(ESTANTE_ALPHA);
+        c.drawPath(crucetaForma, fill);
+        c.restore();
+        // Inclinación 3D: el lado pulsado se aleja y el contrario se acerca; además, la cruz baja un poco.
+        camaraCruceta.save();
+        if (arriba) camaraCruceta.rotateX(INCLINACION_CRUCETA);
+        else if (abajo) camaraCruceta.rotateX(-INCLINACION_CRUCETA);
+        else if (izquierda) camaraCruceta.rotateY(-INCLINACION_CRUCETA);
+        else if (derecha) camaraCruceta.rotateY(INCLINACION_CRUCETA);
+        camaraCruceta.getMatrix(matrizCruceta);
+        camaraCruceta.restore();
+        matrizCruceta.preTranslate(-cx, -cy);
+        matrizCruceta.postTranslate(cx, cy + (pulsada ? prof * 0.6f : 0f));
+        c.save();
+        c.concat(matrizCruceta);
         fill.setColor(FILL);
         fill.setAlpha(FILL_ALPHA);
         c.drawPath(crucetaForma, fill);
-        // Brazo pulsado: el mismo efecto que un botón pulsado (gris más claro y más opaco).
-        if (arriba || abajo || izquierda || derecha) {
+        if (pulsada) {   // el brazo pulsado, con el gris más claro de un botón pulsado
             c.save();
-            if (arriba) c.clipRect(cx - largo, cy - largo, cx + largo, cy - ancho);
-            else if (abajo) c.clipRect(cx - largo, cy + ancho, cx + largo, cy + largo);
-            else if (izquierda) c.clipRect(cx - largo, cy - largo, cx - ancho, cy + largo);
-            else c.clipRect(cx + ancho, cy - largo, cx + largo, cy + largo);
+            if (arriba) c.clipRect(cx - largo, cy - largo - 1, cx + largo, cy - ancho);
+            else if (abajo) c.clipRect(cx - largo, cy + ancho, cx + largo, cy + largo + 1);
+            else if (izquierda) c.clipRect(cx - largo - 1, cy - largo, cx - ancho, cy + largo);
+            else c.clipRect(cx + ancho, cy - largo, cx + largo + 1, cy + largo);
             fill.setColor(FILL_DOWN);
             fill.setAlpha(FILL_ALPHA_DOWN);
             c.drawPath(crucetaForma, fill);
             c.restore();
         }
-        outline.setColor(EDGE);
-        outline.setAlpha(EDGE_ALPHA);
+        outline.setColor(ORO);
+        outline.setAlpha(pulsada ? ORO_ALPHA_DOWN : ORO_ALPHA);
         c.drawPath(crucetaForma, outline);
         // Círculo hundido en el centro.
         final float rc = ancho * 0.58f;
@@ -962,9 +1055,16 @@ public class TouchControlsView extends View {
         flecha(c, abajo, cx, cy + punta, cx + mitad, cy + base, cx - mitad, cy + base);
         flecha(c, izquierda, cx - punta, cy, cx - base, cy - mitad, cx - base, cy + mitad);
         flecha(c, derecha, cx + punta, cy, cx + base, cy - mitad, cx + base, cy + mitad);
+        c.restore();   // fin de la inclinación de la cruz
     }
 
+    private float profCruceta = 0f;
+    private static final float INCLINACION_CRUCETA = 9f;   // grados (si se inclina al revés, cambiar el signo)
+    private final android.graphics.Camera camaraCruceta = new android.graphics.Camera();
+    private final android.graphics.Matrix matrizCruceta = new android.graphics.Matrix();
+
     private void flecha(Canvas c, boolean on, float x0, float y0, float x1, float y1, float x2, float y2) {
+        if (on) { y0 += profCruceta; y1 += profCruceta; y2 += profCruceta; }   // la flecha baja con su brazo
         crucetaFlecha.reset();
         crucetaFlecha.moveTo(x0, y0);
         crucetaFlecha.lineTo(x1, y1);

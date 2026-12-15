@@ -923,7 +923,7 @@ public class MainActivity extends Activity {
     private void buscarActualizacion(final boolean manual) {
         final android.app.AlertDialog carga = manual ? dialogoCarga(t(R.string.lz_act_buscando)) : null;
         new Thread(() -> {
-            String tag = null, apk = null, pagina = REPO + "/releases";
+            String tag = null, apk = null, pagina = REPO + "/releases", notas = "";   // BBT_NOTAS_RELEASE
             try {
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(API_RELEASE).openConnection();
                 c.setConnectTimeout(5000);
@@ -939,6 +939,7 @@ public class MainActivity extends Activity {
                         org.json.JSONObject r = new org.json.JSONObject(b.toString("UTF-8"));
                         tag = r.optString("tag_name", null);
                         pagina = r.optString("html_url", pagina);
+                        notas = r.optString("body", "");
                         org.json.JSONArray assets = r.optJSONArray("assets");
                         for (int i = 0; assets != null && i < assets.length(); i++) {
                             org.json.JSONObject a = assets.getJSONObject(i);
@@ -952,7 +953,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 tag = null;
             }
-            final String fTag = tag, fApk = apk, fPagina = pagina;
+            final String fTag = tag, fApk = apk, fPagina = pagina, fNotas = notas;
             runOnUiThread(() -> {
                 if (carga != null) carga.dismiss();
                 if (isFinishing()) return;
@@ -961,16 +962,42 @@ public class MainActivity extends Activity {
                 if (compararVersiones(fTag, actual) <= 0) { if (manual) aviso(t(R.string.lz_act_al_dia)); return; }
                 SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
                 if (!manual && fTag.equals(p.getString("actualizacion_omitida", ""))) return;   // ya dijo "más tarde"
-                mostrarActualizacion(fTag, actual, fApk, fPagina);
+                mostrarActualizacion(fTag, actual, fApk, fPagina, fNotas);
             });
         }, "BBT actualizaciones").start();
     }
 
-    private void mostrarActualizacion(String tag, String actual, String apk, String pagina) {
+    /** Notas del release (markdown de GitHub) en texto simple: viñetas, sin enlaces ni símbolos, 12 líneas como mucho. */
+    static String limpiarNotas(String md) {
+        if (md == null) return "";
+        StringBuilder sb = new StringBuilder();
+        int lineas = 0;
+        for (String l : md.replace("\r", "").split("\n")) {
+            l = l.trim();
+            if (l.isEmpty() || l.startsWith("<!--") || l.matches("^[-*_]{3,}$")) continue;
+            if (l.startsWith("**Full Changelog**")) continue;
+            l = l.replaceAll("!\\[[^\\]]*\\]\\([^)]*\\)", "")          // imágenes
+                 .replaceAll("\\[([^\\]]+)\\]\\([^)]*\\)", "$1")       // enlaces: solo el texto
+                 .replaceAll("^#+\\s*", "")
+                 .replaceAll("^[-+*]\\s+", "• ")
+                 .replaceAll("^\\d+[.)]\\s+", "• ")
+                 .replaceAll("[*_`]", "")
+                 .trim();
+            if (l.isEmpty()) continue;
+            if (++lineas > 12) { sb.append("…"); break; }
+            sb.append(l).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private void mostrarActualizacion(String tag, String actual, String apk, String pagina, String notasMd) {
         final boolean personal = esApkPersonal();
+        final String notas = limpiarNotas(notasMd);
         Dialogo dl = new Dialogo()
                 .setTitle(t(R.string.lz_act_titulo))
-                .setMessage(t(R.string.lz_act_mensaje, tag, "v" + actual) + (personal ? "\n\n" + t(R.string.lz_act_personal) : ""))
+                .setMessage(t(R.string.lz_act_mensaje, tag, "v" + actual)
+                        + (notas.isEmpty() ? "" : "\n\n" + t(R.string.lz_act_novedades) + "\n" + notas)
+                        + (personal ? "\n\n" + t(R.string.lz_act_personal) : ""))
                 .setNegativeButton(t(R.string.lz_act_despues), (di, w) ->
                         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("actualizacion_omitida", tag).apply());
         if (personal || apk == null)
@@ -1267,7 +1294,8 @@ public class MainActivity extends Activity {
                 panelAjustes.addView(fila(t(R.string.lz_desvanecer), t(R.string.lz_desvanecer_sub),
                         deslizador("controles_desvanecer", 12, 4, 30, v -> v + " s")));
                 panelAjustes.addView(fila(t(R.string.lz_disposicion), null,
-                        pildora(t(prefs.getInt("disposicion", 0) == 1 ? R.string.lz_clasica : R.string.lz_abanico),
+                        pildora(t(prefs.getInt("disposicion", 0) == 1 ? R.string.lz_clasica
+                                        : prefs.getInt("disposicion", 0) == 2 ? R.string.lz_abanico : R.string.lz_bloques),
                                 v -> elegirDisposicion())));
                 panelAjustes.addView(fila(t(R.string.lz_movimiento), null,
                         pildora(t(prefs.getInt("movimiento", 0) == 1 ? R.string.lz_cruceta : R.string.lz_joystick),
@@ -3120,8 +3148,8 @@ public class MainActivity extends Activity {
     private void elegirDisposicion() {
         new Dialogo()
                 .setTitle(t(R.string.lz_disposicion))
-                .setItems(new String[] {t(R.string.lz_abanico), t(R.string.lz_clasica)}, (di, cual) -> {
-                    prefs.edit().putInt("disposicion", cual).apply();
+                .setItems(new String[] {t(R.string.lz_bloques), t(R.string.lz_abanico), t(R.string.lz_clasica)}, (di, cual) -> {
+                    prefs.edit().putInt("disposicion", new int[] {0, 2, 1}[cual]).apply();   // BBT_BLOQUES
                     dibujarPanel();
                 })
                 .show();

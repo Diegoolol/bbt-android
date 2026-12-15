@@ -262,4 +262,6 @@
     <string name="lz_act_buscar">アップデートを確認</string>
     <string name="lz_act_buscar_sub">GitHub に新しいバージョンがあるか確認します</string>
     <string name="lz_buscar">確認</string>
+    <string name="lz_act_novedades">新機能:</string>
+    <string name="lz_bloques">ブロック</string>
 </resources>

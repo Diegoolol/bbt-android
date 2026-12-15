@@ -262,4 +262,6 @@
     <string name="lz_act_buscar">Cerca aggiornamenti</string>
     <string name="lz_act_buscar_sub">Controlla se c\'è una nuova versione su GitHub</string>
     <string name="lz_buscar">Cerca</string>
+    <string name="lz_act_novedades">Novità:</string>
+    <string name="lz_bloques">Blocchi</string>
 </resources>

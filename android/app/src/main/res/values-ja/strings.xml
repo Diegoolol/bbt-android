@@ -264,4 +264,10 @@
     <string name="lz_buscar">確認</string>
     <string name="lz_act_novedades">新機能:</string>
     <string name="lz_bloques">ブロック</string>
+    <string name="lz_novedades">新着情報</string>
+    <string name="lz_mods_ninguno">有効なものはありません</string>
+    <string name="lz_mods_n" formatted="true">%1$d 個有効</string>
+    <string name="lz_ajustes_sub">操作、画面、言語</string>
+    <string name="lz_cerrar">閉じる</string>
+    <string name="lz_faltan_archivos" formatted="true">ファイルが不足 (%1$d)</string>
 </resources>

@@ -264,4 +264,10 @@
     <string name="lz_buscar">檢查</string>
     <string name="lz_act_novedades">新內容：</string>
     <string name="lz_bloques">方塊</string>
+    <string name="lz_novedades">新內容</string>
+    <string name="lz_mods_ninguno">未啟用</string>
+    <string name="lz_mods_n" formatted="true">已啟用 %1$d 個</string>
+    <string name="lz_ajustes_sub">控制、顯示、語言</string>
+    <string name="lz_cerrar">關閉</string>
+    <string name="lz_faltan_archivos" formatted="true">缺少檔案 (%1$d)</string>
 </resources>

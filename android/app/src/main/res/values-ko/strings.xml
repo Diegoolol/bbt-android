@@ -264,4 +264,10 @@
     <string name="lz_buscar">확인</string>
     <string name="lz_act_novedades">새로운 기능:</string>
     <string name="lz_bloques">블록</string>
+    <string name="lz_novedades">새 소식</string>
+    <string name="lz_mods_ninguno">활성화된 모드 없음</string>
+    <string name="lz_mods_n" formatted="true">%1$d개 활성</string>
+    <string name="lz_ajustes_sub">조작, 화면, 언어</string>
+    <string name="lz_cerrar">닫기</string>
+    <string name="lz_faltan_archivos" formatted="true">누락된 파일 (%1$d)</string>
 </resources>

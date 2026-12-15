@@ -264,4 +264,10 @@
     <string name="lz_buscar">Rechercher</string>
     <string name="lz_act_novedades">Nouveautés :</string>
     <string name="lz_bloques">Blocs</string>
+    <string name="lz_novedades">Nouveautés</string>
+    <string name="lz_mods_ninguno">Aucun actif</string>
+    <string name="lz_mods_n" formatted="true">%1$d actifs</string>
+    <string name="lz_ajustes_sub">Commandes, affichage, langue</string>
+    <string name="lz_cerrar">Fermer</string>
+    <string name="lz_faltan_archivos" formatted="true">Fichiers manquants (%1$d)</string>
 </resources>

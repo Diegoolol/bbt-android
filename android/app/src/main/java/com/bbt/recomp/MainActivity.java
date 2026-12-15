@@ -433,7 +433,7 @@ public class MainActivity extends Activity {
             imagenFondo.setImageBitmap(BitmapFactory.decodeStream(in));
             raiz.addView(imagenFondo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             View capa = new View(this);
-            capa.setBackgroundColor(0x59000000);
+            capa.setBackgroundColor(VELO_FONDO);   // BBT_LANZADOR_V3B: el mismo velo en todas las pantallas
             raiz.addView(capa, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (IOException sinImagen) {
             // APK público: solo el degradado.
@@ -499,89 +499,62 @@ public class MainActivity extends Activity {
 
         FrameLayout raiz = fondoLanzador();
 
-        // Título: sombrero y nombre del lanzador.
-        LinearLayout titulo = new LinearLayout(this);
-        titulo.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView sombrero = new ImageView(this);
-        sombrero.setImageResource(R.drawable.ic_sombrero);
-        titulo.addView(sombrero, new LinearLayout.LayoutParams((int) (40 * d), (int) (37 * d)));
-        LinearLayout textosTitulo = new LinearLayout(this);
-        textosTitulo.setOrientation(LinearLayout.VERTICAL);
-        textosTitulo.addView(texto("BattleBlock Theater", bold, 22, 0xFFF6F6F6));
-        textosTitulo.addView(texto(t(R.string.lz_subtitulo), bold, 12, VERDE));
-        LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        ttlp.leftMargin = (int) (10 * d);
-        titulo.addView(textosTitulo, ttlp);
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.START);
-        tlp.leftMargin = (int) (ancho * 0.04f);
-        tlp.topMargin = (int) (alto * 0.06f);
-        raiz.addView(titulo, tlp);
+        // BBT_LANZADOR_V3: fondo calmado, cabecera discreta, portada con el nombre del juego y Jugar, y cuatro accesos.
 
-        // Arriba a la derecha: el dispositivo (solo información) y el botón Mods.
-        LinearLayout arriba = new LinearLayout(this);
-        arriba.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout disp = new LinearLayout(this);
-        disp.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView chip = new ImageView(this);
-        chip.setImageResource(R.drawable.ic_chip);
-        disp.addView(chip, new LinearLayout.LayoutParams((int) (14 * d), (int) (14 * d)));
-        LinearLayout.LayoutParams tdlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        tdlp.leftMargin = (int) (6 * d);
-        disp.addView(texto(dispositivo(), medium, 11, 0xFF8C9299), tdlp);
-        arriba.addView(disp);
-        LinearLayout mods = new LinearLayout(this);
-        mods.setGravity(Gravity.CENTER);
-        mods.setBackground(fondoRedondeado(VERDE, 12, 0));
-        mods.setPadding((int) (14 * d), 0, (int) (16 * d), 0);
-        ImageView icMods = new ImageView(this);
-        icMods.setImageResource(R.drawable.ic_mods);
-        mods.addView(icMods, new LinearLayout.LayoutParams((int) (16 * d), (int) (16 * d)));
-        LinearLayout.LayoutParams tmlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        tmlp.leftMargin = (int) (6 * d);
-        mods.addView(texto(t(R.string.lz_mods), bold, 13, TEXTO_SOBRE_ORO), tmlp);
-        mods.setFocusable(true);
-        mods.setClickable(true);
-        mods.setOnClickListener(v -> mostrarMods());
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(WRAP, (int) (36 * d));
-        mlp.leftMargin = (int) (16 * d);
-        arriba.addView(mods, mlp);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.END);
-        clp.rightMargin = (int) (ancho * 0.04f);
-        clp.topMargin = (int) (alto * 0.06f);
-        raiz.addView(arriba, clp);
-
-        // BBT_LANZADOR_V2: portada a la izquierda (banner de fondo con degradado, "Listo para iniciar" y Jugar),
-        // a la derecha logros, noticias y "tu teatro"; abajo aviso legal, versión, Ajustes y Salir.
         final int margenX = (int) (ancho * 0.04f);
-        final int arribaY = (int) (alto * 0.19f);
-        final int abajoY = (int) (alto * 0.14f);
+        final int arribaY = (int) (alto * 0.17f);
+        final int abajoY = (int) (alto * 0.12f);
         final int hueco = (int) (12 * d);
-        final int anchoPortada = (int) ((ancho - 2 * margenX - hueco) * 0.615f);
+        final int anchoPortada = (int) ((ancho - 2 * margenX - hueco) * 0.56f);
         final int anchoColumna = ancho - 2 * margenX - hueco - anchoPortada;
         final int altoZona = alto - arribaY - abajoY;
+        final int GRIS = 0xFF8C9299;
+        final java.util.Locale idioma = loc.getResources().getConfiguration().getLocales().get(0);
 
-        // ---- Portada ----
+        // ---- Cabecera: "ANDROID RECOMP · versión"; a la derecha, la temporada y salir ----
+        LinearLayout barraArriba = new LinearLayout(this);
+        barraArriba.setGravity(Gravity.CENTER_VERTICAL);
+        TextView marca = texto(t(R.string.lz_subtitulo).toUpperCase(idioma), bold, 11, GRIS);
+        marca.setLetterSpacing(0.14f);
+        barraArriba.addView(marca);
+        barraArriba.addView(texto("  ·  " + version(), medium, 11, GRIS), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        TextView temporada = texto(temporadaActual(), medium, 11, 0xFFC9CCD1);
+        temporada.setBackground(fondoRedondeado(0x00000000, 14, BORDE));
+        temporada.setPadding((int) (12 * d), (int) (5 * d), (int) (12 * d), (int) (5 * d));
+        barraArriba.addView(temporada);
+        TextView salir = texto("✕", medium, 18, GRIS);
+        salir.setGravity(Gravity.CENTER);
+        salir.setContentDescription(t(R.string.lz_salir));
+        salir.setFocusable(true);
+        salir.setClickable(true);
+        salir.setOnClickListener(v -> finishAndRemoveTask());
+        LinearLayout.LayoutParams sllp = new LinearLayout.LayoutParams((int) (36 * d), (int) (36 * d));
+        sllp.leftMargin = (int) (6 * d);
+        barraArriba.addView(salir, sllp);
+        FrameLayout.LayoutParams balp0 = new FrameLayout.LayoutParams(ancho - 2 * margenX, WRAP, Gravity.TOP | Gravity.START);
+        balp0.leftMargin = margenX;
+        balp0.topMargin = (int) (alto * 0.04f);
+        raiz.addView(barraArriba, balp0);
+
+        // ---- Portada: degradado en toda la tarjeta; estado, nombre del juego, jugador y Jugar ----
         FrameLayout portada = new FrameLayout(this);
-        portada.setBackground(fondoRedondeado(0xFF1E2127, 18, VERDE));
+        portada.setBackground(fondoRedondeado(0xFF101115, 18, BORDE));
         portada.setClipToOutline(true);
         android.graphics.Bitmap imgPortada = imagenPortada();
-        final View[] pieRef = new View[1];   // el bloque del texto y Jugar, para saber dónde empieza el degradado
+        final View[] pieRef = new View[1];
         if (imgPortada != null) {
-            portada.setBackground(fondoRedondeado(0xFF101115, 18, VERDE));
             portada.addView(vistaPortada(imgPortada, pieRef), new FrameLayout.LayoutParams(MATCH, MATCH));
         } else {   // APK público: el sombrero en grande sobre el fondo oscuro
             ImageView somb = new ImageView(this);
             somb.setImageResource(R.drawable.ic_sombrero);
             somb.setAlpha(0.22f);
             FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams((int) (120 * d), (int) (110 * d), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            slp.topMargin = (int) (altoZona * 0.12f);
+            slp.topMargin = (int) (altoZona * 0.10f);
             portada.addView(somb, slp);
-        }
-        if (imgPortada == null) {   // APK público: degradado suave sobre el fondo de la tarjeta
             View degradado = new View(this);
-            degradado.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                    new int[] {0xF40D0E11, 0xC80D0E11, 0x000D0E11}));
-            portada.addView(degradado, new FrameLayout.LayoutParams(MATCH, (int) (altoZona * 0.6f), Gravity.BOTTOM));
+            degradado.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[] {0x00101115, 0x14101115, 0x40101115, 0x80101115, 0xBF101115, 0xEB101115, 0xFF101115, 0xFF101115}));
+            portada.addView(degradado, new FrameLayout.LayoutParams(MATCH, MATCH));
         }
 
         LinearLayout piePortada = new LinearLayout(this);
@@ -589,16 +562,19 @@ public class MainActivity extends Activity {
         piePortada.setOrientation(LinearLayout.VERTICAL);
         int pp = (int) (18 * d);
         piePortada.setPadding(pp, 0, pp, pp);
-        piePortada.addView(texto(t(R.string.lz_listo_iniciar), bold, 24, 0xFFF6F6F6));
+        TextView estado = texto("● " + t(R.string.lz_listo_iniciar).toUpperCase(idioma), bold, 11, 0xFF5CC26B);
+        estado.setLetterSpacing(0.14f);
+        estadoInicio = estado;
+        piePortada.addView(estado);
+        TextView nombreJuego = texto("BattleBlock Theater", bold, 26, 0xFFF6F6F6);
+        LinearLayout.LayoutParams njlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        njlp.topMargin = (int) (2 * d);
+        piePortada.addView(nombreJuego, njlp);
         long ultima = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("ultima_partida", 0);
         // BBT_NOMBRE_OCULTO: sin nombre elegido no se muestra el de por defecto
         String quien = nombreListo() ? nombreJugador() : "";
         String cuando = ultima > 0 ? t(R.string.lz_ultima_partida, fechaCorta(ultima)) : "";
-        String sub = "● " + quien + (!quien.isEmpty() && !cuando.isEmpty() ? " · " : "") + cuando;
-        android.text.SpannableString subS = new android.text.SpannableString(sub);
-        subS.setSpan(new android.text.style.ForegroundColorSpan(0xFF5CC26B), 0, 1, 0);
-        TextView subT = texto("", medium, 12, 0xFFC9CCD1);
-        subT.setText(subS);
+        TextView subT = texto(quien + (!quien.isEmpty() && !cuando.isEmpty() ? " · " : "") + cuando, medium, 12, 0xFFC9CCD1);
         LinearLayout.LayoutParams sublp = new LinearLayout.LayoutParams(WRAP, WRAP);
         sublp.topMargin = (int) (2 * d);
         sublp.bottomMargin = (int) (12 * d);
@@ -609,8 +585,8 @@ public class MainActivity extends Activity {
         jugar.setBackground(fondoJugar());
         ImageView play = new ImageView(this);
         play.setImageResource(R.drawable.ic_play_relleno);
-        jugar.addView(play, new LinearLayout.LayoutParams((int) (24 * d), (int) (24 * d)));
-        TextView tj = texto(t(R.string.lz_jugar), bold, 22, OSCURO);
+        jugar.addView(play, new LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d)));
+        TextView tj = texto(t(R.string.lz_jugar), bold, 18, OSCURO);
         LinearLayout.LayoutParams tjlp = new LinearLayout.LayoutParams(WRAP, WRAP);
         tjlp.leftMargin = (int) (8 * d);
         jugar.addView(tj, tjlp);
@@ -619,7 +595,7 @@ public class MainActivity extends Activity {
         jugar.setOnClickListener(v -> pulsarJugar());
         ruedaJugar = new android.widget.ProgressBar(this);
         ruedaJugar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFFB0B4BA));
-        jugar.addView(ruedaJugar, 0, new LinearLayout.LayoutParams((int) (22 * d), (int) (22 * d)));
+        jugar.addView(ruedaJugar, 0, new LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d)));
         botonJugar = jugar;
         iconoJugar = play;
         textoJugar = tj;
@@ -635,104 +611,67 @@ public class MainActivity extends Activity {
             @Override public void onViewAttachedToWindow(View v) { moverIcono.start(); }
             @Override public void onViewDetachedFromWindow(View v) { moverIcono.cancel(); v.setTranslationX(0f); }
         });
-        piePortada.addView(jugar, new LinearLayout.LayoutParams(MATCH, (int) (60 * d)));
+        piePortada.addView(jugar, new LinearLayout.LayoutParams((int) ((anchoPortada - 2 * pp) * 0.62f), (int) (50 * d)));
         portada.addView(piePortada, new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM));
         FrameLayout.LayoutParams polp = new FrameLayout.LayoutParams(anchoPortada, altoZona, Gravity.TOP | Gravity.START);
         polp.leftMargin = margenX;
         polp.topMargin = arribaY;
         raiz.addView(portada, polp);
 
-        // ---- Columna derecha ----
-        LinearLayout columna = new LinearLayout(this);
-        columna.setOrientation(LinearLayout.VERTICAL);
-        columna.setGravity(Gravity.CENTER_VERTICAL);   // centradas respecto a la portada
-
-        // BBT_LANZADOR_V2E: tarjeta de logros compacta (deja sitio a "Tu teatro")
-        long ultimoLogro = ultimoLogroMs();
-        LinearLayout tLogros = tarjetaInfo(t(R.string.lz_logros),
-                ultimoLogro > 0 ? t(R.string.lz_ultimo_logro, fechaCorta(ultimoLogro)) : null);
+        // ---- Cuatro accesos: Logros, Mods, Ajustes y Novedades ----
         int nLogros = logrosDesbloqueados();
-        LinearLayout fila = new LinearLayout(this);
-        fila.setGravity(Gravity.CENTER_VERTICAL);
-        fila.addView(texto(String.valueOf(nLogros), bold, 18, 0xFFF6F6F6));
-        fila.addView(texto(" / " + TOTAL_LOGROS, medium, 12, 0xFF8C9299));
+        LinearLayout aLogros = acceso(R.drawable.ic_trophy, t(R.string.lz_logros),
+                t(R.string.lz_logros_sub, nLogros, TOTAL_LOGROS), null);
         LinearLayout barra = new LinearLayout(this);
-        barra.setBackground(fondoRedondeado(0xFF33363D, 3, 0));
+        barra.setBackground(fondoRedondeado(0xFF33363D, 2, 0));
         View lleno = new View(this);
-        lleno.setBackground(fondoRedondeado(VERDE, 3, 0));
+        lleno.setBackground(fondoRedondeado(VERDE, 2, 0));
         barra.addView(lleno, new LinearLayout.LayoutParams(0, MATCH, Math.max(nLogros, 0)));
         barra.addView(new View(this), new LinearLayout.LayoutParams(0, MATCH, Math.max(TOTAL_LOGROS - nLogros, 0)));
-        LinearLayout.LayoutParams balp = new LinearLayout.LayoutParams(0, (int) (5 * d), 1f);
-        balp.leftMargin = (int) (12 * d);
-        fila.addView(barra, balp);
-        tLogros.addView(fila);
-        columna.addView(tLogros, new LinearLayout.LayoutParams(MATCH, WRAP));
+        LinearLayout.LayoutParams balp = new LinearLayout.LayoutParams(MATCH, (int) (4 * d));
+        balp.topMargin = (int) (8 * d);
+        aLogros.addView(barra, balp);
+        int nMods = modsActivos();
+        LinearLayout aMods = acceso(R.drawable.ic_mods, t(R.string.lz_mods),
+                nMods == 0 ? t(R.string.lz_mods_ninguno) : t(R.string.lz_mods_n, nMods), v -> mostrarMods());
+        LinearLayout aAjustes = acceso(R.drawable.ic_ajustes, t(R.string.ajustes), t(R.string.lz_ajustes_sub), v -> mostrarAjustes());
+        LinearLayout aNovedades = acceso(R.drawable.ic_sombrero, t(R.string.lz_novedades), version(), v -> mostrarNovedades());
 
-        final LinearLayout tNoticia = tarjetaInfo(t(R.string.lz_noticias), null);
-        final TextView txNoticia = texto("", medium, 13, 0xFFF6F6F6);
-        tNoticia.addView(txNoticia);
-        tNoticia.setVisibility(View.GONE);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        nlp.topMargin = hueco;
-        columna.addView(tNoticia, nlp);
+        LinearLayout rejilla = new LinearLayout(this);
+        rejilla.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout fila1 = new LinearLayout(this), fila2 = new LinearLayout(this);
+        LinearLayout.LayoutParams c11 = new LinearLayout.LayoutParams(0, MATCH, 1f), c12 = new LinearLayout.LayoutParams(0, MATCH, 1f);
+        LinearLayout.LayoutParams c21 = new LinearLayout.LayoutParams(0, MATCH, 1f), c22 = new LinearLayout.LayoutParams(0, MATCH, 1f);
+        c12.leftMargin = hueco;
+        c22.leftMargin = hueco;
+        fila1.addView(aLogros, c11);
+        fila1.addView(aMods, c12);
+        fila2.addView(aAjustes, c21);
+        fila2.addView(aNovedades, c22);
+        rejilla.addView(fila1, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+        LinearLayout.LayoutParams f2lp = new LinearLayout.LayoutParams(MATCH, 0, 1f);
+        f2lp.topMargin = hueco;
+        rejilla.addView(fila2, f2lp);
+        FrameLayout.LayoutParams rjlp = new FrameLayout.LayoutParams(anchoColumna, altoZona, Gravity.TOP | Gravity.START);
+        rjlp.leftMargin = margenX + anchoPortada + hueco;
+        rjlp.topMargin = arribaY;
+        raiz.addView(rejilla, rjlp);
+
+        // La noticia del repositorio, si llega, sustituye a la versión en Novedades.
+        final TextView subNovedades = (TextView) aNovedades.getTag();
         final Runnable[] verNoticia = new Runnable[1];
         verNoticia[0] = () -> {
-            if (noticiaRed != null) {
-                txNoticia.setText(noticiaRed);
-                tNoticia.setVisibility(View.VISIBLE);
-            } else if (!noticiaTerminada) {
-                columna.postDelayed(verNoticia[0], 300);
-            }
+            if (noticiaRed != null) subNovedades.setText(noticiaRed);
+            else if (!noticiaTerminada) rejilla.postDelayed(verNoticia[0], 300);
         };
         verNoticia[0].run();
 
-        LinearLayout tTeatro = tarjetaInfo(t(R.string.lz_tu_teatro), null);
-        boolean hayJuego = new File(gameDir(this), "default.xex").exists();
-        tTeatro.addView(filaInfo(t(R.string.lz_copia_juego),
-                t(!hayJuego ? R.string.lz_teatro_falta : usaJuegoImportado(this) ? R.string.lz_teatro_importada : R.string.lz_teatro_carpeta),
-                hayJuego ? 0xFF5CC26B : 0xFFE8B04A));
-        tTeatro.addView(filaInfo(t(R.string.lz_mods_activos), String.valueOf(modsActivos()), 0xFFF6F6F6));
-        tTeatro.addView(filaInfo(t(R.string.lz_temporada), temporadaActual(), 0xFFF6F6F6));
-        LinearLayout.LayoutParams tlpT = new LinearLayout.LayoutParams(MATCH, WRAP);
-        tlpT.topMargin = hueco;
-        columna.addView(tTeatro, tlpT);
-
-        FrameLayout.LayoutParams colp = new FrameLayout.LayoutParams(anchoColumna, altoZona, Gravity.TOP | Gravity.START);
-        colp.leftMargin = margenX + anchoPortada + hueco;
-        colp.topMargin = arribaY;
-        raiz.addView(columna, colp);
-
-        // ---- Pie: aviso legal y versión; Ajustes y Salir ----
-        LinearLayout pie = new LinearLayout(this);
-        pie.setGravity(Gravity.CENTER_VERTICAL);
-        TextView legal = texto(t(R.string.lz_legal) + "  " + version(), medium, 11, 0xFF8C9299);
-        pie.addView(legal, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        LinearLayout ajustes = new LinearLayout(this);
-        ajustes.setGravity(Gravity.CENTER);
-        ajustes.setBackground(fondoRedondeado(PANEL, 12, 0xFF3A3F47));   // como las tarjetas
-        ajustes.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
-        ImageView engranaje = new ImageView(this);
-        engranaje.setImageResource(R.drawable.ic_ajustes);
-        ajustes.addView(engranaje, new LinearLayout.LayoutParams((int) (16 * d), (int) (16 * d)));
-        TextView ta = texto(t(R.string.ajustes), bold, 13, 0xFFF6F6F6);
-        LinearLayout.LayoutParams talp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        talp.leftMargin = (int) (6 * d);
-        ajustes.addView(ta, talp);
-        ajustes.setFocusable(true);
-        ajustes.setClickable(true);
-        ajustes.setOnClickListener(v -> mostrarAjustes());
-        pie.addView(ajustes, new LinearLayout.LayoutParams(WRAP, (int) (36 * d)));
-        TextView salir = texto("✕  " + t(R.string.lz_salir), bold, 13, 0xFFB0B4BA);
-        salir.setGravity(Gravity.CENTER);
-        salir.setPadding((int) (14 * d), 0, (int) (6 * d), 0);
-        salir.setFocusable(true);
-        salir.setClickable(true);
-        salir.setOnClickListener(v -> finishAndRemoveTask());
-        pie.addView(salir, new LinearLayout.LayoutParams(WRAP, (int) (36 * d)));
-        FrameLayout.LayoutParams pilp = new FrameLayout.LayoutParams(ancho - 2 * margenX, WRAP, Gravity.BOTTOM | Gravity.START);
-        pilp.leftMargin = margenX;
-        pilp.bottomMargin = (int) (alto * 0.035f);
-        raiz.addView(pie, pilp);
+        // ---- Pie: solo el aviso legal ----
+        TextView legal = texto(t(R.string.lz_legal), medium, 11, 0xFF6E717A);
+        FrameLayout.LayoutParams lglp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM | Gravity.START);
+        lglp.leftMargin = margenX;
+        lglp.bottomMargin = (int) (alto * 0.04f);
+        raiz.addView(legal, lglp);
 
         mostrarConFundido(raiz);
         jugar.requestFocus();
@@ -771,16 +710,12 @@ public class MainActivity extends Activity {
                 // BBT_LANZADOR_V2F: el degradado acaba en un color opaco igual al fondo de debajo (sin línea) y sigue una
                 // curva suave; empieza bastante antes de "Listo para iniciar", así que el texto ya queda sobre él.
                 final int oscuro = 0xFF101115, rgb = oscuro & 0x00FFFFFF;
-                float texto = (pie[0] != null && pie[0].getHeight() > 0) ? h - pie[0].getHeight() : h * 0.5f;
-                float fin = Math.min(Math.min(h, ih), texto + 40 * d);
-                float ini = Math.max(0, fin - DEGRADADO_DP * d);
+                // BBT_LANZADOR_V3: el degradado cubre toda la portada (transparente arriba, opaco abajo).
+                float ini = 0, fin = h;
                 final int[] alfas = {0x00, 0x14, 0x40, 0x80, 0xBF, 0xEB, 0xFF};
+                final float[] pos = {0f, 0.12f, 0.26f, 0.4f, 0.54f, 0.68f, 0.82f};
                 int[] colores = new int[alfas.length];
-                float[] pos = new float[alfas.length];
-                for (int k = 0; k < alfas.length; k++) {
-                    colores[k] = (alfas[k] << 24) | rgb;
-                    pos[k] = k / (float) (alfas.length - 1);
-                }
+                for (int k = 0; k < alfas.length; k++) colores[k] = (alfas[k] << 24) | rgb;
                 pg.setShader(new android.graphics.LinearGradient(0, ini, 0, fin, colores, pos, android.graphics.Shader.TileMode.CLAMP));
                 c.drawRect(0, ini, w, fin, pg);
                 pg.setShader(null);
@@ -792,12 +727,53 @@ public class MainActivity extends Activity {
 
     /** Alto del degradado de la portada (dp): más, más suave; menos, más marcado. */
     private static final float DEGRADADO_DP = 130f;
+    private static final int VELO_FONDO = 0xB3101115;   // BBT_LANZADOR_V3: capa sobre el fondo (más alfa, más calmado)
+
+    /** Acceso de la cuadrícula del inicio: icono dorado, título y una línea (guardada en el tag para cambiarla). */
+    private LinearLayout acceso(int icono, String titulo, String sub, View.OnClickListener click) {
+        final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+        LinearLayout a = new LinearLayout(this);
+        a.setOrientation(LinearLayout.VERTICAL);
+        a.setGravity(Gravity.CENTER_VERTICAL);
+        a.setBackground(fondoRedondeado(PANEL, 14, BORDE));
+        int p = (int) (14 * d);
+        a.setPadding(p, p, p, p);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(icono);
+        ic.setColorFilter(VERDE, android.graphics.PorterDuff.Mode.SRC_IN);
+        a.addView(ic, new LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d)));
+        TextView tt = texto(titulo, bold, 14, 0xFFF6F6F6);
+        LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        ttlp.topMargin = (int) (8 * d);
+        a.addView(tt, ttlp);
+        TextView st = texto(sub, medium, 12, 0xFF8C9299);
+        st.setMaxLines(2);
+        st.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        a.addView(st);
+        a.setTag(st);
+        if (click != null) {
+            a.setFocusable(true);
+            a.setClickable(true);
+            a.setOnClickListener(click);
+        }
+        return a;
+    }
+
+    /** Novedades: la versión instalada y la noticia del repositorio; desde aquí también se buscan actualizaciones. */
+    private void mostrarNovedades() {
+        new Dialogo()
+                .setTitle(t(R.string.lz_novedades))
+                .setMessage(version() + (noticiaRed != null ? "\n\n" + noticiaRed : ""))
+                .setNegativeButton(t(R.string.lz_cerrar), null)
+                .setPositiveButton(t(R.string.lz_act_buscar), (di, w) -> buscarActualizacion(true))
+                .show();
+    }
 
     /** Tarjeta de la columna derecha: título dorado (y un texto a la derecha, opcional). */
     private LinearLayout tarjetaInfo(String titulo, String derecha) {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
-        t.setBackground(fondoRedondeado(PANEL, 14, 0xFF3A3F47));
+        t.setBackground(fondoRedondeado(PANEL, 14, BORDE));
         int p = (int) (12 * d);
         t.setPadding(p, (int) (10 * d), p, p);
         LinearLayout cab = new LinearLayout(this);
@@ -1607,7 +1583,7 @@ public class MainActivity extends Activity {
         sw.setChecked(prefs.getBoolean(clave, porDefecto));
         int[][] estados = {{android.R.attr.state_checked}, {}};
         sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
-        sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, 0xFF3A3F47}));
+        sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, BORDE}));
         sw.setOnCheckedChangeListener((b, activo) -> {
             prefs.edit().putBoolean(clave, activo).apply();
             panelAjustes.post(this::dibujarPanel);
@@ -1625,7 +1601,7 @@ public class MainActivity extends Activity {
         barra.setProgress(valor - min);
         barra.setProgressTintList(android.content.res.ColorStateList.valueOf(VERDE));
         barra.setThumbTintList(android.content.res.ColorStateList.valueOf(VERDE));
-        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF3A3F47));
+        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(BORDE));
         final TextView etiquetaValor = texto(formato.apply(valor), bold, 12, 0xFFF6F6F6);
         etiquetaValor.setGravity(Gravity.END);
         barra.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
@@ -2392,7 +2368,7 @@ public class MainActivity extends Activity {
             Switch sw = new Switch(this);
             int[][] estados = {{android.R.attr.state_checked}, {}};
             sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, 0xFF3A3F47}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, BORDE}));
             sw.setChecked(m.activo);
             sw.setOnCheckedChangeListener((b, activo) -> {
                 m.activo = activo;
@@ -2518,7 +2494,7 @@ public class MainActivity extends Activity {
             } else {   // interruptor
                 final Switch sw = new Switch(this);
                 sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[] {VERDE, 0xFFB0B4BA}));
-                sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, 0xFF3A3F47}));
+                sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[] {0x80F2C531, BORDE}));
                 sw.setChecked(actual.equals("true") || actual.equals("1"));
                 caja.addView(fila(nombre, desc.isEmpty() ? null : desc, sw));
                 lectores.put(clave, () -> sw.isChecked() ? "true" : "false");
@@ -3114,6 +3090,7 @@ public class MainActivity extends Activity {
     private LinearLayout botonJugar;
     private ImageView iconoJugar;
     private TextView textoJugar;
+    private TextView estadoInicio;   // BBT_ESTADO_AMBAR: "● LISTO PARA INICIAR" de la portada
     private android.widget.ProgressBar ruedaJugar;
     private long inicioCarga;
 
@@ -3131,7 +3108,7 @@ public class MainActivity extends Activity {
 
     private void estadoJugar(boolean listo) {
         if (listo) capaJugarListo = true;
-        botonJugar.setBackground(fondoRedondeado(listo ? VERDE : 0xFF3A3F47, 16, 0));
+        botonJugar.setBackground(fondoRedondeado(listo ? VERDE : BORDE, 16, 0));
         textoJugar.setText(t(listo ? R.string.lz_jugar : R.string.lz_cargando));
         textoJugar.setTextColor(listo ? OSCURO : 0xFFB0B4BA);
         iconoJugar.setVisibility(listo ? View.VISIBLE : View.GONE);
@@ -3142,6 +3119,19 @@ public class MainActivity extends Activity {
         if (listo && copia != null && !copia.faltan.isEmpty()) {   // faltan archivos: aviso en el botón
             botonJugar.setBackground(fondoRedondeado(0xFFE8B04A, 16, 0));
             textoJugar.setText(t(R.string.lz_copia_boton));
+        }
+        // BBT_ESTADO_AMBAR: la etiqueta de la portada dice lo mismo que el botón (gris mientras comprueba,
+        // verde si todo está bien, ámbar si faltan archivos; en ámbar, al tocarla se ve el informe).
+        if (estadoInicio != null) {
+            final java.util.Locale idioma = loc.getResources().getConfiguration().getLocales().get(0);
+            final boolean faltan = listo && copia != null && !copia.faltan.isEmpty();
+            String txt = !listo ? t(R.string.lz_cargando)
+                    : faltan ? t(R.string.lz_faltan_archivos, copia.faltan.size())
+                    : t(R.string.lz_listo_iniciar);
+            estadoInicio.setText("● " + txt.toUpperCase(idioma));
+            estadoInicio.setTextColor(!listo ? 0xFF8C9299 : faltan ? 0xFFE8B04A : 0xFF5CC26B);
+            estadoInicio.setClickable(faltan);
+            estadoInicio.setOnClickListener(faltan ? v -> informeCopia(copia, false) : null);
         }
     }
 

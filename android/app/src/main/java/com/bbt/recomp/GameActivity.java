@@ -547,7 +547,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
         fondo.setColor(0xEB1E2127);
         fondo.setCornerRadius(8 * d);
-        fondo.setStroke((int) Math.max(1, 1.5f * d), hecho ? 0x73F2C531 : 0xFF3A3F47);
+        fondo.setStroke((int) Math.max(1, 1.5f * d), hecho ? 0x73F2C531 : 0xFF60666E);
         fila.setBackground(fondo);
 
         android.widget.ImageView insignia = new android.widget.ImageView(this);

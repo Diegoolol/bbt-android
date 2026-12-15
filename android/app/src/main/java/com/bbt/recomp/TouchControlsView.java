@@ -209,10 +209,10 @@ public class TouchControlsView extends View {
     private static final java.util.Map<String, float[]> BLOQUES = new java.util.HashMap<>();
     static {
         // BBT_BLOQUES2: tamaños como los círculos de antes (el tercer valor es el radio equivalente).
-        BLOQUES.put("A", new float[] {-0.174f, 0.833f, 0.080f});    // saltar
-        BLOQUES.put("B", new float[] {-0.444f, 0.847f, 0.077f});    // atacar
-        BLOQUES.put("X", new float[] {-0.365f, 0.642f, 0.067f});    // empujar
-        BLOQUES.put("Y", new float[] {-0.174f, 0.563f, 0.067f});    // explotar
+        BLOQUES.put("A", new float[] {-0.250f, 0.833f, 0.080f});    // saltar  (BBT_BLOQUES_JUNTOS)  (BBT_BLOQUES_IZQ)
+        BLOQUES.put("B", new float[] {-0.465f, 0.855f, 0.077f});    // atacar
+        BLOQUES.put("X", new float[] {-0.420f, 0.678f, 0.067f});    // empujar
+        BLOQUES.put("Y", new float[] {-0.250f, 0.638f, 0.067f});    // explotar
         BLOQUES.put("RT", new float[] {-0.472f, 0.444f, 0.077f});   // agarrar y lanzar
         BLOQUES.put("LT", new float[] {-0.146f, 0.389f, 0.054f});   // pedir ayuda
     }

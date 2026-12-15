@@ -264,4 +264,10 @@
     <string name="lz_buscar">Buscar</string>
     <string name="lz_act_novedades">Novedades:</string>
     <string name="lz_bloques">Bloques</string>
+    <string name="lz_novedades">Novedades</string>
+    <string name="lz_mods_ninguno">Ninguno activo</string>
+    <string name="lz_mods_n" formatted="true">%1$d activos</string>
+    <string name="lz_ajustes_sub">Controles, pantalla, idioma</string>
+    <string name="lz_cerrar">Cerrar</string>
+    <string name="lz_faltan_archivos" formatted="true">Faltan archivos (%1$d)</string>
 </resources>
